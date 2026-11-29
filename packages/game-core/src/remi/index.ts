@@ -1,6 +1,6 @@
 // Remi — čist motor. Spec: docs/remi-spec.md
 
-export { DEFAULT_REMI_RULES, REMI_ELIMINATE_OVER, REMI_MAX_HANDS, createRemiRules } from "./config";
+export { DEFAULT_REMI_RULES, REMI_ELIMINATE_OVER, REMI_MAX_HANDS, createRemiRules, remiRulesFromHouse } from "./config";
 export {
   REMI_RANKS,
   REMI_SUITS,

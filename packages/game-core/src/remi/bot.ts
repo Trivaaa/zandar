@@ -242,6 +242,8 @@ function planCommit(
   const finish = (ops: RemiOp[]): RemiCommit | null => {
     const d = applyRemiOps(ctx, takePile, ops);
     if (!d.ok) return null;
+    // I kad pravila dozvoljavaju da ostane u ruci, bot uzima samo kartu koju odmah iskoristi.
+    if (pile && d.hand.some((c) => c.id === pile.id)) return null;
     const discard = chooseDiscard(d.hand, d.melds, { ...v, myOpened: d.opened }, pile?.id ?? null, cfg, rng);
     if (!discard) return null;
     const commit: RemiCommit = { takePile, ops, discard };
@@ -270,7 +272,7 @@ function planCommit(
     v.rules,
     cfg.maxNodes,
     (a, b) => a.used > b.used || (a.used === b.used && a.value > b.value),
-    leaves,
+    (p) => leaves(p) && usesPile(p),
   );
   const full = extend(ctx, takePile, plan ? meldOps(plan) : []);
   const c = finish(full);

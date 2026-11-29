@@ -1,6 +1,6 @@
 # Kartaonica — Remi modul (Spec v0.1, nacrt)
 
-Nov 29, 2026 · @Igor · v0.1: odluke 1–8 iz razgovora sa vlasnikom, pravila P-1…P-24 čekaju potvrdu · v0.2: poređenje sa 5 izvora (sekcija „Izvori"), odluke 9–12, P-18 dopunjen, P-25 i P-26 dodati
+Nov 29, 2026 · @Igor · v0.1: odluke 1–8 iz razgovora sa vlasnikom, pravila P-1…P-24 čekaju potvrdu · v0.2: poređenje sa 5 izvora (sekcija „Izvori"), odluke 9–16, P-18 dopunjen, P-25 i P-26 dodati
 
 > Status: nacrt, bez koda. Lažna vrata za Remi su živa na početnoj (`status: "door"` u `apps/web/lib/games.ts`).
 > Dizajn: tabla „UI · Remi" (`UI_Remi`) na Claude Design platnu „Kartaonica · identitet" još ne postoji — pravi se u fazi 2, poslije potvrde pravila.
@@ -282,6 +282,10 @@ Faze 1 i 2 mogu teći paralelno kad je faza 0 gotova. Najveći tehnički rizik j
 | 9 | 29.11.2026 | Zatvaranje iz ruke −100 (umjesto −80 iz odluke 6), ostalima i dalje duplo. Izvori: −80, −100, −140 |
 | 10 | 29.11.2026 | Džoker se baca samo zajedno sa još jednom kartom (zamjenjuje P-15) |
 | 11 | 29.11.2026 | Kraj meča ostaje kako je u odluci 7 (5 ruku, ispadanje na 1001), iako izvori češće navode 501 |
+| 13 | 29.11.2026 | Zamjenjuje 7 i 11: 5 ruku svuda. Ko pravi sto bira kućna pravila (`RemiHouse`: ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke −80/−100/−140, bacanje džokera); isto svaki igrač za brzu igru u podešavanjima. Ispadanje se ne nudi (ostaje parametar motora) |
+| 14 | 29.11.2026 | Poslije otvaranja karta sa gomile smije u ruku (ubrzava igru); prije otvaranja mora biti dio otvaranja. Zamjenjuje odluku 3 za otvorenog igrača |
+| 15 | 29.11.2026 | Uzet džoker ne mora odmah na sto (zamjenjuje drugi dio odluke 5) |
+| 16 | 29.11.2026 | Remi izlazi kao BETA: oznaka, prozor pri prvom ulasku i prijava sa stola, kao Bela |
 | 12 | 29.11.2026 | Džoker bez izbora: rupa, inače donji kraj kente (gornji ako počinje asom); u grupi bilo koja boja koja nedostaje (P-8, P-16). Ekran za izbor džokera otpada |
 
 ## Izvori (provjereno 29.11.2026)
@@ -305,4 +309,4 @@ Saglasni sa specom (bar dva izvora, bez suprotnog): 108 karata, 14/15, prvi ne v
 
 ## Nalaz simulacije (29.11.2026, samo botovi)
 
-Ispadanje na 1001 se praktično ne završava. Prosjek bodova po ruci po igraču je −8,3 (2 igrača), +5,8 (3) i +17,3 (4), jer zatvaranje nosi −40, a otvoren gubitnik u prosjeku piše samo 10–13. U dvoje zbir opada, pa zadnja dvojica nikad ne pređu granicu. Motor zato ima osigurač `maxHands` (30) i varijantu `first_over` (meč se završava čim iko pređe granicu; tako rade ludara i onlinekazinosrbija). **Odluku 11 treba ponovo otvoriti.**
+Ispadanje na 1001 se praktično ne završava. Prosjek bodova po ruci po igraču je −8,3 (2 igrača), +5,8 (3) i +17,3 (4), jer zatvaranje nosi −40, a otvoren gubitnik u prosjeku piše samo 10–13. U dvoje zbir opada, pa zadnja dvojica nikad ne pređu granicu. Motor zato ima osigurač `maxHands` (30) i varijantu `first_over` (meč se završava čim iko pređe granicu; tako rade ludara i onlinekazinosrbija). Zato odluka 13.

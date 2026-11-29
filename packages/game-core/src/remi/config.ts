@@ -1,4 +1,4 @@
-import type { RemiRules } from "@zandar/shared-types";
+import type { RemiHouse, RemiRules } from "@zandar/shared-types";
 
 /** Pravila iz docs/remi-spec.md v0.2. HARD RULE 7: ovdje se mijenja vrijednost, ne kod. */
 export const DEFAULT_REMI_RULES: Omit<RemiRules, "playerCount"> = {
@@ -11,9 +11,9 @@ export const DEFAULT_REMI_RULES: Omit<RemiRules, "playerCount"> = {
   maxRunLength: 13, // P-4
   aceHigh: true, // P-6
   jokerEnd: "low", // odluka 12
-  pileTakeMustUse: "always", // odluka 3
+  pileTakeMustUse: "before_opening", // odluka 14 (zamjenjuje 3 poslije otvaranja)
   pileReturnAllowed: true, // P-25
-  swappedJokerMustUse: true, // odluka 5
+  swappedJokerMustUse: false, // odluka 15 (zamjenjuje 5)
   jokerDiscard: "with_card", // odluka 10
   layoffInOpeningTurn: true, // P-13
   closeBonus: -40,
@@ -23,7 +23,7 @@ export const DEFAULT_REMI_RULES: Omit<RemiRules, "playerCount"> = {
   jokerPenalty: 20, // odluka 4
   acePenalty: 10, // P-9
   maxReshuffles: 1, // P-18
-  matchEnd: { kind: "hands", hands: 5 }, // odluka 7
+  matchEnd: { kind: "hands", hands: 5 }, // odluka 13
   turnTimeoutSeconds: 40, // P-23
 };
 
@@ -37,4 +37,16 @@ export function createRemiRules(
   overrides: Partial<Omit<RemiRules, "playerCount">> = {},
 ): RemiRules {
   return { playerCount, ...DEFAULT_REMI_RULES, ...overrides };
+}
+
+/** Pravila stola iz izbora igrača (odluka 13). */
+export function remiRulesFromHouse(playerCount: 2 | 3 | 4, h: RemiHouse): RemiRules {
+  return createRemiRules(playerCount, {
+    matchEnd: { kind: "hands", hands: h.hands },
+    openingMin: h.opening,
+    pileTakeMustUse: h.pile === "use" ? "always" : "before_opening",
+    swappedJokerMustUse: h.joker === "use",
+    handCloseBonus: h.handClose,
+    jokerDiscard: h.jokerDiscard,
+  });
 }

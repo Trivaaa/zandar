@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { RemiPace, RemiTurnRecord } from "@zandar/shared-types";
+import {
+  DEFAULT_REMI_HOUSE,
+  parseRemiHouse,
+  remiHouseKey,
+  type RemiPace,
+  type RemiTurnRecord,
+} from "@zandar/shared-types";
 import { createSeededRandom } from "../shuffle";
 import { DEFAULT_REMI_BOT_CONFIG, selectRemiBotAction } from "./bot";
+import { createRemiRules, remiRulesFromHouse } from "./config";
 import { applyRemiAction } from "./match";
 import { REMI_PACE, remiPresentationMs, remiTurnSteps, resolveRemiPace } from "./pace";
 import { simulateRemiMatches } from "./simulate";
@@ -48,7 +55,8 @@ describe("simulacija", () => {
   });
   it.each([
     ["ispadanje", { matchEnd: { kind: "eliminate" as const, over: 301, maxHands: 12 } }],
-    ["blaža gomila i džoker", { pileTakeMustUse: "before_opening" as const, swappedJokerMustUse: false, jokerDiscard: "free" as const }],
+    ["stroga gomila i džoker", { pileTakeMustUse: "always" as const, swappedJokerMustUse: true }],
+    ["džoker slobodno na gomilu", { jokerDiscard: "free" as const }],
     ["strože", { jokerDiscard: "never" as const, layoffInOpeningTurn: false, maxReshuffles: 0, aceHigh: false }],
     ["dva džokera, visoki kraj", { maxJokersPerMeld: 2, jokerEnd: "high" as const, jokers: 6 }],
   ])("drugačija pravila: %s", (_, rules) => {
@@ -58,6 +66,27 @@ describe("simulacija", () => {
   it("deterministično", () => {
     const run = () => simulateRemiMatches({ matches: 3, players: 4, seed: 9 }).matches;
     expect(run()).toEqual(run());
+  });
+});
+
+describe("kućna pravila (odluka 13)", () => {
+  it("podrazumijevano = DEFAULT_REMI_RULES", () => {
+    expect(remiRulesFromHouse(4, DEFAULT_REMI_HOUSE)).toEqual(createRemiRules(4));
+  });
+  it("izbor prelazi u pravila, nepoznato postaje podrazumijevano", () => {
+    const h = parseRemiHouse({ hands: 7, opening: 41, pile: "use", joker: "use", handClose: -140, jokerDiscard: "x" });
+    expect(remiRulesFromHouse(3, h)).toMatchObject({
+      matchEnd: { kind: "hands", hands: 7 },
+      openingMin: 41,
+      pileTakeMustUse: "always",
+      swappedJokerMustUse: true,
+      handCloseBonus: -140,
+      jokerDiscard: "with_card",
+    });
+    for (const bad of [null, 5, "x", [], { hands: 99 }]) expect(parseRemiHouse(bad)).toEqual(DEFAULT_REMI_HOUSE);
+  });
+  it("ključ razlikuje izbore", () => {
+    expect(remiHouseKey(parseRemiHouse({ hands: 3 }))).not.toBe(remiHouseKey(DEFAULT_REMI_HOUSE));
   });
 });
 

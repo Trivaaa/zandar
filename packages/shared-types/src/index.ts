@@ -1068,3 +1068,4 @@ export * from "./stats";
 
 // Remi — tipovi stanja i pogleda (docs/remi-spec.md).
 export * from "./remi";
+export * from "./remiHouse";

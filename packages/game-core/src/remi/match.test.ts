@@ -140,12 +140,11 @@ describe("gomila (odluka 3, P-10, P-11)", () => {
     expect(ok.pile.map((x) => x.id)).toEqual(ids("5H 2H"));
     expect(() => commit(mk(), [], "2H", true)).toThrow("PILE_CARD_NOT_USED");
   });
-  it("poslije otvaranja: always traži sto, before_opening ne; baciti se ne smije nikad", () => {
+  it("poslije otvaranja slobodno (odluka 14), uz always ne; baciti se ne smije nikad", () => {
     const mk = (rules = {}) => setup({ hands: [JUNK, JUNK2], step: "draw", pile: "KC", opened: ["p0"], rules });
-    expect(() => commit(mk(), [], "2H", true)).toThrow("PILE_CARD_NOT_USED");
-    const loose = { pileTakeMustUse: "before_opening" as const };
-    expect(hand(commit(mk(loose), [], "2H", true))).toContain(c("KC").id);
-    expect(() => commit(mk(loose), [], "KC", true)).toThrow("PILE_CARD_NOT_USED");
+    expect(() => commit(mk({ pileTakeMustUse: "always" }), [], "2H", true)).toThrow("PILE_CARD_NOT_USED");
+    expect(hand(commit(mk(), [], "2H", true))).toContain(c("KC").id);
+    expect(() => commit(mk(), [], "KC", true)).toThrow("PILE_CARD_NOT_USED");
   });
   it("doložena karta sa gomile se računa kao iskorištena", () => {
     const s = setup({ hands: [JUNK, JUNK2], step: "draw", pile: "8C", opened: ["p0"], melds: [["p1", "5C 6C 7C"]] });
@@ -160,15 +159,16 @@ describe("gomila (odluka 3, P-10, P-11)", () => {
 describe("zamjena džokera (odluka 5)", () => {
   const mk = (rules = {}) =>
     setup({ hands: ["6D 9S 10S 2H 4C", JUNK2], opened: ["p0"], melds: [["p1", "5D Jk 7D"]], rules });
+  const strict = { swappedJokerMustUse: true };
   it("uzet džoker odmah na sto", () => {
-    const s = commit(mk(), [swap("m1", "6D"), meld("9S 10S Jk")], "2H");
+    const s = commit(mk(strict), [swap("m1", "6D"), meld("9S 10S Jk")], "2H");
     expect(s.melds[0]!.slots.some((x) => x.card.joker)).toBe(false);
     expect(s.melds[1]!.slots.some((x) => x.card.joker)).toBe(true);
     expect(full(s)).toBe(true);
   });
-  it("ostao u ruci: odbijeno, osim kad parametar dozvoli", () => {
-    expect(() => commit(mk(), [swap("m1", "6D")], "2H")).toThrow("SWAPPED_JOKER_NOT_USED");
-    expect(hand(commit(mk({ swappedJokerMustUse: false }), [swap("m1", "6D")], "2H"))).toContain("joker-1");
+  it("ostao u ruci: smije (odluka 15), uz parametar ne", () => {
+    expect(() => commit(mk(strict), [swap("m1", "6D")], "2H")).toThrow("SWAPPED_JOKER_NOT_USED");
+    expect(hand(commit(mk(), [swap("m1", "6D")], "2H"))).toContain("joker-1");
   });
   it("prije otvaranja ne", () => {
     const s = setup({ hands: ["6D 9S 10S 2H", JUNK2], melds: [["p1", "5D Jk 7D"]] });
