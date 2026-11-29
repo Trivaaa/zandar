@@ -8,11 +8,16 @@
 
 export const BELA_BETA_KEY = "kartaonica:bela:beta-seen";
 
+/** Igre u beta fazi: ključ „viđeno" po igri (Remi, odluka 16). */
+export type BetaGame = "bela" | "remi";
+export const BETA_KEYS: Record<BetaGame, string> = { bela: BELA_BETA_KEY, remi: "kartaonica:remi:beta-seen" };
+export const isBetaGame = (game: string | null | undefined): game is BetaGame => game === "bela" || game === "remi";
+
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 const listeners = new Set<() => void>();
 /** Rezerva kad skladište ne radi: „viđeno" bar do kraja sesije. */
-let seenInMemory = false;
+const seenInMemory = new Set<BetaGame>();
 
 function storage(): Store | null {
   try {
@@ -22,19 +27,19 @@ function storage(): Store | null {
   }
 }
 
-export function readBelaBetaSeen(store: Store | null = storage()): boolean {
-  if (seenInMemory) return true;
+export function readBetaSeen(game: BetaGame, store: Store | null = storage()): boolean {
+  if (seenInMemory.has(game)) return true;
   try {
-    return store?.getItem(BELA_BETA_KEY) === "1";
+    return store?.getItem(BETA_KEYS[game]) === "1";
   } catch {
     return false;
   }
 }
 
-export function markBelaBetaSeen(store: Store | null = storage()): void {
-  seenInMemory = true;
+export function markBetaSeen(game: BetaGame, store: Store | null = storage()): void {
+  seenInMemory.add(game);
   try {
-    store?.setItem(BELA_BETA_KEY, "1");
+    store?.setItem(BETA_KEYS[game], "1");
   } catch {
     // pamćenje je udobnost
   }
@@ -56,5 +61,8 @@ export function subscribeBelaBeta(listener: () => void): () => void {
 
 /** Samo za testove: vrati stanje sesije. */
 export function resetBelaBetaMemory(): void {
-  seenInMemory = false;
+  seenInMemory.clear();
 }
+
+export const readBelaBetaSeen = (store: Store | null = storage()): boolean => readBetaSeen("bela", store);
+export const markBelaBetaSeen = (store: Store | null = storage()): void => markBetaSeen("bela", store);

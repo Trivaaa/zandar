@@ -7,6 +7,7 @@ import {
   type FeedbackSnapshot,
   type FeedbackTopic,
   type GameId,
+  type RemiHouse,
   type ProfileAvatar,
   type SignupListResponse,
   type SignupRequest,
@@ -40,6 +41,8 @@ export type RoomPlayer = {
 };
 
 export type RoomInfo = {
+  /** Remi: kućna pravila stola. */
+  remiHouse?: RemiHouse;
   id: string;
   status: string;
   /** Igra za stolom. Stariji server ga ne šalje → Žandar. */
@@ -86,6 +89,8 @@ export async function createRoom(input: {
   tableTheme?: TableTheme;
   /** Bez polja = Žandar. */
   game?: GameId;
+  /** Remi: kućna pravila stola. */
+  remiHouse?: RemiHouse;
 }): Promise<CreateRoomResponse> {
   track("play_requested", { mode: "private_room", game: input.game ?? "zandar" });
   const res = await fetch(`${API_BASE}/api/rooms`, {
@@ -323,6 +328,8 @@ export async function quickPlay(input: {
   startScore?: number;
   /** Bela: do koliko se igra (501 ili 1001); bez polja server uzima 501. */
   belaTarget?: number;
+  /** Remi: pravila brze igre iz podešavanja. */
+  remiHouse?: RemiHouse;
 }, analytics: { guest?: true } = {}): Promise<QuickPlayResponse> {
   // `guest` ide samo u analitiku, ne serveru.
   track("play_requested", {

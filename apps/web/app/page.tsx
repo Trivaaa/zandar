@@ -13,7 +13,7 @@ import { SignupSheet } from "@/components/home/SignupSheet";
 import { FriendsGameSheet } from "@/components/home/web/FriendsGameSheet";
 import { WebHome } from "@/components/home/web/WebHome";
 import { useBelaBetaGate } from "@/components/bela/BelaBetaGate";
-import { readBelaBetaSeen } from "@/lib/belaBeta";
+import { isBetaGame, readBetaSeen } from "@/lib/belaBeta";
 import { WebNameSheet } from "@/components/home/web/WebNameSheet";
 import { TabBar } from "@/components/nav/TabBar";
 import { AppUpdatePrompt } from "@/components/AppUpdatePrompt";
@@ -233,8 +233,8 @@ export default function Home() {
    */
   async function start(game: GameConfig, choice?: Choice) {
     if (busy.current) return;
-    if (game.slug === "bela" && !readBelaBetaSeen()) {
-      belaBeta.gate("bela", () => void start(game, choice));
+    if (isBetaGame(game.slug) && !readBetaSeen(game.slug)) {
+      belaBeta.gate(game.slug, () => void start(game, choice));
       return;
     }
     const saved = readPlayerName();
@@ -301,7 +301,7 @@ export default function Home() {
     // Web (tabla „Početna za web"): svaka igra pravo za sto, bez lista — Žandar
     // 4 igrača do 11, izgled stola nasumičan. Aplikacija ostaje kakva jeste.
     if (!isNative) void start(game, webQuickPlayChoice(Math.random, game.slug, savedChoice(game.slug)));
-    else if (game.slug === "poker" || game.slug === "raub" || game.slug === "bela") void start(game);
+    else if (game.slug === "poker" || game.slug === "raub" || game.slug === "bela" || game.slug === "remi") void start(game);
     else setSheet({ kind: "setup", game });
   }
 
@@ -501,7 +501,7 @@ export default function Home() {
       <div className="home-layer">
         <RulesModal
           isOpen={rulesOpen}
-          game={rulesFor === "poker" || rulesFor === "raub" || rulesFor === "bela" ? rulesFor : "zandar"}
+          game={rulesFor === "poker" || rulesFor === "raub" || rulesFor === "bela" || rulesFor === "remi" ? rulesFor : "zandar"}
           onClose={() => setRulesFor(null)}
         />
       </div>

@@ -17,7 +17,9 @@ const NONE: HomeHistory = { pinned: null, played: {} };
 const LIVE4: GameConfig[] = GAMES.map((g) =>
   ["zandar", "poker", "raub", "bela"].includes(g.slug)
     ? { ...g, status: "live" as const, releasedAt: g.releasedAt ?? "2026-10-01" }
-    : g,
+    : g.slug === "remi"
+      ? { ...g, status: "door" as const, releasedAt: null }
+      : g,
 );
 const slugs = (games: GameConfig[]) => games.map((g) => g.slug);
 

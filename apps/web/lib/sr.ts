@@ -16,8 +16,8 @@ import { pluralForm } from "./plural";
 const MISSING_WORDS = ["", "jedan", "dva", "tri"] as const;
 
 /** Ime igre u genitivu — „partija Žandara / Pokera / Rauba". */
-const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele" };
-const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela" };
+const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele", remi: "Remija" };
+const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi" };
 
 /** „jedan na jedan" / „dva na dva" (samo Žandar ima timove) / „u troje" / „u četvoro". */
 function lineupPhrase(game: GameId, players: number): string {
@@ -242,6 +242,8 @@ export const sr = {
           ? `${n} / ${of} igrača · Raub · od ${pts} do 0`
           : game === "bela"
             ? `${n} / ${of} igrača · Bela · do ${pts}`
+            : game === "remi"
+              ? `${n} / ${of} igrača · Remi · ${pts} ${pts === 3 ? "ruke" : "ruku"}`
             : `${n} / ${of} igrača · ${pts} poena`,
     invite: "Pozovi prijatelje:",
     copy: "Kopiraj",
@@ -305,7 +307,7 @@ export const sr = {
     listSub: {
       zandar: "2 ili 4 igrača · do 11 ili 21",
       poker: "Texas Hold'em · 2–4 igrača",
-      remi: "2–4 igrača · slaži nizove",
+      remi: "2–4 igrača · otvori sa 51",
       bela: "4 igrača · 2 na 2",
       raub: "2–4 igrača · od 11 ili 21 do 0",
       tablic: "2–4 igrača · nosi zbirom",
@@ -389,6 +391,7 @@ export const sr = {
     duel: (mine: number, theirs: number, name?: string) => `Ti ${mine} : ${theirs}${name ? ` ${name}` : ""}`,
     chips: (n: number) => `${n} ${pluralForm(n, "žeton", "žetona", "žetona")}`,
     toZero: (n: number) => `do 0 ti fali ${n}`,
+    points: (n: number) => `${n} bodova`,
     seats: (taken: number, total: number) => `${taken} od ${total} igrača`,
     won: "Pobjeda",
     lost: "Poraz",
@@ -573,6 +576,121 @@ export const sr = {
      (kao na papiru za belu), pa rečenice o timovima idu u „mi / oni". */
   /** Oznaka igre u beta fazi (odluka 16) — na karticama i u beta prozoru. */
   beta: { tag: "BETA", aria: "u beta fazi" },
+  /* Remi (docs/remi-spec.md, tabla `UI_RemiSto`). */
+  remi: {
+    name: "Remi",
+    you: "Ti",
+    jokerShort: "Dž",
+    handOf: (n: number, total: number) => `Ruka ${n} / ${total}`,
+    handNo: (n: number) => `Ruka ${n}`,
+    menuLine: (players: number, rules: { openingMin: number }) => `${players} igrača · otvaranje ${rules.openingMin}`,
+    myTurn: (s: number) => `Tvoj potez · ${s}`,
+    opened: "Na stolu",
+    notOpened: "Još bez otvaranja",
+    notOpenedTag: "bez otvaranja",
+    away: "Čeka se veza",
+    outLabel: "Van igre",
+    cardsCount: (n: number) => `${n} karata u ruci`,
+    deckAria: (n: number) => `Špil, ${n} karata`,
+    pileAria: "Gomila",
+    pile: "Gomila",
+    meldAria: (cards: string) => `Kombinacija ${cards}`,
+    draw: "Vuci iz špila",
+    take: (card: string) => `Uzmi ${card}`,
+    returnPile: "Vrati kartu",
+    undo: "Vrati",
+    meld: "Spusti",
+    discard: "Baci",
+    discardCards: (cards: string) => `Baci ${cards}`,
+    close: "Zatvori",
+    sortRank: "Po broju",
+    sortSuit: "Po boji",
+    hint: {
+      offline: "Nema veze — čekamo da se vrati",
+      draw: "Vuci iz špila ili uzmi gornju kartu sa gomile",
+      first: "Počinješ: ne vučeš. Složi, pa baci jednu kartu.",
+      pileMustUse: "Karta sa gomile mora na sto u ovom potezu",
+    },
+    caption: {
+      open: (n: number) => `Otvara: ${n}`,
+      take: "Sa gomile",
+      swap: "Uzima džokera",
+      close: "Zatvara!",
+      handClose: "Iz ruke!",
+    },
+    errorOpening: (min: number, have: number) => `Za otvaranje treba ${min} — imaš ${have}`,
+    errors: {
+      generic: "Potez nije prošao. Probaj ponovo.",
+      GAME_PAUSED: "Partija je na pauzi.",
+      MUST_DRAW: "Prvo vuci kartu.",
+      NOTHING_SELECTED: "Izaberi kartu koju bacaš.",
+      INVALID_MELD: "To nije kombinacija: treba kenta ili grupa od bar tri.",
+      INVALID_LAYOFF: "Ta karta ne ide na ovu kombinaciju.",
+      INVALID_SWAP: "Džokera mijenja samo karta koju predstavlja.",
+      NOT_OPENED: "Prvo otvori, pa doloži na sto.",
+      PILE_CARD_NOT_USED: "Karta sa gomile mora na sto, ili je vrati.",
+      SWAPPED_JOKER_NOT_USED: "Uzet džoker mora na sto u ovom potezu.",
+      JOKER_DISCARD: "Džoker se baca samo uz još jednu kartu.",
+      INVALID_DISCARD: "Baca se jedna karta, i jedna mora ostati za bacanje.",
+    } as Record<string, string>,
+    summary: {
+      title: (n: number) => `Ruka ${n}`,
+      closed: (mine: boolean, name: string) => (mine ? "Zatvorio si ti." : `Zatvara: ${name}.`),
+      closedHand: (mine: boolean, name: string) =>
+        mine ? "Iz ruke! Ostalima duplo." : `Iz ruke: ${name}. Ostalima duplo.`,
+      dead: "Špil se potrošio. Niko nije zatvorio, svako piše svoje karte.",
+      closedTag: "zatvara",
+      next: "Sljedeća ruka →",
+      toEnd: "Rezultat partije →",
+      waitingHost: (name: string) => `Čeka se: ${name}`,
+    },
+    table: {
+      open: "Tabela",
+      title: "Tabela",
+      total: "Ukupno",
+      empty: "Još nema završenih ruku.",
+      note: "Manje je bolje.",
+      close: "Zatvori",
+    },
+    end: {
+      win: "Pobjeda!",
+      lose: (names: string) => `Pobjeda: ${names}`,
+      playAgain: "Igraj ponovo",
+      rematch: "Revanš",
+      home: "Na početnu",
+    },
+    rotate: {
+      title: "Okreni telefon",
+      body: "Remi se igra položeno, da sve karte stanu u jedan red.",
+      button: "Pun ekran, položeno",
+      leave: "Napusti sto",
+    },
+    beta: {
+      title: "Remi je u beta fazi",
+      body: "Igra je nova: pravila, brzinu i izgled još podešavamo. Tvoje mišljenje nam treba — i kad nešto ne radi, i kad se kod vas igra drugačije.",
+      how: "Dodirni ovo dugme gore desno na stolu i piši nam. Isto je i u meniju: Prijavi grešku.",
+      ok: "Razumijem",
+    },
+    house: {
+      title: "Pravila stola",
+      hands: "Broj ruku",
+      opening: "Otvaranje",
+      pile: "Karta sa gomile kad si otvorio",
+      joker: "Uzet džoker",
+      handClose: "Zatvaranje iz ruke",
+      jokerDiscard: "Bacanje džokera",
+      values: {
+        hands: { 3: "3", 5: "5", 7: "7" },
+        opening: { 51: "51", 41: "41" },
+        pile: { free: "Smije u ruku", use: "Odmah na sto" },
+        joker: { free: "Smije u ruku", use: "Odmah na sto" },
+        handClose: { "-80": "−80", "-100": "−100", "-140": "−140" },
+        jokerDiscard: { with_card: "Uz još jednu", never: "Nikad" },
+      } as Record<string, Record<string, string>>,
+      more: "Više pravila",
+      less: "Manje pravila",
+    },
+  },
   bela: {
     phase: {
       calling: "Zvanje aduta",
@@ -843,6 +961,7 @@ export const sr = {
     remi: {
       name: "Remi",
       players: "2–4 igrača",
+      about: "Slaži kente i grupe, otvori sa 51 i zatvori prije drugih. Igra se položeno.",
       status: "Remi još nije dostupan.",
       body: "Razmišljamo o remiju za tvoje društvo. Ostavi e-adresu i javićemo ti ako otvorimo prve stolove.",
     },
@@ -923,6 +1042,7 @@ export const sr = {
     poker: "Pravila pokera",
     raub: "Pravila Rauba",
     bela: "Pravila Bele",
+    remi: "Pravila Remija",
   },
   /* Profil → „Moje igre" i list po igri (SPEC_PROFIL_POSTAVKE §3, §5). */
   profileGames: {
@@ -930,6 +1050,8 @@ export const sr = {
     players: (n: number) => `${n} igrača`,
     to: (n: number) => `do ${n}`,
     from: (n: number) => `Od ${n}`,
+    hands: (n: number) => `${n} ${n === 3 ? "ruke" : "ruku"}`,
+    opening: (n: number) => `otvaranje ${n}`,
     tableOnly: (theme: string) => `Sto: ${theme}`,
     deckShort: { hungarian: "mađarice", french: "francuske" },
     sheetTitle: (game: string) => `${game} · kako igraš`,
@@ -972,7 +1094,7 @@ export const sr = {
     note: "Uz poruku šaljemo i verziju aplikacije i telefon, da brže nađemo grešku.",
     snapshotNote: "Uz prijavu šaljemo i stanje partije, uključujući tvoje karte, da grešku možemo ponoviti.",
     topicLabel: "O čemu se radi?",
-    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", drugo: "Nešto drugo" },
+    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", remi: "Remi", drugo: "Nešto drugo" },
     noEmail: "Bez e-maila ne možemo ti odgovoriti. Upiši adresu ili dodirni Pošalji još jednom.",
     invalidEmail: "Provjeri e-adresu ili ostavi polje prazno.",
     /** QA 2026-11-09 P9: „Pošalji" nije sivo bez objašnjenja — prazno slanje kaže šta fali. */

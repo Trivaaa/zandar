@@ -10,11 +10,12 @@
  * Touch feedback ide preko `active:`, ne `hover:` (hover se lijepi na touchu).
  */
 
-import type { GameId } from "@zandar/shared-types";
+import type { GameId, RemiRules } from "@zandar/shared-types";
 
 import { PokerRulesBody } from "@/components/poker/PokerRules";
 import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { BelaRulesBody } from "@/components/bela/BelaRules";
+import { RemiRulesBody } from "@/components/remi/RemiRules";
 import { sr } from "@/lib/sr";
 
 type Props = {
@@ -22,6 +23,8 @@ type Props = {
   onClose: () => void;
   /** Čija pravila. Bez polja = Žandar (svi postojeći pozivi). */
   game?: GameId | undefined;
+  /** Remi za stolom: prava pravila stola (kućna pravila). */
+  remiRules?: RemiRules | undefined;
 };
 
 /** Naslov sekcije — mesing, konzistentan kroz cijeli modal. */
@@ -31,7 +34,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function RulesModal({ isOpen, onClose, game = "zandar" }: Props) {
+export function RulesModal({ isOpen, onClose, game = "zandar", remiRules }: Props) {
   if (!isOpen) return null;
   const title = sr.rulesTitle[game];
 
@@ -61,6 +64,8 @@ export function RulesModal({ isOpen, onClose, game = "zandar" }: Props) {
           <RaubRulesBody SectionTitle={SectionTitle} />
         ) : game === "bela" ? (
           <BelaRulesBody SectionTitle={SectionTitle} />
+        ) : game === "remi" ? (
+          <RemiRulesBody SectionTitle={SectionTitle} rules={remiRules} />
         ) : (
         <div className="space-y-5 font-sans text-base">
           <section>

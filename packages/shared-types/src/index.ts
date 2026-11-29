@@ -684,7 +684,7 @@ export type AnalyticsEvents = {
   game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" };
   game_setting_changed: {
     game: "zandar" | "poker" | "raub" | "bela" | "remi";
-    setting: "players" | "target" | "start_score" | "deck" | "table";
+    setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${string}`;
     value: string | number;
   };
   /** Dodir na „Napravi nalog" / „Prijavi se" u kartici „Sačuvaj napredak" (D14). */

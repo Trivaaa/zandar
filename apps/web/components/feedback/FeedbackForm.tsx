@@ -24,6 +24,12 @@ const KIND_ICONS: Record<FeedbackKind, ComponentType<{ className?: string }>> = 
   praise: SmileIcon,
 };
 
+/** Teme prijave po stolu; Bela teme ostaju kakve jesu. */
+const TABLE_TOPICS: Record<"bela" | "remi", readonly FeedbackTopic[]> = {
+  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi"),
+  remi: ["remi", "prijatelji", "drugo"],
+};
+
 type Status = "idle" | "sending" | "done";
 
 export type FeedbackFormProps = {
@@ -35,7 +41,7 @@ export type FeedbackFormProps = {
    * a uz prijavu ide red o partiji (`context`, bez tuđih karata) i snimak
    * stanja (`snapshot`, spec C1: moje karte + javno stanje).
    */
-  table?: { context: string; snapshot?: FeedbackSnapshot } | undefined;
+  table?: { context: string; snapshot?: FeedbackSnapshot; topics?: "bela" | "remi" } | undefined;
 };
 
 /**
@@ -222,7 +228,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
           <fieldset className="fbform__field">
             <legend className="fbform__label">{sr.feedback.topicLabel}</legend>
             <div className="fbform__topics">
-              {FEEDBACK_TOPICS.map((t) => (
+              {TABLE_TOPICS[table?.topics ?? "bela"].map((t) => (
                 <button
                   key={t}
                   type="button"

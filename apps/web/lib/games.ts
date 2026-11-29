@@ -9,6 +9,7 @@ import type { CardDeck } from "@/lib/hungarianDeck";
 import { pokerLive } from "@/lib/pokerRelease";
 import { raubLive } from "@/lib/raubRelease";
 import { belaLive } from "@/lib/belaRelease";
+import { remiLive } from "@/lib/remiRelease";
 import { sr } from "@/lib/sr";
 
 /**
@@ -95,7 +96,7 @@ export type GameConfig = {
   listCards: readonly [CardFace, CardFace, CardFace];
 };
 
-export type GameTint = "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" | "remi";
+export type GameTint = "zandar" | "poker" | "raub" | "bela" | "tablic" | "remi";
 
 export const GAMES: readonly GameConfig[] = [
   {
@@ -220,10 +221,12 @@ export const GAMES: readonly GameConfig[] = [
     letter: "R",
     suit: "clubs",
     minutes: 20,
-    status: "door",
-    releasedAt: null,
+    // Iza prekidača izdanja; ugašen ostaje lažna vrata — vidi `lib/remiRelease.ts`.
+    status: remiLive ? "live" : "door",
+    releasedAt: remiLive ? "2026-11-30" : null,
     heroCards: null,
-    hasRules: false,
+    hasRules: remiLive,
+    ...(remiLive ? { beta: true as const } : {}),
     tint: "remi",
     tileCards: [
       { rank: "7", suit: "clubs" },

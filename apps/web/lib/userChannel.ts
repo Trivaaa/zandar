@@ -26,7 +26,7 @@ export type InviteNotice = {
   targetScore: number;
   expiresAt: number;
   /** Samo za poker i Raub sto; bez polja = Žandar (stariji server). */
-  game?: "poker" | "raub" | "bela";
+  game?: "poker" | "raub" | "bela" | "remi";
 };
 
 let started = false;
