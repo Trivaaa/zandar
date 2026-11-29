@@ -928,6 +928,7 @@ export const sr = {
     rules: "Pravila igara",
     deleteData: "Brisanje podataka",
     getApp: "Preuzmi aplikaciju",
+    rateApp: "Ocijeni na Google Play-u",
     sendFeedback: "Pošalji utisak",
     sendFeedbackNote: "Greška, prijedlog ili pohvala",
     /* Ekran Postavke (SPEC_PROFIL_POSTAVKE §4, A3). */

@@ -3,11 +3,11 @@ import { describe, test } from "node:test";
 
 import Fastify from "fastify";
 
-import { parseMinVersionCode, registerAppConfigRoute } from "./appConfig";
+import { parseMinVersionCode, readReviewConfig, registerAppConfigRoute } from "./appConfig";
 
-async function fetchConfig(env: string | undefined) {
+async function fetchConfig(env: string | undefined, review: Record<string, string> = {}) {
   const app = Fastify();
-  registerAppConfigRoute(app, () => env);
+  registerAppConfigRoute(app, () => env, () => readReviewConfig(review));
   await app.ready();
   const res = await app.inject({ method: "GET", url: "/api/app-config" });
   await app.close();
@@ -27,6 +27,21 @@ describe("parseMinVersionCode", () => {
   });
 });
 
+describe("readReviewConfig", () => {
+  test("ugašeno dok nije tačno 1", () => {
+    for (const raw of [undefined, "", "0", "true", "yes"]) {
+      assert.equal(readReviewConfig({ REVIEW_PROMPT: raw }), null, `vrijednost: ${raw}`);
+    }
+  });
+
+  test("pragovi se šalju samo kad su ispravni", () => {
+    assert.deepEqual(
+      readReviewConfig({ REVIEW_PROMPT: "1", REVIEW_MIN_DAYS: "3", REVIEW_COOLDOWN_DAYS: "0", REVIEW_MAX_ASKS: "x" }),
+      { enabled: true, minDays: 3 },
+    );
+  });
+});
+
 describe("GET /api/app-config", () => {
   test("vraća minimalnu verziju iz env-a", async () => {
     const res = await fetchConfig("9");
@@ -37,5 +52,10 @@ describe("GET /api/app-config", () => {
   test("bez env-a → 0", async () => {
     const res = await fetchConfig(undefined);
     assert.deepEqual(res.json(), { android: { minVersionCode: 0 } });
+  });
+
+  test("ocjenjivanje uključeno → polje review uz minimalnu verziju", async () => {
+    const res = await fetchConfig("9", { REVIEW_PROMPT: "1" });
+    assert.deepEqual(res.json(), { android: { minVersionCode: 9, review: { enabled: true } } });
   });
 });

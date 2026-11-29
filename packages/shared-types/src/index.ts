@@ -772,6 +772,34 @@ export type AnalyticsEvents = {
     subscribe_error?: string;
     ms_on_screen: number;
   };
+  /**
+   * Pokrenuta Google Play kartica za ocjenu (SPEC_OCJENE). Play ne javlja da li
+   * je prikazana ni šta je ocijenjeno; `launched: false` = poziv nije prošao,
+   * prilika se ne troši.
+   */
+  review_requested: {
+    game: "zandar" | "poker" | "raub" | "bela";
+    days: number;
+    matches: number;
+    ask_no: number;
+    launched: boolean;
+  };
+  /** Igrač ispunjava dane, partije i pobjedu u brzoj igri, a nije pitan. Jednom po kraju partije. */
+  review_skipped: {
+    game: "zandar" | "poker" | "raub" | "bela";
+    reason:
+      | "max_asks"
+      | "cooldown"
+      | "version"
+      | "bug"
+      | "friction"
+      | "disabled"
+      | "not_ready"
+      | "moved_on"
+      | "push_prompt";
+  };
+  /** Postavke → „Ocijeni na Google Play-u". */
+  store_rate_tapped: NoProps;
   // — server —
   /** Zahtjev za ulazak je primljen (lijevak pozivnice). Odbijen na serveru (sto pun) nije ovo. */
   join_requested: { room_id: string; platform?: AnalyticsPlatform };
@@ -917,7 +945,10 @@ export type ClientAnalyticsEvent =
   | "account_cta_tapped"
   | "stats_viewed"
   | "stats_game_switched"
-  | "match_end_stats_shown";
+  | "match_end_stats_shown"
+  | "review_requested"
+  | "review_skipped"
+  | "store_rate_tapped";
 
 export type ServerAnalyticsEvent = Exclude<keyof AnalyticsEvents, ClientAnalyticsEvent>;
 

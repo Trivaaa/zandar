@@ -3223,3 +3223,24 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Pad na stagingu (prijava vlasnika sa iPhonea):** list providan, bez pozadine i dugmeta. Vercel je iz keša spojio stari `globals.css` sa novim `home.css`, pa `--ios-*` nisu bili deklarisani; lokalni build je bio ispravan, a provjera deploya je tražila samo klasu. Tokeni su zato na `.ios-scrim` u `home.css`. Pouka: poslije deploya tražiti DEKLARACIJU nove varijable, ne samo klasu.
 
 **Nije provjereno:** pravi iPhone (Safari, Facebook pregledač, autofill, stvarna tastatura), staging, događaji u PostHogu. **Objava:** server prije weba (web bi inače dobijao 400), pravni pregled saglasnosti za HR/SI.
+
+## 243. Ocjene na Google Play-u: kartica poslije pobjede (2026-11-29, `feat/play-review`)
+
+**Povod:** Play stranica nema prikazanu ocjenu (jedina je vlasnikova). Vlasnik želi više petica od igrača koji se vraćaju. Spec: `docs/Specs/SPEC_OCJENE.md` (odluke: od 2. dana i 3 partije, razmak 15 dana, uključenje čim paket bude živ). Samo Android aplikacija, izuzetak od „UI samo za web".
+
+**Zašto bez „Sviđa li ti se?":** Google zabranjuje pitanje o mišljenju prije kartice, i nagrade za ocjenu. Bira se trenutak i ponašanje. Karticu crta Google, našeg UI-ja nema.
+
+**Kod:**
+- Native: `InAppReviewPlugin` (`prepare` / `launch` / `openStore`, `play:review:2.0.2`), nikad ne odbija.
+- Odluka: `lib/reviewAsk.ts` (čista, testirana); skladište, prekidač i Play pozivi `lib/playReview.ts`; `components/ReviewAsk.tsx` (ne crta ništa) u četiri ekrana stola. Poslije 2,5 s; dodir na dugme poništava bez trošenja prilike; ponuda obavještenja ima prednost.
+- Priprema i prikaz su odvojeni: `requestReviewFlow` ide preko mreže, pa bi se spojen poziv mogao otvoriti preko sljedećeg stola.
+- Tišina: 14 dana poslije prijave greške, 24 h poslije prekinute ili napuštene partije, prekida veze ≥ 10 s usred partije i `table_load_stuck`. Skriven ekran nije prekid veze.
+- Server: `/api/app-config` nosi `android.review` samo uz `REVIEW_PROMPT=1` (fail-closed); pragovi kroz `REVIEW_MIN_DAYS` i ostale.
+- Postavke → Pomoć: „Ocijeni na Google Play-u" (samo aplikacija, svima, otvara Play stranicu).
+- Događaji `review_requested`, `review_skipped`, `store_rate_tapped`.
+
+**Provjereno:** server 442, web 419 testova, typecheck, lint bez novih nalaza, `/api/app-config` na pravom serveru sa i bez prekidača, staging APK se gradi.
+
+**Nije provjereno:** sama kartica. Staging paket nije na Play-u, pa se vidi tek sa internog Play kanala (nalog bez ocjene). Uređaj i puni ekran poslije kartice (S10e) takođe.
+
+**Prije uključenja:** server na produkciju, AAB `versionCode 17` na interni kanal, provjera, slanje; zatim `REVIEW_PROMPT=1` i datum u `PMF_PLAN.md`.

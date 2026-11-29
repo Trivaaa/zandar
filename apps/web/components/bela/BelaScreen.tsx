@@ -13,6 +13,7 @@ import type {
 } from "@zandar/shared-types";
 
 import { ReactionFab } from "@/components/ReactionFab";
+import { ReviewAsk } from "@/components/ReviewAsk";
 import { RulesModal } from "@/components/RulesModal";
 import { FeltHeader } from "@/components/felt/FeltHeader";
 import { PlayerSeat } from "@/components/felt/PlayerSeat";
@@ -504,6 +505,15 @@ export function BelaScreen({
               busy={busy}
               onNextHand={() => void run(onNextHand)}
               onTable={() => setTableOpen(true)}
+            />
+          ) : null}
+
+          {state.phase === "match_finished" && !holding ? (
+            <ReviewAsk
+              game="bela"
+              matchId={state.matchId}
+              won={state.placements.some((p) => p.playerId === state.myPlayerId && p.place === 1)}
+              quickPlay={isQuickPlay}
             />
           ) : null}
 
