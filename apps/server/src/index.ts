@@ -3371,7 +3371,12 @@ try {
         armPauseTimer(id);
       }
       // Rok za „Sljedeća ruka" teče od `handEndedAt` (soba bez njega: od sad).
-      if (phase === "hand_finished") armStallTimer(id);
+      if (room?.gameState && phase === "hand_finished") {
+        if (stallApplies(room.gameState.players)) armStallTimer(id);
+        // Bar dva čovjeka: rok kreće iznova kad se prvi vrati (room:subscribe).
+        // Od starog `handEndedAt` ruka bi krenula odmah i server bi igrao za odsutne.
+        else delete room.handEndedAt;
+      }
     }
   }
 } catch (err) {

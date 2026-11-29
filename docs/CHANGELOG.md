@@ -3244,3 +3244,13 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Nije provjereno:** sama kartica. Staging paket nije na Play-u, pa se vidi tek sa internog Play kanala (nalog bez ocjene). Uređaj i puni ekran poslije kartice (S10e) takođe.
 
 **Prije uključenja:** server na produkciju, AAB `versionCode 17` na interni kanal, provjera, slanje; zatim `REVIEW_PROMPT=1` i datum u `PMF_PLAN.md`.
+
+## 244. Izdanje 1.5.3 (`versionCode 17`) i popravka restarta za „Sljedeća ruka" (2026-11-29, `release/1.5.3`)
+
+**Sadržaj:** changelog 240 (sljedeća ruka sama, botovi 20 % brži), 241 (Bela zvanja), 242 (iOS lista), 243 (ocjene). Remi nije u izdanju.
+
+**Popravka (`index.ts`, hidracija):** Žandar sto sa dva čovjeka na rezultatu ruke je poslije restarta kretao odmah (rok od starog `handEndedAt`), prije nego se iko vrati, i server je igrao za odsutne. Provjera u 240 („poslije restarta soba sama prešla na ruku 7") bilježila je baš to. Sad se rok kod bar dva čovjeka ne naoružava na hidraciji: `handEndedAt` se briše, a 30 s kreće kad se prvi vrati (`room:subscribe`). Jedan čovjek protiv botova: bez promjene. Raub i Bela nisu dirani: kod njih restart označi ljude kao „reconnecting" i kreće rok za povratak.
+
+**Provjereno:** pravi server sa restartom, soba sa dva čovjeka i `handEndedAt` od prije sat: prije popravke ruka krene bez ikoga, poslije čeka i počne 4,0 s (test rok 4 s) od prvog povratka. game-core 565, server 442, web 419, typecheck. AAB: `versionCode 17`, produkcijski server, PostHog ključ, `InAppReviewPlugin` u dex-u, bez `server.url`; izgrađen @ `862daa1` (popravka je samo server).
+
+**Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
