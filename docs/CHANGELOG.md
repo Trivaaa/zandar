@@ -3220,4 +3220,6 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Provjereno:** server 439, web 407 testova, typecheck, lint bez novih nalaza, `next build`, mobilni izvoz. Headless Chrome sa iPhone postavkama protiv pravog servera: dolazak, greška, bez mreže, dupli dodir, uspjeh, povratak, otkazivanje, Android/Mac bez lista, iPad kao Mac sa listom, kraj partije u sve četiri igre, 390×664 i 375×553 obje teme bez skrola, admin i CSV.
 
+**Pad na stagingu (prijava vlasnika sa iPhonea):** list providan, bez pozadine i dugmeta. Vercel je iz keša spojio stari `globals.css` sa novim `home.css`, pa `--ios-*` nisu bili deklarisani; lokalni build je bio ispravan, a provjera deploya je tražila samo klasu. Tokeni su zato na `.ios-scrim` u `home.css`. Pouka: poslije deploya tražiti DEKLARACIJU nove varijable, ne samo klasu.
+
 **Nije provjereno:** pravi iPhone (Safari, Facebook pregledač, autofill, stvarna tastatura), staging, događaji u PostHogu. **Objava:** server prije weba (web bi inače dobijao 400), pravni pregled saglasnosti za HR/SI.

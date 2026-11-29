@@ -2665,9 +2665,31 @@ button.resume-bar:focus-visible {
 /* ==================================================================
  * iOS lista čekanja (tabla `UI_IosLista`, J1–J9). SAMO web na iOS-u.
  * Na kraju fajla, ne zaseban import (changelog 129).
+ * Tokeni su OVDJE, ne u globals.css: Vercel je iz keša spojio stari globals.css
+ * sa novim home.css, pa je list bio providan i bez fonta (changelog 242).
+ * Dugme je tamnije od sistemske plave zbog kontrasta bijelog teksta (4,5:1).
  * ================================================================== */
 
 .ios-scrim {
+  --ios-font:    -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --ios-bg:      #1c1c1e;
+  --ios-field:   #2c2c2e;
+  --ios-label:   #ffffff;
+  --ios-label-2: #aeaeb2;
+  --ios-hint:    #98989f;
+  --ios-link:    #5fb0ff;
+  --ios-go:      #0071e3;
+  --ios-on-go:   #ffffff;
+  --ios-error:   #ff7a72;
+  --ios-grip:    #5a5a5e;
+  --ios-x:       #3a3a3c;
+  --ios-x-ink:   #c7c7cc;
+  --ios-ok:      #30d158;
+  --ios-on-ok:   #0b2612;
+  --t-ios-sheet: 380ms;
+  --t-ios-spin:  800ms;
+  --ease-ios-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
   position: fixed;
   inset: 0;
   z-index: 90;
