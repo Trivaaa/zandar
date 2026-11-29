@@ -1,6 +1,6 @@
 # SPEC — Ocjene na Google Play-u · v0.3
 
-> **Status: odobreno 29.11.2026 (v0.3: od 2. dana i 3 partije, razmak 15 dana, uključenje čim paket bude živ). Kod: `feat/play-review` (changelog 243), nije objavljeno; O5 se provjerava na internom kanalu.** Datum: 29.11.2026.
+> **Status: odobreno 29.11.2026 (v0.3: od 2. dana i 3 partije, razmak 15 dana, uključenje čim paket bude živ). Kod na `main`-u i produkcijskom serveru (changelog 243), prekidač ugašen; aplikacija 1.5.3 poslata na pregled 29.11.2026 bez provjere na internom kanalu (O5 otvoreno).** Datum: 29.11.2026.
 > Zahtjev vlasnika: više ocjena od 5 zvjezdica; da ocjenjuju zadovoljni igrači, vjerovatno oni koji se vraćaju.
 > **Platforma: samo Android aplikacija** (izuzetak od „UI samo za web", odluka vlasnika 29.11.2026, O1). Web i iOS se ne mijenjaju.
 > Paket: `versionCode 17`; uključuje se sa servera čim paket bude živ na Play-u (odluka vlasnika 29.11.2026, bez čekanja očitanja H1/H2).
