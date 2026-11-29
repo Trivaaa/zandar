@@ -123,16 +123,16 @@ export default function DeleteAccountPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Prijava za obavještenje o budućoj igri">
+      <LegalSection title="Prijava za obavještenje o budućoj igri ili iOS aplikaciji">
         <p>
-          Ako si ostavio e-adresu na stranici neke igre koja još nije dostupna,
-          prijavu povlačiš porukom na <strong>{CONTACT_EMAIL}</strong> — navedi
+          Ako si ostavio e-adresu na stranici neke igre koja još nije dostupna, ili
+          za obavještenje o iOS aplikaciji, prijavu povlačiš porukom na <strong>{CONTACT_EMAIL}</strong> — navedi
           e-adresu koju si ostavio. ID uređaja tu nije potreban. Brišemo sve
           prijave te adrese, za sve igre, u istom roku od 30 dana.
         </p>
         <p>
-          I bez zahtjeva prijavu brišemo kad pošaljemo obavještenje o toj igri
-          ili odlučimo da je ne pravimo — a najkasnije{" "}
+          I bez zahtjeva prijavu brišemo kad pošaljemo obavještenje o toj igri,
+          odnosno aplikaciji, ili odlučimo da je ne pravimo — a najkasnije{" "}
           <strong>24 mjeseca</strong> od prijave.
         </p>
       </LegalSection>

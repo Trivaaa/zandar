@@ -485,6 +485,24 @@ export function isUpcomingGameSlug(value: unknown): value is UpcomingGameSlug {
 }
 
 /**
+ * Teme prijave: buduće igre i iOS lista čekanja (SPEC_IOS_LISTA). Odvojeno od
+ * `UPCOMING_GAME_SLUGS`, jer taj spisak pravi stranice `/igre/[slug]`.
+ */
+export const IOS_WAITLIST_TOPIC = "ios-app";
+export type SignupTopic = UpcomingGameSlug | typeof IOS_WAITLIST_TOPIC;
+
+export function isSignupTopic(value: unknown): value is SignupTopic {
+  return value === IOS_WAITLIST_TOPIC || isUpcomingGameSlug(value);
+}
+
+/** Gdje je iOS list prikazan: dolazak na početnu ili kraj prve završene partije. */
+export type IosWaitlistPlace = "landing" | "match_end";
+
+export function isIosWaitlistPlace(value: unknown): value is IosWaitlistPlace {
+  return value === "landing" || value === "match_end";
+}
+
+/**
  * Tekstovi saglasnosti, po id-ju. Prijava upisuje ID, pa se uvijek zna na koji
  * je TAČAN tekst igrač pristao.
  *
@@ -496,6 +514,9 @@ export function isUpcomingGameSlug(value: unknown): value is UpcomingGameSlug {
 export const CONSENT_TEXTS = {
   "signup-consent-2026-09":
     "Pristajem da mi pošaljete obavještenje o ranom pristupu u ovu igru.",
+  // Bez kvačice: tekst stoji uz dugme (odluka vlasnika 29.11.2026).
+  "ios-app-consent-2026-11":
+    "Dodirom na „Javi mi“ pristaješ da ti pošaljemo jedan mejl kad aplikacija izađe.",
 } as const;
 
 export type ConsentTextId = keyof typeof CONSENT_TEXTS;
@@ -503,18 +524,28 @@ export type ConsentTextId = keyof typeof CONSENT_TEXTS;
 /** Tekst koji forma trenutno prikazuje. */
 export const CURRENT_CONSENT_TEXT_ID: ConsentTextId = "signup-consent-2026-09";
 
+/** Tekst iOS lista čekanja. */
+export const IOS_CONSENT_TEXT_ID: ConsentTextId = "ios-app-consent-2026-11";
+
+/** Saglasnost važi samo za ono za šta je data: iOS tekst za iOS, ostali za igre. */
+export function consentCoversTopic(id: ConsentTextId, topic: SignupTopic): boolean {
+  return (id === IOS_CONSENT_TEXT_ID) === (topic === IOS_WAITLIST_TOPIC);
+}
+
 export function isConsentTextId(value: unknown): value is ConsentTextId {
   return typeof value === "string" && Object.hasOwn(CONSENT_TEXTS, value);
 }
 
 export type SignupRequest = {
-  game: UpcomingGameSlug;
+  game: SignupTopic;
   email: string;
   consentTextId: ConsentTextId;
   /** Za atribuciju u analitici (PostHog distinctId). Nikad e-adresa. */
   guestId?: string;
   /** Web ili APK — parametar analitike, isti kao na klijentskim događajima. */
   platform?: "web" | "native";
+  /** Samo iOS lista: mjesto na kojem je adresa ostavljena. */
+  source?: IosWaitlistPlace;
 };
 
 /** Najduža adresa koju SMTP dozvoljava (RFC 5321). */
@@ -636,7 +667,7 @@ type NoProps = Record<string, never>;
  * i bilo čega što je igrač ukucao.
  */
 /** `GET /api/signups` (samo uz `ADMIN_TOKEN`): pregled prijava za vlasnika. */
-export type SignupListItem = { game: UpcomingGameSlug; email: string; createdAt: number };
+export type SignupListItem = { game: SignupTopic; email: string; createdAt: number; source?: IosWaitlistPlace };
 export type SignupListResponse = { signups: SignupListItem[] };
 
 /** Odakle je igrač došao, iz adrese ili Play referrera. Samo vrijednosti iz našeg linka, nikad lični podaci. */
@@ -702,6 +733,14 @@ export type AnalyticsEvents = {
   fake_door_viewed: { game: UpcomingGameSlug };
   fake_door_tapped: { game: UpcomingGameSlug; action: "play" | "create" };
   fake_door_signup: { game: UpcomingGameSlug };
+  /**
+   * iOS lista čekanja (samo web, SPEC_IOS_LISTA). `shown` = list je na ekranu,
+   * jednom po mjestu po pregledaču; `submitted` = server potvrdio adresu;
+   * `dismissed` = zatvoren bez prijave. Adresa NIKAD ne ide u analitiku.
+   */
+  ios_waitlist_shown: { place: IosWaitlistPlace };
+  ios_waitlist_dismissed: { place: IosWaitlistPlace };
+  ios_waitlist_submitted: { place: IosWaitlistPlace };
   /** Gost je postao nalog (isti `uid`). Prijava na postojeći nalog NIJE ovo. */
   account_registered: { method: "password" | "google" };
   /** Host je poslao link: sistemski meni (`share`) ili kopiranje (`copy`). Odustajanje nije ovo. */
@@ -807,7 +846,7 @@ export type AnalyticsEvents = {
     botsAtTable: number;
     botSeatShare: number;
   };
-  signup_succeeded: { game: UpcomingGameSlug; platform: AnalyticsPlatform };
+  signup_succeeded: { game: SignupTopic; platform: AnalyticsPlatform };
   /** Igrač je poslao utisak. Tekst i adresa NIKAD ne idu u analitiku. */
   feedback_sent: {
     kind: FeedbackKind;
@@ -863,6 +902,9 @@ export type ClientAnalyticsEvent =
   | "fake_door_viewed"
   | "fake_door_tapped"
   | "fake_door_signup"
+  | "ios_waitlist_shown"
+  | "ios_waitlist_dismissed"
+  | "ios_waitlist_submitted"
   | "account_registered"
   | "invite_shared"
   | "invite_opened"

@@ -12,6 +12,7 @@ import { ComingSoonSheet } from "@/components/home/ComingSoonSheet";
 import { SignupSheet } from "@/components/home/SignupSheet";
 import { FriendsGameSheet } from "@/components/home/web/FriendsGameSheet";
 import { WebHome } from "@/components/home/web/WebHome";
+import { IosWaitlistLanding } from "@/components/IosWaitlist";
 import { useBelaBetaGate } from "@/components/bela/BelaBetaGate";
 import { readBelaBetaSeen } from "@/lib/belaBeta";
 import { WebNameSheet } from "@/components/home/web/WebNameSheet";
@@ -507,6 +508,13 @@ export default function Home() {
       </div>
 
       {belaBeta.element}
+
+      {/* SPEC_IOS_LISTA: jednom, 3 s na početnoj; dodir na Igraj ili otvoren list otkazuje. */}
+      {isNative ? null : (
+        <IosWaitlistLanding
+          blocked={sheetOpen || playing || rulesOpen || belaBeta.element !== null || active.table !== null}
+        />
+      )}
     </>
   );
 }

@@ -2,12 +2,15 @@ import { CLIENT_GAMES } from "@/lib/clientGames";
 import { getGuestId } from "@/lib/guestId";
 import {
   CURRENT_CONSENT_TEXT_ID,
+  IOS_CONSENT_TEXT_ID,
+  IOS_WAITLIST_TOPIC,
   type FeedbackKind,
   type FeedbackRequest,
   type FeedbackSnapshot,
   type FeedbackTopic,
   type GameId,
   type ProfileAvatar,
+  type IosWaitlistPlace,
   type SignupListResponse,
   type SignupRequest,
   type SignupResponse,
@@ -390,6 +393,27 @@ export async function submitSignup(input: {
     throw new Error(err.error || "Greška");
   }
   return res.json();
+}
+
+/**
+ * iOS lista čekanja (SPEC_IOS_LISTA). Greška nosi `status`, jer 429 ima svoju
+ * rečenicu; ponovljena adresa je za igrača uspjeh.
+ */
+export async function submitIosWaitlist(email: string, source: IosWaitlistPlace): Promise<void> {
+  const body: SignupRequest = {
+    game: IOS_WAITLIST_TOPIC,
+    email,
+    consentTextId: IOS_CONSENT_TEXT_ID,
+    guestId: getGuestId(),
+    platform: "web",
+    source,
+  };
+  const res = await fetch(`${API_BASE}/api/signups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw Object.assign(new Error("Greška"), { status: res.status });
 }
 
 /**

@@ -5,6 +5,7 @@ import type { ActiveTable, UpcomingGameSlug } from "@zandar/shared-types";
 
 import { HomeScreen } from "@/components/funnel/HomeScreen";
 import { ComingSoonSheet } from "@/components/home/ComingSoonSheet";
+import { IosWaitlistSheet, type IosWaitlistPreview } from "@/components/IosWaitlist";
 import { GameSheet } from "@/components/home/GameSheet";
 import { ResumeBar } from "@/components/home/ResumeBar";
 import { ResumeSheet } from "@/components/home/ResumeSheet";
@@ -32,6 +33,7 @@ import { useQueryParam } from "@/lib/useQuery";
  *                 pause, done (V6); &sheet=1 list „Već igraš" (V5)
  *   &door=tablic|remi  list lažnih vrata („dolazi uskoro"); dodir na Igraj
  *                 Tablića ili Remija otvara isti list
+ *   &ios=landing|match|busy|err|done  iOS lista čekanja (tabla `UI_IosLista`)
  * Dodir na red igre otvara pravi list igre (H4); Zakači/Otkači mijenja glavnu.
  */
 const NOW = Date.parse("2026-10-23");
@@ -55,6 +57,15 @@ const RESUME: Record<string, ActiveTable> = {
   lobby: { ...TABLE, phase: "lobby", matchId: "", myTurn: false, state: { kind: "seats", taken: 3, total: 4 } },
   pause: { ...TABLE, myTurn: false, waitingForMe: true },
   done: { ...TABLE, phase: "finished", myTurn: false, result: { kind: "score", won: true, mine: 11, theirs: 8 } },
+};
+
+/** iOS lista čekanja: stanja sa table (J1, J7, J5, J4, J6). */
+const IOS: Record<string, { place: "landing" | "match_end"; preview: IosWaitlistPreview }> = {
+  landing: { place: "landing", preview: {} },
+  match: { place: "match_end", preview: {} },
+  busy: { place: "landing", preview: { phase: "sending", email: "ana@primjer.com" } },
+  err: { place: "landing", preview: { email: "ana@primjer", problem: sr.iosWaitlist.invalid } },
+  done: { place: "landing", preview: { phase: "done", email: "ana@primjer.com" } },
 };
 
 export default function DevHomePage() {
@@ -83,6 +94,9 @@ export default function DevHomePage() {
   const [doorPick, setDoorPick] = useState<UpcomingGameSlug | null | undefined>(undefined);
   const doorOpen =
     doorPick === undefined ? (doorParam === "tablic" || doorParam === "remi" ? doorParam : null) : doorPick;
+  const iosParam = useQueryParam("ios");
+  const [iosClosed, setIosClosed] = useState(false);
+  const ios = iosParam && !iosClosed ? IOS[iosParam] : undefined;
   const doorSheet = doorOpen ? (
     <ComingSoonSheet game={doorOpen} onSignedUp={() => undefined} onClose={() => setDoorPick(null)} />
   ) : null;
@@ -143,6 +157,9 @@ export default function DevHomePage() {
           className="screen--tabbed"
         />
         <TabBar className="tabbar--web-home" />
+        {ios ? (
+          <IosWaitlistSheet place={ios.place} preview={ios.preview} onClose={() => setIosClosed(true)} />
+        ) : null}
         {resumeSheet}
         {doorSheet}
         {friendsOpen ? (

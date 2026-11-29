@@ -3209,3 +3209,15 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** game-core 565 testova (6 novih, 3 stara prebačena na `declareOnTrumpCall: false`); `simulate:bela` 10.000 × 501 i × 1001 bez greške, pad 21,6 / 21,7 % (isto kao prije); server 433; web 397 (+1); typecheck; lint = osnovica (4/3, ista bez izmjene). E2E protiv lokalnog servera (Quick Play Bela, socket): prije prve karte `declaredPoints [0, 0, 20, 50]`, `canDeclare false`, `shownDeclarations` prazno; poslije 1. štiha pokazane samo karte zvanja 50.
 
 **Nije provjereno:** restart servera usred ruke sa novim poljem (pokriveno samo unit testom starog oblika), pregledač i uređaj.
+
+## 242. iOS lista čekanja: „Javi mi kad izađe" na webu (2026-11-29, `feat/ios-waitlist`)
+
+**Povod (vlasnik):** posjetioci na iPhoneu nemaju aplikaciju, a nemamo ni način da im se javimo. 214 iOS ljudi u 28 dana, 114 novih u sedmici od 23.11., više od pola u Facebook pregledaču; partiju završi 26 %. Spec `docs/Specs/SPEC_IOS_LISTA.md`, tabla `UI_IosLista` (J1–J10).
+
+**Šta:** list u stilu iOS-a (`components/IosWaitlist.tsx`), samo web na iOS-u, najviše dvaput po pregledaču: 3 s vidljivog vremena na početnoj i 2 s poslije rezultata prve završene partije. „Igraj", otvoren list ili partija u toku otkazuje prikaz 1 za taj dolazak bez trošenja. Pravila su čista u `lib/iosWaitlist.ts`. Server: tema `ios-app` na postojećem `POST /api/signups` (`SignupTopic`, NE `UPCOMING_GAME_SLUGS` — taj spisak pravi `/igre/[slug]`), vlastita saglasnost koja važi samo za tu temu (`consentCoversTopic`), polje `source`; provjera izdvojena u `parseSignup`. `/admin/prijave`: filter „iOS aplikacija" i mjesto prijave; CSV dobija kolonu `source` na kraju. Događaji `ios_waitlist_shown/dismissed/submitted` sa `place`. Privatnost i brisanje podataka dopunjeni.
+
+**Zamke:** prikaz 2 visi o `MatchStatsRow`, jer `AppOfferRow`/`recordMatchFinished` postoje samo u Žandaru. List je portal na `body` (završni ekrani su u kontejnerima sa `transform`-om), a React događaj prolazi kroz portal, pa scrim zaustavlja klik. Visina tastature se mjeri prema visini samog scrima, ne `innerHeight` (na iOS-u zna pratiti vidljivi dio). `/dev/*` je 404 u produkcijskom buildu, pa E2E početnu gađa na `next start`, a harness na `next dev`. Pregledač koji ne pamti ne dobija list uopšte. Kod komponente OSTAJE u APK paketu (bundler ga ne izbaci preko granice modula), ali se ne crta: `isNative` stoji i na oba mjesta montiranja i u `eligible()`.
+
+**Provjereno:** server 439, web 407 testova, typecheck, lint bez novih nalaza, `next build`, mobilni izvoz. Headless Chrome sa iPhone postavkama protiv pravog servera: dolazak, greška, bez mreže, dupli dodir, uspjeh, povratak, otkazivanje, Android/Mac bez lista, iPad kao Mac sa listom, kraj partije u sve četiri igre, 390×664 i 375×553 obje teme bez skrola, admin i CSV.
+
+**Nije provjereno:** pravi iPhone (Safari, Facebook pregledač, autofill, stvarna tastatura), staging, događaji u PostHogu. **Objava:** server prije weba (web bi inače dobijao 400), pravni pregled saglasnosti za HR/SI.

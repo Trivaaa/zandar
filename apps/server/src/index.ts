@@ -20,8 +20,6 @@ import {
 import {
   clientSupportsGame,
   parseGameId,
-  isConsentTextId,
-  isUpcomingGameSlug,
   normalizeEmail,
   parseTableTheme,
   type BotMoveTiming,
@@ -90,6 +88,7 @@ import {
   listSignups,
   registerSignupListRoute,
   removeSignupsForEmail,
+  parseSignup,
   saveSignup,
   signupsToCsv,
   sweepExpiredSignups,
@@ -1527,6 +1526,7 @@ type SignupBody = {
   consentTextId?: unknown;
   guestId?: unknown;
   platform?: unknown;
+  source?: unknown;
 };
 
 fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply) => {
@@ -1537,34 +1537,21 @@ fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply)
   if (!signupIpLimiter.tryHit(request.ip) || (guestId && !signupGuestLimiter.tryHit(guestId))) {
     return reply.code(429).send({ error: "Previše pokušaja. Pokušaj ponovo kasnije." });
   }
-  if (!isUpcomingGameSlug(body.game)) {
-    return reply.code(400).send({ error: "Nepoznata igra" });
-  }
-  const email = normalizeEmail(body.email);
-  if (!email) {
-    return reply.code(400).send({ error: "Neispravna e-adresa" });
-  }
-  // Nepoznat id = ustajao klijent ili lažna saglasnost; bez teksta nema pristanka.
-  if (!isConsentTextId(body.consentTextId)) {
-    return reply.code(400).send({ error: "Nedostaje saglasnost" });
+  const parsed = parseSignup(body);
+  if (!parsed.ok) {
+    return reply.code(400).send({ error: parsed.error });
   }
 
   const now = Date.now();
-  const { created } = await saveSignup({
-    game: body.game,
-    email,
-    consentTextId: body.consentTextId,
-    consentedAt: now,
-    createdAt: now,
-  });
+  const { created } = await saveSignup({ ...parsed.input, consentedAt: now, createdAt: now });
 
   // ⚠ E-adresa NIKAD u log ni u analitiku. Ponovljena prijava ne šalje događaj.
   if (created) {
     track(guestId, "signup_succeeded", {
-      game: body.game,
+      game: parsed.input.game,
       platform: parsePlatform(body.platform) ?? "web",
     });
-    fastify.log.info(`✉ Nova prijava za ${body.game}`);
+    fastify.log.info(`✉ Nova prijava za ${parsed.input.game}`);
   }
   return { created };
 });

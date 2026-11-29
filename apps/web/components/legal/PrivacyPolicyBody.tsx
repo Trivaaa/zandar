@@ -123,6 +123,13 @@ export function PrivacyPolicyBody() {
             obavještenja.
           </li>
           <li>
+            <strong>E-adresa za obavještenje o iOS aplikaciji</strong> — samo na
+            webu i samo ako je sam upišeš. Uz adresu čuvamo vrijeme, da li si je
+            ostavio pri dolasku ili na kraju partije, i koji tekst saglasnosti si
+            prihvatio. Šaljemo jedan mejl, kad aplikacija izađe; adresu ne šaljemo
+            u statistiku korišćenja i ne koristimo je ni za šta drugo.
+          </li>
+          <li>
             <strong>Utisak koji nam pošalješ</strong> — samo ako sam pošalješ
             poruku kroz &bdquo;Pošalji utisak&ldquo;: vrsta (greška, prijedlog,
             pohvala), tekst, slike koje sam priložiš i e-adresa za odgovor ako je
@@ -301,7 +308,8 @@ export function PrivacyPolicyBody() {
           ) : null}
           <li>
             <strong>Prijave za obavještenje</strong> brišemo kad pošaljemo
-            obavještenje o toj igri ili odlučimo da je ne pravimo — a najkasnije{" "}
+            obavještenje o toj igri, odnosno iOS aplikaciji, ili odlučimo da je ne
+            pravimo — a najkasnije{" "}
             <strong>24 mjeseca</strong> od prijave. Ranije na zahtjev, vidi ispod.
           </li>
           <li>
