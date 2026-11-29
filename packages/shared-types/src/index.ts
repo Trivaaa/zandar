@@ -1065,3 +1065,6 @@ export * from "./activeTable";
 
 // Statistika igrača po igri (SPEC_STATISTIKA).
 export * from "./stats";
+
+// Remi — tipovi stanja i pogleda (docs/remi-spec.md).
+export * from "./remi";
