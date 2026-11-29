@@ -11,6 +11,8 @@ import {
   ZANDAR_BOT_TIERS,
   zandarBotTier,
   DEFAULT_POKER_CONFIG,
+  DEFAULT_REMI_RULES,
+  resolveRemiPace,
   DEFAULT_RAUB_RULES,
   DEFAULT_BELA_RULES,
   generateTableIdentities,
@@ -24,6 +26,8 @@ import {
   isUpcomingGameSlug,
   normalizeEmail,
   parseTableTheme,
+  parseRemiHouse,
+  remiHouseKey,
   type BotMoveTiming,
   type BotSkillTier,
   type GameId,
@@ -142,6 +146,7 @@ import { toPublicPlayer } from "./publicPlayer";
 import { profileStore } from "./profile/store";
 import { PokerTables } from "./poker/table";
 import { RaubTables } from "./raub/table";
+import { RemiTables } from "./remi/table";
 import { BelaTables, belaTargetFor } from "./bela/table";
 
 /**
@@ -383,6 +388,8 @@ fastify.post<{ Body: { pushId?: unknown } }>("/api/push/devices/unbind", async (
 // ---- ROOMS ----
 
 type CreateRoomBody = {
+  /** Remi: kućna pravila (odluka 13). */
+  remiHouse?: unknown;
   displayName?: unknown;
   playerCount?: unknown;
   targetScore?: unknown;
@@ -428,11 +435,17 @@ fastify.post<{ Body: CreateRoomBody }>(
       tableTheme: body.tableTheme,
       identity,
       game,
+      remiHouse: body.remiHouse,
     });
 
     return { roomId: room.id, playerId, playerSessionToken: sessionToken };
   },
 );
+
+/** Polja Remi sobe. Broj ruku ide i u `rulesConfig.targetScore` (lobi, poziv). */
+function remiRoomFields(house: unknown) {
+  return { game: "remi" as const, remi: null, remiHouse: parseRemiHouse(house) };
+}
 
 /**
  * Privatna soba sa hostom — dijele je „Igraj s prijateljima" (`/api/rooms`) i
@@ -445,6 +458,7 @@ async function createPrivateRoom(opts: {
   tableTheme: unknown;
   identity: Pick<Player, "guestId" | "platform" | "uid">;
   game?: GameId;
+  remiHouse?: unknown;
 }): Promise<{ room: LobbyRoom; playerId: string; sessionToken: string }> {
   const roomId = createRoomId();
   const playerId = createPlayerId();
@@ -452,6 +466,8 @@ async function createPrivateRoom(opts: {
 
   const rulesConfig = createRulesConfig(opts.playerCount);
   rulesConfig.targetScore = opts.targetScore;
+  const remi = opts.game === "remi" ? remiRoomFields(opts.remiHouse) : null;
+  if (remi) rulesConfig.targetScore = remi.remiHouse.hands;
 
   const hostPlayer: Player = {
     id: playerId,
@@ -482,6 +498,7 @@ async function createPrivateRoom(opts: {
     ...(opts.game === "poker" ? { game: "poker" as const, poker: null } : {}),
     ...(opts.game === "raub" ? { game: "raub" as const, raub: null } : {}),
     ...(opts.game === "bela" ? { game: "bela" as const, bela: null } : {}),
+    ...(remi ?? {}),
   };
 
   storeRoom(room);
@@ -516,6 +533,7 @@ fastify.get<{ Params: { roomId: string } }>(
       tableTheme: parseTableTheme(room.tableTheme),
       // E3: pozvani koji još nisu sjeli — samo javno lice.
       invites: publicInvites(room, Date.now()),
+      ...(room.game === "remi" ? { remiHouse: parseRemiHouse(room.remiHouse) } : {}),
     };
   },
 );
@@ -752,6 +770,7 @@ fastify.post<{ Params: { roomId: string }; Body: ApproveBody }>(
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
 
     fastify.log.info(
       `→ Approved ${requestId} → player ${playerId} (${req.displayName})`,
@@ -855,6 +874,7 @@ function pushPendingInvites(uid: string): void {
 }
 
 type InviteBody = {
+  remiHouse?: unknown;
   profileIds?: unknown;
   playerCount?: unknown;
   targetScore?: unknown;
@@ -904,6 +924,7 @@ fastify.post<{ Body: InviteBody }>("/api/invites", async (request, reply) => {
     tableTheme: body.tableTheme,
     identity: { ...analyticsIdentity(body), uid: me.uid },
     game,
+    remiHouse: body.remiHouse,
   });
   addInvites(room, invitees);
   persistRoom(room);
@@ -975,6 +996,7 @@ fastify.post<{
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
     return { roomId: room.id, playerId: admitted.playerId, sessionToken: admitted.sessionToken };
   },
 );
@@ -1173,6 +1195,8 @@ fastify.get<{
 // ---- QUICK PLAY ----
 
 type QuickPlayBody = {
+  /** Remi: pravila brze igre iz podešavanja; spajaju se samo igrači istog izbora. */
+  remiHouse?: unknown;
   displayName?: unknown;
   game?: unknown; // "poker" | "raub" | "bela"; bez polja = Žandar (stari klijenti)
   /** Bela: 501 ili 1001 iz Profila (od 1.5.2); bez polja 501. */
@@ -1195,10 +1219,10 @@ fastify.post<{ Body: QuickPlayBody }>(
     }
     const identity = { ...analyticsIdentity(request.body), ...(await optionalUid(request)) };
     const qpGame = parseGameId(request.body.game);
-    if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela") {
+    if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela" || qpGame === "remi") {
       const raubStart = qpGame === "raub" ? parseRaubQuickStartScore(request.body.startScore) : undefined;
       const belaTarget = qpGame === "bela" ? parseBelaQuickTarget(request.body.belaTarget) : undefined;
-      return seatGameQuickPlay(qpGame, displayName, request.body.tableTheme, identity, raubStart, belaTarget);
+      return seatGameQuickPlay(qpGame, displayName, request.body.tableTheme, identity, raubStart, belaTarget, request.body.remiHouse);
     }
     // Veličinu stola i cilj bira igrač (ekran `/igraj`) — oba su korisnički unos.
     const parsed = parseQuickPlayConfig(request.body);
@@ -1303,7 +1327,7 @@ fastify.post<{ Body: QuickPlayBody }>(
  * igre koji stignu, a ostala mjesta tada popunjavaju botovi.
  */
 async function seatGameQuickPlay(
-  game: "poker" | "raub" | "bela",
+  game: "poker" | "raub" | "bela" | "remi",
   displayName: string,
   tableTheme: unknown,
   identity: Pick<Player, "guestId" | "platform" | "uid">,
@@ -1311,6 +1335,8 @@ async function seatGameQuickPlay(
   raubStart: number = RAUB_QUICK_START_SCORE,
   /** Bela: do koliko se igra (501 ili 1001); spajaju se samo igrači istog izbora. */
   belaTarget: number = 501,
+  /** Remi: kućna pravila; spajaju se samo igrači istog izbora (odluka 13). */
+  remiHouse: unknown = null,
 ): Promise<{ roomId: string; playerId: string; playerSessionToken: string }> {
   const playerId = createPlayerId();
   const sessionToken = createSessionToken();
@@ -1325,7 +1351,8 @@ async function seatGameQuickPlay(
     ...identity,
   });
 
-  const tables = game === "poker" ? pokerTables : game === "raub" ? raubTables : belaTables;
+  const tables = game === "poker" ? pokerTables : game === "raub" ? raubTables : game === "remi" ? remiTables : belaTables;
+  const remi = game === "remi" ? remiRoomFields(remiHouse) : null;
   const open = getAllRooms().find(
     (r) =>
       r.game === game &&
@@ -1334,7 +1361,8 @@ async function seatGameQuickPlay(
       (r.matchingUntil ?? 0) > now &&
       r.players.length < r.rulesConfig.playerCount &&
       (game !== "raub" || r.rulesConfig.targetScore === raubStart) &&
-      (game !== "bela" || belaTargetFor(r) === belaTarget),
+      (game !== "bela" || belaTargetFor(r) === belaTarget) &&
+      (!remi || remiHouseKey(parseRemiHouse(r.remiHouse)) === remiHouseKey(remi.remiHouse)),
   );
   if (open) {
     const player = seat(open.players.length, false);
@@ -1355,6 +1383,7 @@ async function seatGameQuickPlay(
   if (game === "raub") rulesConfig.targetScore = raubStart;
   // Bela: izbor iz Profila (od 1.5.2); `belaTargetFor` čita cilj iz sobe.
   if (game === "bela") rulesConfig.targetScore = belaTarget;
+  if (remi) rulesConfig.targetScore = remi.remiHouse.hands;
   const room: LobbyRoom = {
     id: createRoomId(),
     status: "waiting",
@@ -1371,7 +1400,7 @@ async function seatGameQuickPlay(
       ? { game: "poker" as const, poker: null }
       : game === "raub"
         ? { game: "raub" as const, raub: null }
-        : { game: "bela" as const, bela: null }),
+        : (remi ?? { game: "bela" as const, bela: null })),
   };
   storeRoom(room);
   tables.openMatching(room);
@@ -1417,14 +1446,15 @@ fastify.post<{ Params: { roomId: string }; Body: StartBody }>(
       });
     }
 
-    if (room.game === "poker" || room.game === "raub" || room.game === "bela") {
+    if (room.game === "poker" || room.game === "raub" || room.game === "bela" || room.game === "remi") {
       if (room.game === "poker") pokerTables.start(room);
       else if (room.game === "raub") raubTables.start(room);
+      else if (room.game === "remi") remiTables.start(room);
       else belaTables.start(room);
       notifyDevices(
         gameStartRecipients(room),
         buildGameStartedPush({ roomId }),
-        `game_started:${room.poker?.matchId ?? room.raub?.matchId ?? room.bela?.matchId ?? roomId}`,
+        `game_started:${room.poker?.matchId ?? room.raub?.matchId ?? room.bela?.matchId ?? room.remi?.matchId ?? roomId}`,
       );
       return { success: true };
     }
@@ -1497,6 +1527,7 @@ fastify.post<{ Params: { roomId: string }; Body: BotFillBody }>(
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
 
     fastify.log.info(
       `→ Bot-fill ${enabled ? "ON" : "OFF"} room ${roomId} (${room.players.length}/${room.rulesConfig.playerCount})`,
@@ -1781,6 +1812,39 @@ const belaTables = new BelaTables({
     voteMs: VOTE_MS,
     waitExtensionMs: WAIT_EXTENSION_MS,
     matchWindowMs: ms("BELA_MATCH_WINDOW_MS", 2000),
+  },
+  onMatchStarted: (room) => emitMatchStarted(room),
+  onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
+});
+
+// ---- REMI (docs/remi-spec.md) ----
+// Tempo prikaza: REMI_PACE_PERCENT (150 = 50 % sporije) i REMI_PACE_JSON
+// ({"meldMs":1200}); klijent ga dobija u svakom stanju, pa važi i bez novog paketa.
+function remiPaceFromEnv() {
+  let overrides: unknown = {};
+  try {
+    overrides = JSON.parse(process.env.REMI_PACE_JSON || "{}");
+  } catch {
+    console.error("[remi] REMI_PACE_JSON nije ispravan JSON — koristi se podrazumijevan tempo");
+  }
+  return resolveRemiPace(ms("REMI_PACE_PERCENT", 100), overrides);
+}
+const remiTables = new RemiTables({
+  getRoom,
+  socketsIn: (roomId) => io.in(roomId).fetchSockets(),
+  persist: persistRoom,
+  fillBots: (room) => fillSeatsWithBots(room, 2),
+  emitToRoom: (roomId, event, payload) => io.to(roomId).emit(event, payload),
+  log: { info: (m) => fastify.log.info(m), error: (m) => fastify.log.error(m) },
+  timing: {
+    turnMs: ms("REMI_TURN_MS", DEFAULT_REMI_RULES.turnTimeoutSeconds * 1000),
+    pace: remiPaceFromEnv(),
+    graceMs: GRACE_MS,
+    handEndGraceMs: HAND_END_GRACE_MS,
+    pauseMs: PAUSE_MS,
+    voteMs: VOTE_MS,
+    waitExtensionMs: WAIT_EXTENSION_MS,
+    matchWindowMs: ms("REMI_MATCH_WINDOW_MS", 2000),
   },
   onMatchStarted: (room) => emitMatchStarted(room),
   onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
@@ -2128,6 +2192,10 @@ async function handlePlayerDisconnect(
     await raubTables.onDisconnect(roomId, playerId);
     return;
   }
+  if (getRoom(roomId)?.game === "remi") {
+    await remiTables.onDisconnect(roomId, playerId);
+    return;
+  }
   if (getRoom(roomId)?.game === "bela") {
     await belaTables.onDisconnect(roomId, playerId);
     return;
@@ -2267,6 +2335,14 @@ function emitMatchStarted(room: LobbyRoom): void {
     sendCaptures(pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub"));
     return;
   }
+  if (room.remi) {
+    const key = `start:${room.remi.matchId}`;
+    if (analyticsEmitted.has(key)) return;
+    analyticsEmitted.add(key);
+    matchStartTimes.set(room.remi.matchId, Date.now());
+    sendCaptures(pokerMatchStartedEvents(raubMatchLike(room.remi), room.players, roomMode(room), "remi"));
+    return;
+  }
   if (room.bela) {
     const key = `start:${room.bela.matchId}`;
     if (analyticsEmitted.has(key)) return;
@@ -2329,7 +2405,9 @@ function emitMatchEnded(
       ? { game: "raub" as const, like: raubMatchLike(room.raub), seats: room.raub.seats }
       : room.bela
         ? { game: "bela" as const, like: belaMatchLike(room.bela), seats: room.bela.seats }
-        : null;
+        : room.remi
+          ? { game: "remi" as const, like: raubMatchLike(room.remi), seats: room.remi.seats }
+          : null;
   const matchId = seat ? seat.like.matchId : room.gameState?.matchId;
   if (!matchId) return;
   const key = `end:${matchId}`;
@@ -2366,7 +2444,7 @@ function emitMatchEnded(
         .filter((p) => seatNo.has(p.id))
         .map((p) => ({ ...p, teamId: seat.game === "bela" ? seatNo.get(p.id)! % 2 : undefined })),
       hands: seat.like.handNo,
-      target: room.raub?.rules.startScore ?? room.bela?.rules.targetScore,
+      target: room.raub?.rules.startScore ?? room.bela?.rules.targetScore ?? (room.remi ? room.rulesConfig.targetScore : undefined),
       placeOf: (id) => placeById.get(id) ?? null,
       raubScores: room.raub ? Object.fromEntries(room.raub.seats.map((x) => [x.playerId, x.score])) : undefined,
     });
@@ -2633,6 +2711,10 @@ async function leaveSeat(roomId: string, playerId: string): Promise<void> {
   }
   if (room?.game === "raub") {
     await raubTables.leave(roomId, playerId);
+    return;
+  }
+  if (room?.game === "remi") {
+    await remiTables.leave(roomId, playerId);
     return;
   }
   if (room?.game === "bela") {
@@ -2953,6 +3035,7 @@ io.on("connection", (socket) => {
       if (room.poker) await pokerTables.onSubscribe(roomId, playerId, socket);
       if (room.raub) await raubTables.onSubscribe(roomId, playerId, socket);
       if (room.bela) await belaTables.onSubscribe(roomId, playerId, socket);
+      if (room.remi) await remiTables.onSubscribe(roomId, playerId, socket);
 
       if (room.gameState) {
         // Svježa soba jos nije prošla kroz broadcastGameState, pa rok ne postoji.
@@ -3012,6 +3095,19 @@ io.on("connection", (socket) => {
         return;
       }
       ack?.(await raubTables.act(roomId, playerId, raw));
+    }),
+  );
+
+  socket.on(
+    "remi:action",
+    guarded("remi:action", fastify.log, async (raw, ack) => {
+      const playerId = socket.data.playerId;
+      const roomId = socket.data.roomId;
+      if (typeof playerId !== "string" || typeof roomId !== "string") {
+        ack?.({ ok: false, error: "NOT_SUBSCRIBED" });
+        return;
+      }
+      ack?.(await remiTables.act(roomId, playerId, raw));
     }),
   );
 
@@ -3101,6 +3197,10 @@ io.on("connection", (socket) => {
         ack?.(await raubTables.nextHand(roomId, playerId));
         return;
       }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.nextHand(roomId, playerId));
+        return;
+      }
       if (room?.game === "bela") {
         ack?.(await belaTables.nextHand(roomId, playerId));
         return;
@@ -3166,6 +3266,10 @@ io.on("connection", (socket) => {
       }
       if (room?.game === "raub") {
         ack?.(raubTables.rematch(roomId, playerId));
+        return;
+      }
+      if (room?.game === "remi") {
+        ack?.(remiTables.rematch(roomId, playerId));
         return;
       }
       if (room?.game === "bela") {
@@ -3262,6 +3366,10 @@ io.on("connection", (socket) => {
         ack?.(await raubTables.waitMore(roomId));
         return;
       }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.waitMore(roomId));
+        return;
+      }
       if (room?.game === "bela") {
         ack?.(await belaTables.waitMore(roomId));
         return;
@@ -3299,6 +3407,10 @@ io.on("connection", (socket) => {
       const room = getRoom(roomId);
       if (room?.game === "raub") {
         ack?.(await raubTables.castVote(roomId, playerId, vote));
+        return;
+      }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.castVote(roomId, playerId, vote));
         return;
       }
       if (room?.game === "bela") {
@@ -3365,6 +3477,10 @@ try {
         raubTables.rearm(room);
         continue;
       }
+      if (room?.game === "remi") {
+        remiTables.rearm(room);
+        continue;
+      }
       if (room?.game === "bela") {
         belaTables.rearm(room);
         continue;
@@ -3406,6 +3522,10 @@ const closeSweptMatch = (room: LobbyRoom) => {
   const raubPhase = room.raub?.phase;
   if (raubPhase === "playing" || raubPhase === "hand_complete") {
     emitMatchEnded(room, "abandoned", { stalled: raubPhase === "hand_complete" });
+  }
+  const remiPhase = room.remi?.phase;
+  if (remiPhase === "playing" || remiPhase === "hand_complete") {
+    emitMatchEnded(room, "abandoned", { stalled: remiPhase === "hand_complete" });
   }
   const belaPhase = room.bela?.phase;
   if (belaPhase === "playing" || belaPhase === "hand_complete") {

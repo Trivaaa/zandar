@@ -23,7 +23,7 @@ import { sr } from "@/lib/sr";
 import { saveTableTheme, useTableTheme } from "@/lib/tableTheme";
 import { track } from "@/lib/track";
 
-type TrackedGame = "zandar" | "poker" | "raub" | "bela";
+type TrackedGame = "zandar" | "poker" | "raub" | "bela" | "remi";
 
 const DECKS: readonly RaubDeck[] = ["hungarian", "french"];
 

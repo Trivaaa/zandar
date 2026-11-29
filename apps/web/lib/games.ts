@@ -95,7 +95,7 @@ export type GameConfig = {
   listCards: readonly [CardFace, CardFace, CardFace];
 };
 
-export type GameTint = "zandar" | "poker" | "raub" | "bela" | "tablic" | "remi";
+export type GameTint = "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" | "remi";
 
 export const GAMES: readonly GameConfig[] = [
   {

@@ -574,7 +574,7 @@ export const FEEDBACK_LIMITS = {
  * Tema kratke prijave sa stola (spec C2): ide u naslov mejla, npr.
  * „[Kartaonica · Greška · Bela] ne mogu pozvat".
  */
-export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "drugo"] as const;
+export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "drugo"] as const;
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
 
 export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
@@ -669,7 +669,7 @@ export type AnalyticsEvents = {
   /** `target_score`: Bela brza igra, do koliko se igra (501 ili 1001, od 1.5.2). */
   play_requested: {
     mode: MatchMode;
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     guest?: true;
     start_score?: number;
     target_score?: number;
@@ -677,13 +677,13 @@ export type AnalyticsEvents = {
   /** Profil i Postavke (SPEC_PROFIL_POSTAVKE §7, D9/D14). */
   settings_opened: { from: "profile_pill" };
   /** SPEC_STATISTIKA §10 (C1): kartica statistike prikazana; `matches` = partije u toj igri. */
-  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela"; source: "profile" | "other_profile"; matches: number };
-  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela"; to: "zandar" | "poker" | "raub" | "bela" };
+  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; source: "profile" | "other_profile"; matches: number };
+  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi"; to: "zandar" | "poker" | "raub" | "bela" | "remi" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
-  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela"; outcome: "win" | "loss"; streak: number };
-  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela"; from: "profile" };
+  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; outcome: "win" | "loss"; streak: number };
+  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" };
   game_setting_changed: {
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     setting: "players" | "target" | "start_score" | "deck" | "table";
     value: string | number;
   };
@@ -725,7 +725,7 @@ export type AnalyticsEvents = {
    */
   table_load_stuck: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     phase: "shuffle" | "loading";
     room_status: string;
     is_public: boolean;
@@ -743,13 +743,13 @@ export type AnalyticsEvents = {
     room_id: string;
     invited_count: number;
     source: "new_room" | "lobby";
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     platform?: AnalyticsPlatform;
   };
   /** Pozvani prijatelj ušao u sobu (bez odobrenja hosta). `wait_ms` = od poziva do ulaska. */
   friend_invite_accepted: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     wait_ms: number;
     platform?: AnalyticsPlatform;
   };
@@ -757,7 +757,7 @@ export type AnalyticsEvents = {
     mode: MatchMode;
     match_id: string;
     /** Igra (od pokera). Događaji bez polja su Žandar. */
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     player_count: number;
     human_count: number;
     bot_count: number;
@@ -769,7 +769,7 @@ export type AnalyticsEvents = {
   match_ended: {
     mode: MatchMode;
     match_id: string;
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     end_reason: MatchEndReason;
     hands_played: number;
     duration_ms?: number;
@@ -841,7 +841,7 @@ export type AnalyticsEvents = {
    * prelazi sa drugog uređaja istog naloga.
    */
   table_resume_click: {
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     phase: "lobby" | "playing" | "finished";
     my_turn: boolean;
     place: "bar" | "sheet";

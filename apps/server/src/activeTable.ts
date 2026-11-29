@@ -87,6 +87,24 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
     };
   }
 
+  if (room.game === "remi") {
+    const s = room.remi;
+    if (!s) return room.status === "waiting" ? lobby() : null;
+    if (s.phase === "abandoned") return null;
+    const seat = s.seats.find((x) => x.playerId === playerId);
+    if (!seat) return null;
+    const state = { kind: "points" as const, score: seat.score };
+    if (s.phase === "match_finished" || room.status === "finished") return finished(base, "remi", s.matchId, state, seat.place);
+    return {
+      ...base,
+      game: "remi",
+      matchId: s.matchId,
+      phase: "playing",
+      myTurn: s.phase === "playing" && s.currentPlayerId === playerId,
+      state,
+    };
+  }
+
   if (room.game === "bela") {
     const s = room.bela;
     if (!s) return room.status === "waiting" ? lobby() : null;
@@ -161,7 +179,7 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
 /** Poker/Raub kraj (V6) — bez plasmana nema šta da se pokaže, traka nestaje. */
 function finished(
   base: { roomId: string; myTurn: boolean; waitingForMe: boolean },
-  game: "poker" | "raub",
+  game: "poker" | "raub" | "remi",
   matchId: string,
   state: ActiveTable["state"],
   place: number | null,
