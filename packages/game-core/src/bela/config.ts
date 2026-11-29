@@ -12,6 +12,7 @@ export const DEFAULT_BELA_RULES: Omit<BelaRules, "playerCount"> = {
   dealerMustCall: true, // P-3: mus
   callRounds: 1, // P-4
   revealDeclarationsAfterFirstTrick: true, // P-6
+  declareOnTrumpCall: true, // odluka 20
   declarationsWinnerOnly: true, // P-7
   belaPoints: 20, // P-8
   belaAlwaysScores: true, // P-8

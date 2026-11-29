@@ -3193,3 +3193,19 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Nije provjereno:** dva prava naloga za privatnim stolom (staging), uređaj, pravni pregled teksta.
 
+
+## 241. Bela: zvanja se vide prije prve karte (odluka 20) (2026-11-29, `feat/bela-declare-upfront`)
+
+**Šta:** čim je adut zvan, server sam prijavi zvanja sva četiri igrača iz pune ruke od 8 i odmah odluči koji tim ih boduje. Iznad svakog avatara od početka prvog štiha stoji „Zove 50" / „Bez zvanja"; karte zvanja i dalje kratko poslije prvog štiha, samo kod tima koji boduje (P-6). „Ne zovem" se ukida. Bela (K + O aduta) netaknuta.
+
+**Zašto:** vlasnik: „logično je da znaš šta ćeš igrati". Do sada (odluka 9) se zvanje prijavljivalo uz vlastitu prvu kartu, pa je prvi igrač bacao ne znajući ničija zvanja, a samo četvrti je znao sva. Domaći izvori kažu prije prve karte: hr.wikipedia „Bela" („Zvanje se pokazuje odmah na početku igre"), belaklub.com („…prije prvog štiha"), zabavninet.info („…prije odigravanja prve karte u protivnom zvanje neće vrijediti"), sunceko.net, pojatno.hr. Prijava uz kartu je francuski način (pagat.com „Belote"), odakle je došla odluka 9.
+
+**Kako:**
+- `BelaRules.declareOnTrumpCall?` (HARD RULE 7), `true` u `DEFAULT_BELA_RULES`. **Opciono polje = back-compat:** partija iz starog snapshota ga nema i igra do kraja po odluci 9 (test briše polje i provjerava stari put).
+- `match.ts`: grana `call` upiše `declared` svima i odmah `scoredDeclarations`; kraj 1. štiha računa samo ako ih još nema. `declarationsInOrder` sada ide od otvarača štiha smjerom igre (isti red kao bačene karte, ali radi i prije prve karte — važno za neriješeno poređenje, P-7).
+- `view.ts`: `shownDeclarations` uz P-6 vraća prazno dok se 1. štih ne završi (bodovanje je poznato od početka, karte ne smiju procuriti). `canDeclare` je sam `false` jer je `declared` upisan, pa traka „Zovi / Ne zovem" nestaje bez izmjene ekrana.
+- Web: samo rečenica u pravilima (`BelaRules.tsx`). Natpisi iznad avatara i „Zvanje prijavljeno" već su crtani iz `declaredPoints`, pa ih **aplikacija dobija bez novog paketa** (odluka je na serveru).
+
+**Provjereno:** game-core 565 testova (6 novih, 3 stara prebačena na `declareOnTrumpCall: false`); `simulate:bela` 10.000 × 501 i × 1001 bez greške, pad 21,6 / 21,7 % (isto kao prije); server 433; web 397 (+1); typecheck; lint = osnovica (4/3, ista bez izmjene). E2E protiv lokalnog servera (Quick Play Bela, socket): prije prve karte `declaredPoints [0, 0, 20, 50]`, `canDeclare false`, `shownDeclarations` prazno; poslije 1. štiha pokazane samo karte zvanja 50.
+
+**Nije provjereno:** restart servera usred ruke sa novim poljem (pokriveno samo unit testom starog oblika), pregledač i uređaj.

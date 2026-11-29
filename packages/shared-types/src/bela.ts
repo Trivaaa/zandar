@@ -25,6 +25,12 @@ export interface BelaRules {
   callRounds: 1 | 2;
   /** P-6: karte zvanja se pokazuju poslije prvog štiha (inače odmah pri prijavi). */
   revealDeclarationsAfterFirstTrick: boolean;
+  /**
+   * Odluka 20: zvanja se prijavljuju sama čim je adut zvan, pa svi vide
+   * „Zove N" prije prve karte i odmah se zna ko ih boduje. Bez polja (partija
+   * iz starog snapshota) = odluka 9: prijava uz vlastitu prvu kartu.
+   */
+  declareOnTrumpCall?: boolean;
   /** P-7: zvanja boduje samo tim sa najjačim zvanjem (inače oba tima sva svoja). */
   declarationsWinnerOnly: boolean;
   /** P-8: bodovi bele (K + Q aduta kod istog igrača). */

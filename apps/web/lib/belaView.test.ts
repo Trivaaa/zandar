@@ -181,6 +181,12 @@ describe("belaView: zvanja i natpisi", () => {
     const later = { ...first, tricks: [trick([["i", c("10", "clubs")]], "i"), trick([])] };
     assert.equal(belaSeatCaption(later, { call: null, declaredPoints: 50 }), null);
   });
+
+  test("odluka 20: „Zove 50” stoji prije prve karte (prazan prvi štih)", () => {
+    const empty = { phase: "playing" as const, step: "tricks" as const, tricks: [trick([])] };
+    assert.equal(belaSeatCaption(empty, { call: null, declaredPoints: 50 }), "Zove 50");
+    assert.equal(belaSeatCaption(empty, { call: null, declaredPoints: 0 }), "Bez zvanja");
+  });
 });
 
 describe("belaView: nad rukom (zvanja i bela)", () => {
