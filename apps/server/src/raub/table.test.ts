@@ -257,16 +257,57 @@ describe("raub: sto", () => {
     assert.deepEqual(stalledEnds, [true]);
   });
 
-  test("rok za „Sljedeća ruka” ne važi za sto sa dva čovjeka — host kontroliše", async () => {
+  test("dva čovjeka: sljedeća ruka kreće sama, svi vide `nextHandAt` (29.11.2026)", async () => {
     const r = room([human("h", 0), human("g", 1)]);
-    const { t, ended } = setup(r, [], { turnMs: 5, nextHandIdleMs: 40 });
+    const sock = fakeSocket("g");
+    const { t, ended } = setup(r, [sock], { turnMs: 5, nextHandIdleMs: 40, nextHandAutoMs: 10_000 });
     t.start(r);
     await until(() => r.raub!.phase !== "playing");
     if (r.raub!.phase === "match_finished") return;
-    assert.equal(typeof r.handEndedAt, "number", "početak čekanja se i dalje bilježi (sweeper)");
+    assert.equal(typeof r.handEndedAt, "number");
+    assert.equal(lastState(sock)?.nextHandAt, r.handEndedAt! + 10_000, "gost vidi kad ruka kreće");
     await wait(150);
-    assert.equal(r.raub!.phase, "hand_complete");
+    assert.equal(r.raub!.phase, "hand_complete", "rok zaglavljenog stola ne važi uz dva čovjeka");
     assert.deepEqual(ended, []);
+  });
+
+  test("dva čovjeka: niko ne pritisne → nova ruka poslije roka", async () => {
+    const r = room([human("h", 0), human("g", 1)]);
+    const { t, ended } = setup(r, [], { turnMs: 5, nextHandAutoMs: 40 });
+    t.start(r);
+    await until(() => r.raub!.phase !== "playing");
+    if (r.raub!.phase === "match_finished") return;
+    const dealNo = r.raub!.dealNo;
+    await until(() => r.raub!.dealNo === dealNo + 1);
+    assert.deepEqual(ended, []);
+  });
+
+  test("jedan čovjek + botovi: bez `nextHandAt`, sljedeću ruku i dalje čeka host", async () => {
+    const r = room([human("h", 0), bot("b1", 1)]);
+    const sock = fakeSocket("h");
+    const { t } = setup(r, [sock], { turnMs: 5, nextHandAutoMs: 20 });
+    t.start(r);
+    await until(() => r.raub!.phase !== "playing");
+    if (r.raub!.phase === "match_finished") return;
+    const dealNo = r.raub!.dealNo;
+    assert.equal(lastState(sock)?.nextHandAt, undefined);
+    await wait(100);
+    assert.equal(r.raub!.dealNo, dealNo);
+    assert.equal(r.raub!.phase, "hand_complete");
+  });
+
+  test("dva čovjeka: host pritisne prije roka → nova ruka, rok obrisan", async () => {
+    const r = room([human("h", 0), human("g", 1)]);
+    const sock = fakeSocket("g");
+    const { t } = setup(r, [sock], { turnMs: 5, nextHandAutoMs: 10_000 });
+    t.start(r);
+    await until(() => r.raub!.phase !== "playing");
+    if (r.raub!.phase === "match_finished") return;
+    const dealNo = r.raub!.dealNo;
+    assert.deepEqual(await t.nextHand(r.id, "h"), { ok: true });
+    assert.equal(r.raub!.dealNo, dealNo + 1);
+    assert.equal(r.handEndedAt, undefined, "nova ruka briše početak čekanja");
+    assert.equal(lastState(sock)?.nextHandAt, undefined, "u igri nema brojčanika");
   });
 
   test("rok za „Sljedeća ruka”: host pritisne na vrijeme → nova ruka, početak čekanja obrisan", async () => {

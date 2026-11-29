@@ -217,7 +217,7 @@ Isti okvir kao Raub: bot odlučuje samo iz `BelaPlayerView`, igra samo dozvoljen
 - **Zvanje aduta:** procjena bodova i broja jakih adutskih karata za svaku boju (U i IX aduta su najvažniji), uz šum. Kod musa bira najbolju boju.
 - **Zvanja:** prijavljuje uvijek.
 - **Igra:** igra za tim, ali bez znanja o partnerovim kartama (vidi samo ono što vidi igrač na tom mjestu). Ne nadjačava partnera kad ne mora (ako P-10 = obavezno, pravilo to i tako određuje), „maže" bodove partneru kad partner sigurno nosi, i čuva U i IX aduta.
-- **Tempo:** 2,5–7 s po potezu (Raub odluka 11); brže kad nijedan čovjek ne igra (ovdje nema „Ne idem", pa se to ne dešava).
+- **Tempo:** 2–5,6 s po potezu (Raub odluke 11 i 39 — 29.11.2026 × 0,8, bilo 2,5–7 s); sa bar dva čovjeka za stolom sljedeća ruka kreće sama poslije 30 s, host može ranije; brže kad nijedan čovjek ne igra (ovdje nema „Ne idem", pa se to ne dešava).
 
 Napomena: u timskoj igri bot je čovjekov partner. Loš bot-partner je razlog za izlazak, a ne loš protivnik, pa kvalitet igre bota ovdje vrijedi više nego u Raubu.
 

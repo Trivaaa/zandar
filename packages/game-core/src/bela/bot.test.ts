@@ -103,9 +103,9 @@ describe("bela bot", () => {
     }
   });
 
-  it("vrijeme odluke 2,5–7 s", () => {
-    expect(belaBotThinkMs(DEFAULT_BELA_BOT_CONFIG, () => 0)).toBe(2500);
-    expect(belaBotThinkMs(DEFAULT_BELA_BOT_CONFIG, () => 0.999999)).toBe(7000);
+  it("vrijeme odluke 2–5,6 s (× 0,8, 29.11.2026)", () => {
+    expect(belaBotThinkMs(DEFAULT_BELA_BOT_CONFIG, () => 0)).toBe(2000);
+    expect(belaBotThinkMs(DEFAULT_BELA_BOT_CONFIG, () => 0.999999)).toBe(5600);
   });
 
   it("simulacija: 200 mečeva do 501 bez greške", () => {

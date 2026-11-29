@@ -21,6 +21,8 @@ import { PlayingCard } from "@/components/felt/PlayingCard";
 import { PokerAvatar } from "@/components/poker/PokerParts";
 import { withSuits } from "@/components/raub/RaubParts";
 import { huSuitIcon } from "@/lib/hungarianDeck";
+import { nextHandText } from "@/lib/nextHand";
+import { useCountdown } from "@/lib/useCountdown";
 import {
   belaHandRows,
   belaHandTable,
@@ -211,6 +213,7 @@ export function BelaHandSummary({
   target,
   isHost,
   hostName,
+  nextHandAt,
   busy,
   onNextHand,
   onTable,
@@ -221,10 +224,13 @@ export function BelaHandSummary({
   target: number;
   isHost: boolean;
   hostName: string;
+  /** Sljedeća ruka kreće sama (epoch ms) — sto sa bar dva čovjeka. */
+  nextHandAt?: number | undefined;
   busy: boolean;
   onNextHand: () => void;
   onTable: () => void;
 }) {
+  const auto = nextHandText(nextHandAt, useCountdown(nextHandAt, 30), sr.bela.summary.next);
   const outcome = belaOutcome(result, myTeam);
   const rows = belaHandTable(result, myTeam);
   const suit = result.trumpSuit ? `${suitTitle(result.trumpSuit).toLowerCase()} ${SUIT_SYMBOL[result.trumpSuit]}` : null;
@@ -271,10 +277,12 @@ export function BelaHandSummary({
         <div className="pk-card__actions">
           {isHost ? (
             <button type="button" className="pk-card__primary" disabled={busy} onClick={onNextHand}>
-              {sr.bela.summary.next}
+              {auto?.button ?? sr.bela.summary.next}
             </button>
           ) : (
-            <span className="pk-card__status">{sr.bela.summary.waitingHost(hostName)}</span>
+            <span className="pk-card__status" aria-live="polite">
+              {auto?.status ?? sr.bela.summary.waitingHost(hostName)}
+            </span>
           )}
           <button type="button" className="pk-card__secondary" onClick={onTable}>
             {sr.bela.summary.table}

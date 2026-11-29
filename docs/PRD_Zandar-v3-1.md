@@ -379,9 +379,10 @@ type DDAConfig = {
 ### 41.1 Timing (da sto ne izgleda robotski)
 
 - Potez se ne igra instant. Kašnjenje se uzorkuje uniformno iz benda koji ovisi o **situaciji** (simulacija "razmišljanja"):
-  - **prvi potez nakon svakog (re)dijeljenja** (pune ruke): 3–5s — bot "sagledava" novi sto;
-  - **ostali potezi:** 2.5–7s;
-  - **kad botu ostane 1 karta:** 1.5–2.5s — odluka je trivijalna pa igra brzo (ovo pravilo ima prioritet nad gornja dva).
+  - **prvi potez nakon svakog (re)dijeljenja** (pune ruke): 2.4–4s — bot "sagledava" novi sto;
+  - **ostali potezi:** 2–5.6s;
+  - **kad botu ostane 1 karta:** 1.2–2s — odluka je trivijalna pa igra brzo (ovo pravilo ima prioritet nad gornja dva).
+- 29.11.2026: svi bendovi × 0,8 (odluka vlasnika, botovi 20 % brži; bilo 3–5 / 2.5–7 / 1.5–2.5 s).
 - Tier zadržava "ličnost" unutar tih okvira: tier 1 = impulsivan (brži kraj benda), tier 3 = promišljen (sporiji kraj).
 - **Botovi nikad ne smiju okinuti turn-timer / auto-play / AFK sistem** (FR-015/016). Oni su server-driven akteri; auto-play je samo za realne AFK ljude.
 - Kod 2-bot stolova (čovjek + 1 bot u 2P, ili više botova u 4P) paziti da zbir delay-a ne čini partiju sporom — cap ukupno tempo.

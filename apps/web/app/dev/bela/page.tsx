@@ -168,6 +168,8 @@ export default function BelaDevPage() {
   const target = s === "end" || s === "table" ? 1001 : 501;
   const [now] = useState(() => Date.now());
   // `beta=1`: zaboravi „viđeno" prije prvog crtanja stola (samo pregled).
+  // `auto=1`: brojčanik sljedeće ruke (sto sa bar dva čovjeka).
+  const auto = useQueryParam("auto") === "1";
   const betaParam = useQueryParam("beta");
   useState(() => {
     if (betaParam !== "1" || typeof window === "undefined") return null;
@@ -183,7 +185,7 @@ export default function BelaDevPage() {
   return (
     <BelaScreen
       key={`${s}-${seed}`}
-      state={view}
+      state={auto ? { ...view, nextHandAt: now + 30_000 } : view}
       tableTheme={table}
       isQuickPlay={quick}
       onAction={log("action")}

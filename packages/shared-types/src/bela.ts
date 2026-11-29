@@ -300,4 +300,6 @@ export interface BelaGamePayload extends BelaPlayerView {
   players: PublicPlayer[];
   interruption?: BelaInterruption | null;
   turnDeadline?: number;
+  /** Sljedeća ruka kreće sama (epoch ms) — rezultat ruke, bar dva čovjeka. */
+  nextHandAt?: number;
 }

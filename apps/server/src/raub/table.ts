@@ -31,7 +31,7 @@ import {
   resolveVoteTimeout,
 } from "../pause";
 import { cryptoRng } from "../poker/table";
-import { AFK_CONFIG, countMove, stallApplies } from "../afk";
+import { AFK_CONFIG, countMove, nextHandAt, stallApplies } from "../afk";
 
 /**
  * Raub sto na serveru (docs/raub-spec.md).
@@ -41,7 +41,8 @@ import { AFK_CONFIG, countMove, stallApplies } from "../afk";
  * a bot dobija ISTI pogled (`getRaubView`) — nikad cijelo stanje.
  *
  * Razlike prema Pokeru (odluke vlasnika 7.11.2026):
- *  - sljedeću ruku pokreće host („Sljedeća ruka →", `game:nextHand`) — odluka 2
+ *  - sljedeću ruku pokreće host („Sljedeća ruka →", `game:nextHand`) — odluka 2;
+ *    sa bar dva čovjeka kreće i sama poslije 30 s (29.11.2026, `nextHandAt`)
  *  - prekid veze i izlazak: pauza i glasanje kao Žandar (PRD v2 §32) — odluka 3;
  *    odluke su iste čiste funkcije iz `pause.ts`, rokovi su apsolutni u stanju
  */
@@ -67,6 +68,11 @@ export interface RaubTiming {
    * napušten kao zaglavljen (`stalled`). Opciono — testovi ga skraćuju.
    */
   nextHandIdleMs?: number;
+  /**
+   * Sto sa bar dva čovjeka: sljedeća ruka kreće sama poslije ovoliko
+   * (`AFK_CONFIG.nextHandAutoMs`). Opciono — testovi ga skraćuju.
+   */
+  nextHandAutoMs?: number;
   /** Quick Play: prozor za druge prave igrače (isto kao Poker). */
   matchWindowMs: number;
 }
@@ -240,6 +246,7 @@ export class RaubTables {
     const s = room.raub;
     if (!s) return null;
     const deadline = s.phase === "playing" && !s.interruption ? this.deadlines.get(room.id) : undefined;
+    const nextHand = this.autoNextHandAt(room);
     return {
       ...getRaubView(s, viewerId),
       // Bez `teamId`: Raub nema timove, a 4P soba ga nasljeđuje iz Žandar pravila.
@@ -249,7 +256,18 @@ export class RaubTables {
       }),
       interruption: s.interruption ?? null,
       ...(deadline !== undefined ? { turnDeadline: deadline } : {}),
+      ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
     };
+  }
+
+  /** Kad sljedeća ruka kreće sama (bar dva čovjeka), samo dok se čeka na rezultatu ruke. */
+  private autoNextHandAt(room: LobbyRoom): number | undefined {
+    const s = room.raub;
+    if (!s || s.phase !== "hand_complete" || s.interruption) return undefined;
+    return nextHandAt(room, room.players, {
+      ...AFK_CONFIG,
+      nextHandAutoMs: this.deps.timing.nextHandAutoMs ?? AFK_CONFIG.nextHandAutoMs,
+    });
   }
 
   async broadcast(roomId: string): Promise<void> {
@@ -335,10 +353,22 @@ export class RaubTables {
     }
     if (this.stallTimers.has(room.id)) return;
     room.handEndedAt ??= Date.now();
-    if (!stallApplies(room.players)) return; // ljudi za stolom: host kontroliše, bez roka
+    const dealNo = s.dealNo;
+    const autoAt = this.autoNextHandAt(room);
+    if (autoAt !== undefined) {
+      // Bar dva čovjeka: ruka kreće sama, da host koji ode ne zaglavi ostale.
+      this.stallTimers.set(
+        room.id,
+        setTimeout(() => {
+          this.stallTimers.delete(room.id);
+          void this.autoNextHand(room.id, dealNo);
+        }, Math.max(0, autoAt - Date.now())),
+      );
+      return;
+    }
+    if (!stallApplies(room.players)) return;
     const idleMs = this.deps.timing.nextHandIdleMs ?? AFK_CONFIG.nextHandIdleMs;
     const delay = Math.max(0, room.handEndedAt + idleMs - Date.now());
-    const dealNo = s.dealNo;
     this.stallTimers.set(
       room.id,
       setTimeout(() => {
@@ -362,6 +392,15 @@ export class RaubTables {
     this.deps.log.info(`⏳ Raub sto ${roomId}: niko nije pokrenuo sljedeću ruku — prekid`);
     await this.abandon(roomId);
     this.stalled.delete(roomId);
+  }
+
+  private async autoNextHand(roomId: string, dealNo: number): Promise<void> {
+    const room = this.deps.getRoom(roomId);
+    const s = room?.raub;
+    if (!room || !s || s.phase !== "hand_complete" || s.interruption || s.dealNo !== dealNo) return;
+    this.deps.log.info(`⏭ Raub sto ${roomId}: sljedeća ruka sama`);
+    this.dealNext(room);
+    await this.broadcast(roomId);
   }
 
   private botAct(roomId: string, pid: string): void {

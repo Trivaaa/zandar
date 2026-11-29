@@ -994,6 +994,7 @@ export function GameScreen({
             targetScore={state.targetScore}
             {...(matchWinner ? { winnerPileId: matchWinner } : {})}
             isHost={isHost}
+            nextHandAt={state.nextHandAt}
             pending={pendingAction}
             onNextHand={() => void runAction(onNextHand)}
             onRematch={() => void runAction(onRematch)}

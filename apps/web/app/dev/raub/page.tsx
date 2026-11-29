@@ -207,6 +207,8 @@ export default function RaubDevPage() {
   const then = useQueryParam("then");
   const [stepped, setStepped] = useState(false);
   const [steps, setSteps] = useState(0);
+  // `auto=1`: brojčanik sljedeće ruke (sto sa bar dva čovjeka).
+  const auto = useQueryParam("auto") === "1";
   const ex = Math.max(0, Math.min(4, Number(useQueryParam("ex") ?? 2) || 0));
   useEffect(() => {
     if (!then) return;
@@ -226,7 +228,7 @@ export default function RaubDevPage() {
   return (
     <RaubScreen
       key={`${s}-${n}-${seed}`}
-      state={view}
+      state={auto ? { ...view, nextHandAt: now + 30_000 } : view}
       tableTheme={table}
       isQuickPlay={quick}
       onAction={log("action")}

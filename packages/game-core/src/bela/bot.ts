@@ -41,9 +41,10 @@ export const DEFAULT_BELA_BOT_CONFIG: BelaBotConfig = {
   callerPullsTrumps: true,
   smearToPartner: true,
   blunderP: 0.04,
-  // Isto kao Raub (odluka 11 u Raub specu): 2,5–7 s, nasumično.
-  thinkMinMs: 2500,
-  thinkMaxMs: 7000,
+  // Isto kao Raub (odluke 11 i 39 u Raub specu): 2–5,6 s, nasumično
+  // (29.11.2026 × 0,8, bilo 2,5–7 s).
+  thinkMinMs: 2000,
+  thinkMaxMs: 5600,
 };
 
 /** Procjena boje kao aduta iz vidljivih karata. */

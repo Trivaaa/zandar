@@ -149,8 +149,9 @@ export const GAMES: readonly GameConfig[] = [
     slug: "raub",
     letter: "R",
     suit: "clubs",
-    // Simulacija (changelog 136): 4 igrača, botovi 2,5–7 s, medijan ~34 min.
-    minutes: 35,
+    // Simulacija: 4 igrača od 21, botovi 2–5,6 s (29.11.2026, × 0,8), medijan ~32 min
+    // (bilo 2,5–7 s → ~37 min, changelog 136).
+    minutes: 30,
     // Iza prekidača izdanja (odluka 8) — vidi `lib/raubRelease.ts`.
     status: raubLive ? "live" : "upcoming",
     releasedAt: raubLive ? "2026-11-07" : null,

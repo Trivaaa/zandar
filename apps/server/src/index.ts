@@ -83,7 +83,7 @@ import {
   type Capture,
   type MatchEndOpts,
 } from "./analytics";
-import { AFK_CONFIG, countMove, countsFor, stallApplies } from "./afk";
+import { AFK_CONFIG, countMove, countsFor, nextHandAt, stallApplies } from "./afk";
 import { SlidingWindowLimiter } from "./rateLimit";
 import {
   isAdmin,
@@ -1790,25 +1790,27 @@ const belaTables = new BelaTables({
 // roomId → timeout. Kad je bot na potezu, server interno odigra potez.
 const botMoveTimers = new Map<string, NodeJS.Timeout>();
 
-// Kašnjenje bot poteza po situaciji i tieru (§41.1). Globalni okviri (zahtjev):
-//   firstMove 3–5s, normal 2.5–7s, lastCard 1.5–2.5s — randomizirano unutar benda.
+// Kašnjenje bot poteza po situaciji i tieru (§41.1). Globalni okviri:
+//   firstMove 2.4–4s, normal 2–5.6s, lastCard 1.2–2s — randomizirano unutar benda.
+// 29.11.2026: sve × 0,8 (odluka vlasnika, „botovi 20 % brži"; prije 3–5 / 2.5–7 / 1.5–2.5 s).
 // Tier zadržava "ličnost": tier 1 = impulsivan (brži kraj), tier 3 = promišljen
-// (sporiji kraj), uvijek unutar globalnih okvira.
+// (sporiji kraj), uvijek unutar globalnih okvira. Bot upisuje timing u snapshot,
+// pa hidrirane sobe zadržavaju staru brzinu do kraja partije.
 const BOT_MOVE_TIMING: Record<BotSkillTier, BotMoveTiming> = {
   1: {
-    firstMove: { minMs: 3000, maxMs: 4000 },
-    normal:    { minMs: 2500, maxMs: 5000 },
-    lastCard:  { minMs: 1500, maxMs: 2000 },
+    firstMove: { minMs: 2400, maxMs: 3200 },
+    normal:    { minMs: 2000, maxMs: 4000 },
+    lastCard:  { minMs: 1200, maxMs: 1600 },
   },
   2: {
-    firstMove: { minMs: 3300, maxMs: 4500 },
-    normal:    { minMs: 3000, maxMs: 6000 },
-    lastCard:  { minMs: 1600, maxMs: 2200 },
+    firstMove: { minMs: 2640, maxMs: 3600 },
+    normal:    { minMs: 2400, maxMs: 4800 },
+    lastCard:  { minMs: 1280, maxMs: 1760 },
   },
   3: {
-    firstMove: { minMs: 3800, maxMs: 5000 },
-    normal:    { minMs: 3500, maxMs: 7000 },
-    lastCard:  { minMs: 1800, maxMs: 2500 },
+    firstMove: { minMs: 3040, maxMs: 4000 },
+    normal:    { minMs: 2800, maxMs: 5600 },
+    lastCard:  { minMs: 1440, maxMs: 2000 },
   },
 };
 
@@ -2469,9 +2471,9 @@ function routeTurnTimers(roomId: string): void {
   } else {
     clearTurnTimer(roomId);
     clearBotTimer(roomId);
-    // Kraj ruke NE napreduje automatski — HOST pokreće sljedeću ruku dugmetom
-    // ("Sljedeća ruka →" → game:nextHand). Ranije: auto-advance posle 4s u bot
-    // partijama; uklonjeno na zahtjev (igrač kontroliše tempo).
+    // Kraj ruke: sljedeću ruku pokreće HOST dugmetom (game:nextHand). Kad za
+    // stolom sjede bar dva čovjeka, kreće i sama poslije `nextHandAutoMs`
+    // (armStallTimer); sam protiv botova — samo host, uz rok `nextHandIdleMs`.
   }
 }
 
@@ -2488,8 +2490,24 @@ function armStallTimer(roomId: string): void {
   const gs = room?.gameState;
   if (!room || !gs || gs.phase !== "hand_finished" || stallTimers.has(roomId)) return;
   room.handEndedAt ??= Date.now();
-  if (!stallApplies(gs.players)) return; // ljudi za stolom: host kontroliše, bez roka
   const handNumber = gs.handNumber;
+  const autoAt = nextHandAt(room, gs.players);
+  if (autoAt !== undefined) {
+    // Bar dva čovjeka: ruka kreće sama, da host koji ode ne zaglavi ostale.
+    stallTimers.set(
+      roomId,
+      setTimeout(() => {
+        stallTimers.delete(roomId);
+        const r = getRoom(roomId);
+        if (r?.gameState?.phase !== "hand_finished" || r.gameState.handNumber !== handNumber) return;
+        fastify.log.info(`⏭ Room ${roomId}: sljedeća ruka sama (rok ${AFK_CONFIG.nextHandAutoMs} ms)`);
+        startNextHand(r);
+        void broadcastGameState(roomId);
+      }, Math.max(0, autoAt - Date.now())),
+    );
+    return;
+  }
+  if (!stallApplies(gs.players)) return;
   const delay = Math.max(0, room.handEndedAt + AFK_CONFIG.nextHandIdleMs - Date.now());
   stallTimers.set(
     roomId,
@@ -2501,6 +2519,13 @@ function armStallTimer(roomId: string): void {
       void enterAbandoned(roomId, { stalled: true });
     }, delay),
   );
+}
+
+/** Kad sljedeća ruka Žandara kreće sama (za brojčanik), samo na rezultatu ruke. */
+function zandarNextHandAt(room: NonNullable<ReturnType<typeof getRoom>>): number | undefined {
+  const gs = room.gameState;
+  if (gs?.phase !== "hand_finished") return undefined;
+  return nextHandAt(room, gs.players);
 }
 
 function clearStallTimer(roomId: string): void {
@@ -2747,12 +2772,17 @@ async function emitGameState(roomId: string): Promise<void> {
 
   const deadline =
     gs.phase === "playing" ? turnDeadlines.get(roomId) : undefined;
+  const nextHand = zandarNextHandAt(room);
   const socketsInRoom = await io.in(roomId).fetchSockets();
   for (const socket of socketsInRoom) {
     const viewerPlayerId = socket.data.playerId;
     if (typeof viewerPlayerId !== "string") continue;
     const privateState = buildPrivateGameStateView(gs, viewerPlayerId);
-    socket.emit("game:state", { ...privateState, turnDeadline: deadline });
+    socket.emit("game:state", {
+      ...privateState,
+      turnDeadline: deadline,
+      ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
+    });
   }
 
   // §43: hand/match završetak (jednom po matchId, po svakom čovjeku, sa sastavom
@@ -2934,6 +2964,7 @@ io.on("connection", (socket) => {
           await emitGameState(roomId);
         } else {
           const deadline = turnDeadlines.get(roomId);
+          const nextHand = zandarNextHandAt(room);
           const privateState = buildPrivateGameStateView(
             room.gameState,
             playerId,
@@ -2941,6 +2972,7 @@ io.on("connection", (socket) => {
           socket.emit("game:state", {
             ...privateState,
             turnDeadline: deadline,
+            ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
           });
         }
 

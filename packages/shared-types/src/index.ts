@@ -440,6 +440,11 @@ export type PrivateGameStateView = {
    * pauze/glasanja. Postoji samo u `paused_for_reconnect` i `abandon_vote`.
    */
   pauseEndsAt?: number;
+  /**
+   * Kad sljedeća ruka kreće sama (epoch ms) — samo na rezultatu ruke za stolom
+   * sa bar dva čovjeka; klijent crta brojčanik. Opciono: stariji server ga ne šalje.
+   */
+  nextHandAt?: number;
   /** Glasovi o prekidu. Javni po dizajnu — modal prikazuje ko je kako glasao. */
   abandonVotes?: Record<string, AbandonVote>;
 };

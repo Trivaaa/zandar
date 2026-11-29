@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { countMove, countsFor, isAfk, ownEndReason, stallApplies, type MoveCounts } from "./afk";
+import {
+  AFK_CONFIG,
+  autoNextHandApplies,
+  countMove,
+  countsFor,
+  isAfk,
+  nextHandAt,
+  ownEndReason,
+  stallApplies,
+  type MoveCounts,
+} from "./afk";
 
 describe("countMove / countsFor", () => {
   test("broji po igraču i po vrsti poteza", () => {
@@ -49,7 +59,7 @@ describe("isAfk — prag 50 % ručnih poteza", () => {
   });
 
   test("prag je konfiguracija", () => {
-    const cfg = { minManualShare: 0.8, nextHandIdleMs: 1 };
+    const cfg = { minManualShare: 0.8, nextHandIdleMs: 1, nextHandAutoMs: 1 };
     assert.equal(isAfk({ manual: 7, auto: 3 }, cfg), true);
     assert.equal(isAfk({ manual: 8, auto: 2 }, cfg), false);
   });
@@ -94,5 +104,26 @@ describe("stallApplies — rok za „Sljedeća ruka” samo kad čovjek igra sam
     assert.equal(stallApplies([h, h, b, b]), false);
     assert.equal(stallApplies([h, h]), false);
     assert.equal(stallApplies([h, h, h, h]), false);
+  });
+});
+
+describe("nextHandAt — sljedeća ruka sama kad sjede bar dva čovjeka (29.11.2026)", () => {
+  const h = { isBot: false };
+  const b = { isBot: true };
+  const cfg = { ...AFK_CONFIG, nextHandAutoMs: 30_000 };
+  test("dva čovjeka → handEndedAt + 30 s", () => {
+    assert.equal(nextHandAt({ handEndedAt: 1_000 }, [h, h, b, b], cfg), 31_000);
+    assert.equal(nextHandAt({ handEndedAt: 1_000 }, [h, h], cfg), 31_000);
+    assert.equal(autoNextHandApplies([h, h, h, h]), true);
+  });
+  test("jedan čovjek + botovi → nema (čeka se host)", () => {
+    assert.equal(nextHandAt({ handEndedAt: 1_000 }, [h, b, b, b], cfg), undefined);
+    assert.equal(autoNextHandApplies([h, b]), false);
+  });
+  test("ruka nije gotova (nema handEndedAt) → nema", () => {
+    assert.equal(nextHandAt({}, [h, h], cfg), undefined);
+  });
+  test("podrazumijevano 30 s", () => {
+    assert.equal(AFK_CONFIG.nextHandAutoMs, Number(process.env.NEXT_HAND_AUTO_MS) || 30_000);
   });
 });

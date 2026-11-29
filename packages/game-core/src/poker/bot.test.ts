@@ -154,7 +154,7 @@ describe("selectPokerBotAction", () => {
 });
 
 describe("pokerBotThinkMs", () => {
-  it("uvijek 1–5 s, duže kod skupe odluke", () => {
+  it("uvijek 0,8–4 s, duže kod skupe odluke", () => {
     const cheap = hand([100, 100, 100]);
     let costly = hand([100, 100, 100]);
     costly = applyPokerAction(costly, "p0", { type: "allin" });
@@ -165,8 +165,8 @@ describe("pokerBotThinkMs", () => {
       const a = pokerBotThinkMs(getPokerView(cheap, "p0"), DEFAULT_POKER_BOT_CONFIG, r);
       const b = pokerBotThinkMs(getPokerView(costly, "p1"), DEFAULT_POKER_BOT_CONFIG, r);
       for (const ms of [a, b]) {
-        expect(ms).toBeGreaterThanOrEqual(1000);
-        expect(ms).toBeLessThanOrEqual(5000);
+        expect(ms).toBeGreaterThanOrEqual(800);
+        expect(ms).toBeLessThanOrEqual(4000);
       }
       sumCheap += a;
       sumCostly += b;

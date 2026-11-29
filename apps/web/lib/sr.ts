@@ -439,6 +439,11 @@ export const sr = {
     matchWinner: (name: string) => `${name} pobjeđuje!`,
     nextHand: "Sljedeća ruka →",
     waitingHand: "Čeka se da host pokrene sljedeću ruku…",
+    /* Sto sa bar dva čovjeka: sljedeća ruka kreće sama (29.11.2026). Isti
+       tekst za Žandar, Raub i Belu (`lib/nextHand.ts`). */
+    nextHandIn: (s: number) => `Sljedeća ruka za ${s} s`,
+    nextHandNow: "Sljedeća ruka počinje…",
+    nextHandButton: (s: number) => `Sljedeća ruka · ${s} s`,
     rematch: "Revanš (isti sto)",
     waitingRematch: "Čeka se da host pokrene revanš…",
     newTable: "Novi sto i igrači",

@@ -454,4 +454,6 @@ export interface RaubGamePayload extends RaubPlayerView {
   interruption?: RaubInterruption | null;
   /** Kraj roka poteza (epoch ms) — i za bota, da tajmer izgleda isto za sve. */
   turnDeadline?: number;
+  /** Sljedeća ruka kreće sama (epoch ms) — rezultat ruke, bar dva čovjeka. */
+  nextHandAt?: number;
 }

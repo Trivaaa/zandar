@@ -419,6 +419,8 @@ type UrlOpts = {
   playerCount: 2 | 3 | 4;
   longName: string | null;
   chooser: boolean;
+  /** `auto=1`: brojčanik sljedeće ruke. */
+  auto: boolean;
   /**
    * Ko je na potezu. Podrazumijevano si to TI — i upravo je to propustilo bug:
    * pilula tudjeg sjedista se tad nikad ne crta, pa se na uredjaju vidjelo da
@@ -464,6 +466,7 @@ function parseParams(search: string): UrlOpts {
     playerCount: players === "2" ? 2 : players === "3" ? 3 : 4,
     longName: q.get("name"),
     chooser: q.get("chooser") === "1",
+    auto: q.get("auto") === "1",
     turn: (["me", "partner", "left", "right"] as const).includes(
       (q.get("turn") ?? "me") as never,
     )
@@ -660,7 +663,8 @@ export default function DevGamePage() {
            hidracijski (bez URL-a). Bez remounta se pocetno dijeljenje ne bi
            pustilo nikad. */
         key={`${url.chooser ? "chooser" : "plain"}-${url.fresh ? "fresh" : "std"}`}
-        state={mockState({
+        state={{
+          ...mockState({
           phase,
           turnDeadline: deadline,
           tableCount,
@@ -675,7 +679,10 @@ export default function DevGamePage() {
           held: url.held,
           score: url.score,
           myTeam: url.myTeam,
-        })}
+          }),
+          // `auto=1`: brojčanik sljedeće ruke (sto sa bar dva čovjeka).
+          ...(url.auto ? { nextHandAt: deadline + 5_000 } : {}),
+        }}
         {...(url.chooser ? { initialSelectedCardId: "clubs-7" } : {})}
         tableTheme={url.table}
         onPlayCard={async (cardId: string, captureIds: string[]) => {

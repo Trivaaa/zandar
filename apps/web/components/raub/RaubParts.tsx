@@ -21,7 +21,9 @@ import {
   type Dir,
   type RaubPanel,
 } from "@/lib/raubView";
+import { nextHandText } from "@/lib/nextHand";
 import { sr } from "@/lib/sr";
+import { useCountdown } from "@/lib/useCountdown";
 import { PushPrompt } from "@/components/push/PushPrompt";
 
 /** Pik, herc, karo, tref — naziv boje klasičnih karata za čitač ekrana. */
@@ -430,6 +432,7 @@ export function HandSummaryCard({
   myPlayerId,
   isHost,
   hostName,
+  nextHandAt,
   busy,
   onNextHand,
   onTable,
@@ -439,12 +442,15 @@ export function HandSummaryCard({
   myPlayerId: string;
   isHost: boolean;
   hostName: string;
+  /** Sljedeća ruka kreće sama (epoch ms) — sto sa bar dva čovjeka. */
+  nextHandAt?: number | undefined;
   busy: boolean;
   onNextHand: () => void;
   onTable: () => void;
 }) {
   const nameOf = (id: string) => (id === myPlayerId ? sr.poker.you : (playerOf(id)?.displayName ?? ""));
   const rows = handRows(result);
+  const auto = nextHandText(nextHandAt, useCountdown(nextHandAt, 30), sr.raub.summary.nextHand);
   return (
     <div className="pk-card-scrim rb-summary-scrim">
       <div className="pk-card rb-summary" role="dialog" aria-modal="true" aria-label={sr.raub.summary.title(result.dealNo)}>
@@ -508,10 +514,12 @@ export function HandSummaryCard({
         <div className="pk-card__actions">
           {isHost ? (
             <button type="button" className="pk-card__primary" disabled={busy} onClick={onNextHand}>
-              {sr.raub.summary.nextHand}
+              {auto?.button ?? sr.raub.summary.nextHand}
             </button>
           ) : (
-            <span className="pk-card__status">{sr.raub.summary.waitingHost(hostName)}</span>
+            <span className="pk-card__status" aria-live="polite">
+              {auto?.status ?? sr.raub.summary.waitingHost(hostName)}
+            </span>
           )}
           <button type="button" className="pk-card__secondary" onClick={onTable}>
             {sr.raub.summary.table}

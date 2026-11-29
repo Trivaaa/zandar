@@ -500,6 +500,7 @@ export function BelaScreen({
               target={target}
               isHost={me?.isHost === true}
               hostName={host?.displayName ?? ""}
+              nextHandAt={state.nextHandAt}
               busy={busy}
               onNextHand={() => void run(onNextHand)}
               onTable={() => setTableOpen(true)}

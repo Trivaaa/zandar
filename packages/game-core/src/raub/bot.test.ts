@@ -125,16 +125,16 @@ describe("raub bot", () => {
         const pid = s.currentPlayerId!;
         const view = getRaubView(s, pid);
         const ms = raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, rng, view);
-        // Odluka 26: i Štih naslijepo ide kroz isti raspon 1–8 s.
+        // Odluka 26: i Štih naslijepo ide kroz isti raspon 0,8–6,4 s (odluka 39).
         if ((view.step === "bidding" && view.bidOptions?.raub) || (view.step === "seven_choice" && view.myCardsHidden)) {
           raubChoices += 1;
-          expect(ms).toBeGreaterThanOrEqual(1000);
-          expect(ms).toBeLessThanOrEqual(8000);
+          expect(ms).toBeGreaterThanOrEqual(800);
+          expect(ms).toBeLessThanOrEqual(6400);
           fastest = Math.min(fastest, ms);
           slowest = Math.max(slowest, ms);
         } else {
-          expect(ms).toBeGreaterThanOrEqual(2500);
-          expect(ms).toBeLessThanOrEqual(7000);
+          expect(ms).toBeGreaterThanOrEqual(2000);
+          expect(ms).toBeLessThanOrEqual(5600);
         }
         const action = selectRaubBotAction(view, DEFAULT_RAUB_BOT_CONFIG, rng);
         if (view.step === "bidding" && view.bidOptions?.raub && view.talon.at(-1)!.rank === "A") {
@@ -147,8 +147,8 @@ describe("raub bot", () => {
     expect(aces).toBeGreaterThan(10);
     expect(raubChoices).toBeGreaterThan(40);
     // Raspon se stvarno koristi, nije uvijek isto vrijeme.
-    expect(fastest).toBeLessThan(2000);
-    expect(slowest).toBeGreaterThan(7000);
+    expect(fastest).toBeLessThan(1600);
+    expect(slowest).toBeGreaterThan(5600);
   });
 
   it("baca grešku kad nije na potezu", () => {
@@ -163,12 +163,12 @@ describe("raub bot", () => {
     expect(() => selectRaubBotAction(getRaubView(s, "b"))).toThrow("BOT_NOT_ON_TURN");
   });
 
-  it("vrijeme odluke 2,5–7 s", () => {
+  it("vrijeme odluke 2–5,6 s (odluka 39)", () => {
     const rng = makeLcg(3);
     for (let i = 0; i < 200; i++) {
       const ms = raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, rng);
-      expect(ms).toBeGreaterThanOrEqual(2500);
-      expect(ms).toBeLessThanOrEqual(7000);
+      expect(ms).toBeGreaterThanOrEqual(2000);
+      expect(ms).toBeLessThanOrEqual(5600);
     }
   });
 });
@@ -234,19 +234,19 @@ describe("raub: tempo u ruci bez čovjeka (odluka 18)", () => {
     return { ...s, seats: s.seats.map((seat) => ({ ...seat, going: going[seat.playerId] ?? seat.going })) };
   };
 
-  it("idle: 0,8–2 s, nasumično, raspon se koristi", () => {
+  it("idle: 0,64–1,6 s, nasumično, raspon se koristi", () => {
     const rng = makeLcg(11);
     let fastest = Infinity;
     let slowest = 0;
     for (let i = 0; i < 200; i++) {
       const ms = raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, rng, undefined, true);
-      expect(ms).toBeGreaterThanOrEqual(800);
-      expect(ms).toBeLessThanOrEqual(2000);
+      expect(ms).toBeGreaterThanOrEqual(640);
+      expect(ms).toBeLessThanOrEqual(1600);
       fastest = Math.min(fastest, ms);
       slowest = Math.max(slowest, ms);
     }
-    expect(fastest).toBeLessThan(1000);
-    expect(slowest).toBeGreaterThan(1800);
+    expect(fastest).toBeLessThan(800);
+    expect(slowest).toBeGreaterThan(1440);
   });
 
   it("licitacija (going null) nije ruka bez čovjeka", () => {
