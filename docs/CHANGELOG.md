@@ -3209,3 +3209,25 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** game-core 565 testova (6 novih, 3 stara prebačena na `declareOnTrumpCall: false`); `simulate:bela` 10.000 × 501 i × 1001 bez greške, pad 21,6 / 21,7 % (isto kao prije); server 433; web 397 (+1); typecheck; lint = osnovica (4/3, ista bez izmjene). E2E protiv lokalnog servera (Quick Play Bela, socket): prije prve karte `declaredPoints [0, 0, 20, 50]`, `canDeclare false`, `shownDeclarations` prazno; poslije 1. štiha pokazane samo karte zvanja 50.
 
 **Nije provjereno:** restart servera usred ruke sa novim poljem (pokriveno samo unit testom starog oblika), pregledač i uređaj.
+
+## 242. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+
+**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Nije spojeno ni pushovano.
+
+**Podešavanje bez prepravke koda:**
+- Pravila su `RemiRules` u stanju meča. Igrač bira `RemiHouse` (ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke, bacanje džokera) na `/create` i za brzu igru u Profilu; brza igra spaja samo isti izbor (`remiHouseKey`). Nepoznato pada na podrazumijevano, nikad 400. `rulesConfig.targetScore` Remi sobe je broj ruku.
+- Tempo je `REMI_PACE`; server ga šalje klijentu (`RemiGamePayload.pace`), pa `REMI_PACE_PERCENT` / `REMI_PACE_JSON` važe i za instaliranu aplikaciju. Raspored je `REMI_TOKENS`. Klizači: `/dev/remi?tune=1`.
+
+**Zašto sloj karata, a ne duhovi:** ista karta putuje ruka → traka → sto → gomila i mijenja cilj usred leta. `RemiCardLayer` drži svaku kartu kao jedan element (`key` = id), raspored je čista funkcija (`remiLayout`), kretanje CSS `transition` na `transform`. Tuđi potez priča `remiBeat` po koracima iz `remiTurnSteps` (isti izvor kao sat servera).
+
+**Potez:** `draw` (špil) pa `commit` (gomila, koraci, bacanje odjednom). Jedan sat za oba koraka. `validateRemiCommit` je ista na serveru, klijentu i kod bota.
+
+**Nalazi i zamke:**
+- Ispadanje na 1001 se ne završava (prosjek po ruci −8,3 / +5,8 / +17,3 za 2/3/4 igrača), zato odluka 13; motor ima `maxHands`.
+- Ruka od samih džokera bi se zaglavila po odluci 10: sam džoker smije kad nema prave karte.
+- Karta koja se podiže u ruci ne smije ići iznad susjedne (brz drugi dodir pogodi pogrešnu) — iznad ide samo pravi let. Tajmer koji vraća `z-index` se ne gasi u čišćenju efekta (inače karta ostane podignuta).
+- `pileAfter`: potez stiže i uz vučenje sljedećeg, pa bi se bačena karta brojala dvaput.
+
+**Provjereno:** game-core i server testovi, web 419 (i sa `NEXT_PUBLIC_REMI=0`); test koji svako poslato stanje poredi sa punim stanjem servera (bez skrivenih karata); socket E2E (Quick Play → restart usred ruke → kraj meča, 0 odbijenih; stari klijent 426 / `UPDATE_REQUIRED`); pregledač na produkcijskom buildu (početna → beta prozor → sto). Glatkoća: 45 s poteza protivnika, 4× sporiji CPU, 60 fps, najduži frejm 17 ms, nijedna karta dvaput.
+
+**Nije provjereno:** uređaj, `OrientationPlugin` (nije ni kompajliran), okretanje ekrana na webu (Chrome Android, iPhone), zvuk. Karta džokera je privremena (CSS).

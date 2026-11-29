@@ -598,7 +598,7 @@ export function RemiScreen(props: RemiScreenProps) {
 
         {layout.owners.map((o) => (
           <span key={o.id} className="rm-owner" style={{ left: o.x, top: o.y }} data-me={o.id === live.myPlayerId ? "" : undefined}>
-            {o.id === live.myPlayerId ? sr.remi.you : (playerOf(o.id)?.displayName ?? "?").slice(0, 1).toUpperCase()}
+            {o.id === live.myPlayerId ? sr.remi.you : (playerOf(o.id)?.displayName ?? "?").slice(0, 2)}
           </span>
         ))}
 

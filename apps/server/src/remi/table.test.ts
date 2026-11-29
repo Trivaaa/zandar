@@ -159,6 +159,49 @@ describe("remi: sto", () => {
     }
   });
 
+  test("bez curenja: SVAKO poslato stanje u meču poređeno sa punim stanjem servera", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    let checked = 0;
+    const leaks: string[] = [];
+    const spy = (viewer: string): RemiSocketLike => ({
+      data: { playerId: viewer },
+      emit: (event, payload) => {
+        const full = r.remi;
+        if (event !== "game:state" || !full || full.phase !== "playing") return;
+        checked++;
+        const t = JSON.stringify(payload);
+        // Skriveno: špil, tuđe ruke, gomila ispod vrha — osim karata koje je zadnji potez javno pokazao.
+        const last = full.lastTurn;
+        const shown = new Set([
+          ...(last?.discard ?? []).map((c) => c.id),
+          ...(last?.pileCard ? [last.pileCard.id] : []),
+          ...(last?.events ?? []).flatMap((e) => [
+            ...e.shape.slots.map((x) => x.card.id),
+            ...(e.type === "swap" ? [e.joker.id] : []),
+          ]),
+        ]);
+        // Karte iz ruku prethodnih završenih ruku su javne (`history.left`).
+        const { history: _h, lastHand: _l, ...current } = payload as RemiGamePayload;
+        const now = JSON.stringify(current);
+        const secret = [
+          ...full.deck,
+          ...full.pile.slice(0, -1),
+          ...full.seats.filter((x) => x.playerId !== viewer).flatMap((x) => x.hand),
+        ];
+        for (const c of secret) if (!shown.has(c.id) && now.includes(`"${c.id}"`)) leaks.push(`${viewer}:${c.id}`);
+        if (/isBot|botProfile|teamId/.test(t)) leaks.push("polje");
+      },
+    });
+    const { t } = setup(r, [spy("h"), spy("b2")], { turnMs: 4 });
+    t.start(r);
+    for (let i = 1; i <= 5; i++) {
+      await until(() => r.remi!.phase !== "playing");
+      if (i < 5) await t.nextHand(r.id, "h");
+    }
+    assert.ok(checked > 200, `provjereno ${checked}`);
+    assert.deepEqual(leaks, []);
+  });
+
   test("cijeli meč botova i jednog čovjeka koji ne igra završi se, uz svih 5 ruku", async () => {
     const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
     const { t, ended, events } = setup(r, [], { turnMs: 4 });

@@ -5499,7 +5499,7 @@
 }
 .rm-btn {
   flex: none;
-  min-height: calc(46px * var(--k));
+  min-height: calc(43px * var(--k));
   padding: 0 calc(8px * var(--k));
   border: 0;
   border-radius: calc(14px * var(--k));
@@ -5509,7 +5509,7 @@
   font: 700 calc(14px * var(--k)) / 1.1 var(--font-sans);
 }
 .rm-btn--thin {
-  min-height: calc(40px * var(--k));
+  min-height: calc(34px * var(--k));
   font-size: calc(12px * var(--k));
 }
 .rm-btn--go {
