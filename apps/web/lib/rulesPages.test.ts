@@ -20,7 +20,9 @@ describe("javne stranice pravila i AdSense", () => {
     assert.ok(!slugs.includes("tablic"));
   });
 
-  test("ads.txt nosi naš izdavački broj", () => {
-    assert.equal(publicFile("ads.txt").trim(), "google.com, pub-4590647849226540, DIRECT, f08c47fec0942fa0");
+  test("ads.txt (web) i app-ads.txt (Android) nose naš izdavački broj", () => {
+    for (const file of ["ads.txt", "app-ads.txt"]) {
+      assert.equal(publicFile(file).trim(), "google.com, pub-4590647849226540, DIRECT, f08c47fec0942fa0");
+    }
   });
 });
