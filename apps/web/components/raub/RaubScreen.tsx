@@ -59,6 +59,7 @@ import { CardDeckContext } from "@/components/felt/cardDeck";
 import { sr } from "@/lib/sr";
 import { useCountdown } from "@/lib/useCountdown";
 import { trickSnapOf } from "@/lib/trickSound";
+import { trickStageVisible } from "@/lib/trickView";
 import { useTrickSound } from "@/lib/useTrickSound";
 
 import {
@@ -219,6 +220,10 @@ export function RaubScreen({
   const shownTrick = currentOpen ?? (holding && lastDoneIdx >= 0 ? tricks[lastDoneIdx]! : null);
   const collectTo =
     !currentOpen && shownTrick?.winnerId && collecting === doneKey ? dirOf(shownTrick.winnerId) : null;
+
+  const inTricks = trickStageVisible(state);
+  // Adut ostaje u zaglavlju dok se zadnji štih partije još gleda.
+  const showTrump = !matchOver || (inTricks && holding);
 
   // ---- karta s talona leti nosiocu (Raub, Štih, Moja sa sedmicom) ----
   // Samo na prelaz „niko → igrač" u ovoj sesiji: prvo crtanje, reconnect i
@@ -448,7 +453,7 @@ export function RaubScreen({
           <SeatTags
             dealer={state.dealerId === player.id && !matchOver}
             declarer={side ? null : decl}
-            tricks={state.step === "tricks" || handOver ? seat.tricks : null}
+            tricks={inTricks ? seat.tricks : null}
           />
         }
         caption={
@@ -467,7 +472,6 @@ export function RaubScreen({
   }
 
   const hasSides = Boolean(seats.oppL || seats.oppR);
-  const inTricks = state.step === "tricks" || handOver;
   const biddingNow = state.phase === "playing" && (state.step === "seven_choice" || state.step === "bidding" || (state.step === "swap_seven" && state.exchangeOrder === null));
   const showSummary = handOver && !holding && state.lastHand !== null;
   const mode: "quick" | "host" | "guest" = isQuickPlay ? "quick" : me?.isHost ? "host" : "guest";
@@ -499,7 +503,7 @@ export function RaubScreen({
             <b className="rb-head__phase">{phaseLabel(state)}</b>
             {/* Adut u zaglavlju: vidljiv na svakoj visini ekrana i ne pokriva sto
                 (u uglu stola je na 360×640 pokrivao talon i štih). */}
-            {!matchOver ? (
+            {showTrump ? (
               <TrumpBadge
                 trump={state.trumpSuit}
                 offered={state.offeredSuit}

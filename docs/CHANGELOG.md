@@ -3282,3 +3282,17 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Svjesno:** kartica za ocjenu na Play-u se u Remiju ne pokazuje dok je beta; prekid partije se broji kao smetnja kao u ostalim igrama.
 
 **Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.
+
+## 246. Raub i Bela: zadnji štih partije se vidi (2026-11-30, `fix/raub-last-trick`)
+
+**Povod:** prijava igrača (Raub, partija sa prijateljem): u zadnjoj ruci bacio stranca i odnio, a na stolu se ništa nije vidjelo.
+
+**Uzrok:** zadnji štih se već drži 1 s i kupi za 0,42 s, i rezultat ga čeka. Ali prostor štiha se crtao samo uz `step === "tricks"` ili fazu `hand_complete`, a motor na kraju partije u istom potezu upiše `step = null` i `match_finished`. Sto je tih ~1,47 s bio prazan, svaki put. Na kraju obične ruke radi, pa se nije primijetilo. Bela je imala isti red.
+
+**Šta:** `lib/trickView.ts` `trickStageVisible` (testiran pravim motorom, Raub 2/3/4 i Bela), koriste ga oba ekrana: štih, raspored (`data-tricks`) i u Raubu brojač štihova uz avatar. Adut ostaje u zaglavlju dok se zadnji štih gleda. `abandoned` nije uključen. Server, motor, pravila i trajanja netaknuti. Pregled: `/dev/raub?s=lastPlay&then=play` (`lastPlayHand` = kraj ruke), `/dev/bela?s=lastPlay&then=play`.
+
+**Mjereno (CDP, 360×640 i 390×844, Raub 2/3/4 igrača i Bela):** prije 0 karata i rezultat na ~1,47 s; poslije sve karte štiha do ~1,05 s, pa kupljenje ka pobjedniku, rezultat na ~1,47 s. Kraj ruke bez promjene. Prava partija protiv lokalnog servera u pregledaču (Raub od 11, 5 ruku, jedan čovjek i botovi): isto, 0 grešaka u konzoli.
+
+**Nije provjereno:** uređaj. Aplikacija dobija tek sljedećim paketom (`versionCode 18`).
+
+**Zamka:** kad ekran veže prikaz za fazu, `match_finished` je i kraj ruke — nov ekran sa zadržavanjem mora provjeriti obje.

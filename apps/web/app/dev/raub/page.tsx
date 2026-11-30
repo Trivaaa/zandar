@@ -41,6 +41,8 @@ import { useQueryParam } from "@/lib/useQuery";
  *   /dev/raub?s=refa          12 · refa
  *   /dev/raub?s=table         13 · tabela rezultata
  *   /dev/raub?s=end           14 · kraj partije (&quick=0 → Revanš)
+ *   /dev/raub?s=lastPlay&then=play  zadnja karta partije padne poslije 1,5 s (štih, pa rezultat);
+ *                            s=lastPlayHand — isto za kraj ruke
  *   /dev/raub?s=pause | vote  prekid veze (pauza / glasanje)
  *   /dev/raub?s=exchange&then=exchange&ex=2  zamjena teče: svakih 1,5 s jedan igrač
  *                            (ti mijenjaš `ex` karata, botovi po svom) — provjera leta iz špila
@@ -68,6 +70,14 @@ type Pred = (s: RaubGameState) => boolean;
 
 const onMyTurn = (step: RaubGameState["step"]): Pred => (s) =>
   s.phase === "playing" && s.step === step && s.currentPlayerId === ME;
+
+/** Sljedeća karta završava ruku i daje fazu `phase`. */
+const lastCardGives = (phase: RaubGameState["phase"]): Pred => (s) => {
+  if (s.phase !== "playing" || s.step !== "tricks") return false;
+  const pid = s.currentPlayerId!;
+  const cardId = getRaubView(s, pid).legalCardIds?.[0];
+  return !!cardId && applyRaubAction(s, pid, { type: "play", cardId }).phase === phase;
+};
 
 const SCENARIOS: Record<string, Pred> = {
   sevenChoice: onMyTurn("seven_choice"),
@@ -117,6 +127,8 @@ const SCENARIOS: Record<string, Pred> = {
   refa: (s) => s.phase === "hand_complete" && s.lastHand!.void,
   table: (s) => s.phase === "hand_complete" && s.history.length >= 7,
   end: (s) => s.phase === "match_finished",
+  lastPlay: lastCardGives("match_finished"),
+  lastPlayHand: lastCardGives("hand_complete"),
 };
 
 /** Bot vodi sve (i tebe) dok `pred` ne važi; nova ruka kreće sama. */
@@ -167,6 +179,10 @@ function scenario(
 ): RaubGamePayload {
   let s = scenarioState(name, n, seed);
   if (then === "raub" || then === "moja") s = applyRaubAction(s, s.currentPlayerId!, { type: "bid", bid: then });
+  if (then === "play") {
+    const pid = s.currentPlayerId!;
+    s = applyRaubAction(s, pid, { type: "play", cardId: getRaubView(s, pid).legalCardIds![0]! });
+  }
   if (then === "exchange") {
     const rng = createSeededRandom(seed);
     for (let i = 0; i < steps && s.phase === "playing" && (s.step === "exchange" || s.step === "discard_extra"); i++) {
