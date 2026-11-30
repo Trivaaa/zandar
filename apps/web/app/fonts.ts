@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 
 /*
  * Fontovi iz repoa, ne `next/font/google`: taj ih preuzima u toku builda, pa je
- * produkcijski Vercel build pao 29.11.2026 (changelog 245). Fajlovi su bajt-isti
+ * produkcijski Vercel build pao 29.11.2026 (changelog 247). Fajlovi su bajt-isti
  * kao oni koje je Google do tada davao; licence (OFL) su u `fonts/`.
  *
  * - `next/font/local` nema podskupove, pa je svaki podskup poseban poziv sa

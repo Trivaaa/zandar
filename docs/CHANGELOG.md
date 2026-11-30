@@ -3254,3 +3254,21 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** pravi server sa restartom, soba sa dva čovjeka i `handEndedAt` od prije sat: prije popravke ruka krene bez ikoga, poslije čeka i počne 4,0 s (test rok 4 s) od prvog povratka. game-core 565, server 442, web 419, typecheck. AAB: `versionCode 17`, produkcijski server, PostHog ključ, `InAppReviewPlugin` u dex-u, bez `server.url`; izgrađen @ `862daa1` (popravka je samo server).
 
 **Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
+
+## 247. Fontovi u repou i Next.js 16.4.6 (2026-11-30, `chore/fonts-next`)
+
+**Povod:** produkcijski Vercel build `968badc` (29.11. 23:53) pao je na `next/font/google` (`module-not-found`), isti komit je sa `main`-a prošao. Na ovoj mašini Turbopack build pada na isti način. Uz to `pnpm audit --prod`: 2 kritične i 1 visoka ranjivost u Next 16.3.8.
+
+**Fontovi (`app/fonts.ts`, `app/fonts/`):** `next/font/local`, 8 `.woff2` bajt-istih kao sa žive produkcije, uz OFL licence. Ćirilica, grčko i vijetnamsko pismo su zadržani (imena igrača); samo latin i latin-ext imaju preload, kao prije.
+
+**Zamke:**
+- Svaki podskup je poseban `localFont` sa `unicode-range` kroz `declarations` (radi u oba buildera). Rezervni Arial nosi samo `latin`, zadnji u nizu, inače č ć đ padaju na njega.
+- Plex je promjenljive debljine: tri zapisa 400/600/700, ne raspon, da se tekst debljine 500 ne promijeni.
+- Vrijednosti su u `style` na `<html>` pod starim imenima, pa `globals.css` nije diran i ustajao Vercel keš ne može razbiti fontove.
+- Poruka `Can't resolve './felt.css'` u mobilnom Turbopack buildu sa posebnim `distDir`: postoji i na 16.3.8, CSS je potpun (85 pravila `.felt-stage`). Nije greška builda.
+
+**Next:** 16.3.8 → 16.4.6 (`next`, `eslint-config-next`); React, Sentry i server bez promjene. `pnpm-lock.yaml` je u Railway watch paths, pa push restartuje server.
+
+**Provjereno:** Turbopack i webpack build bez Googlea, 565/442/419 testova, typecheck, lint isti (7 nalaza); snimci 6 stranica × 2 veličine = 0 piksela razlike u oba buildera; stolovi na `/dev/*` isti (osim banera instalacije); širine 48 uzoraka iste osim ćirilice i grčkog u naslovnom fontu (+0,4 %, Arial rezerva); rute iste kao produkcija; Quick Play sve četiri igre sa ćiriličnim imenom, 0 grešaka; staging APK se gradi i ima 8 fontova. Audit: Next 0.
+
+**Nije provjereno:** uređaj, Sentry mape na stagingu. Preostali audit nalazi (grpc, source-map-js, fastify, fast-uri, dompurify, glob, minimatch) nisu dirani.
