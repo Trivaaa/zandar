@@ -39,6 +39,8 @@ import { useQueryParam } from "@/lib/useQuery";
  *   /dev/raub?s=declarer      10 · ti si nosilac
  *   /dev/raub?s=handEnd       11 · kraj ruke ×2 (poslije refe)
  *   /dev/raub?s=refa          12 · refa
+ *   /dev/raub?s=refaSeven     refa čeka, djelilac još nije odlučio o sedmici (×2)
+ *   /dev/raub?s=refaStih      Štih uz refu na čekanju (ruka ×1, pločica „Refa čeka"); &refe=2 za dvije
  *   /dev/raub?s=table         13 · tabela rezultata
  *   /dev/raub?s=end           14 · kraj partije (&quick=0 → Revanš)
  *   /dev/raub?s=lastPlay&then=play  zadnja karta partije padne poslije 1,5 s (štih, pa rezultat);
@@ -125,6 +127,8 @@ const SCENARIOS: Record<string, Pred> = {
   declarer: (s) => onMyTurn("tricks")(s) && s.declarerId === ME,
   handEnd: (s) => s.phase === "hand_complete" && !s.lastHand!.void && s.lastHand!.multiplier === 2,
   refa: (s) => s.phase === "hand_complete" && s.lastHand!.void,
+  refaSeven: (s) => s.phase === "playing" && s.step === "seven_choice" && s.pendingRefas > 0,
+  refaStih: (s) => s.phase === "playing" && s.scenario === "seven" && s.step === "tricks" && s.pendingRefas > 0,
   table: (s) => s.phase === "hand_complete" && s.history.length >= 7,
   end: (s) => s.phase === "match_finished",
   lastPlay: lastCardGives("match_finished"),
@@ -226,6 +230,8 @@ export default function RaubDevPage() {
   // `auto=1`: brojčanik sljedeće ruke (sto sa bar dva čovjeka).
   const auto = useQueryParam("auto") === "1";
   const ex = Math.max(0, Math.min(4, Number(useQueryParam("ex") ?? 2) || 0));
+  // `refe=N`: broj refa na čekanju u prikazu (dvije zaredom su rijetke).
+  const refe = Number(useQueryParam("refe") ?? 0) || 0;
   useEffect(() => {
     if (!then) return;
     const t = setTimeout(() => setStepped(true), 1500);
@@ -240,11 +246,12 @@ export default function RaubDevPage() {
     () => scenario(s, n, seed, now, stepped ? then : null, steps, ex),
     [s, n, seed, now, stepped, then, steps, ex],
   );
+  const shown = refe > 0 ? { ...view, pendingRefas: refe } : view;
   const log = (label: string) => async (...args: unknown[]) => console.info(`[raub dev] ${label}`, ...args);
   return (
     <RaubScreen
       key={`${s}-${n}-${seed}`}
-      state={auto ? { ...view, nextHandAt: now + 30_000 } : view}
+      state={auto ? { ...shown, nextHandAt: now + 30_000 } : shown}
       tableTheme={table}
       isQuickPlay={quick}
       onAction={log("action")}

@@ -822,7 +822,8 @@ export const sr = {
     },
     trump: "ADUT",
     offered: "NUDI SE",
-    refaChip: (n: number) => `Refa ×${n}`,
+    /** Brojač refa na čekanju, bez „×" — taj znak na stolu znači samo duplu ruku. */
+    refaChip: (n: number) => (n === 1 ? "Refa čeka" : `Refe: ${n}`),
     talonCard: (n: number, max: number) => `Karta ${n} od ${max}`,
     deck: (n: number) => `Špil ${n}`,
     deckEmpty: "Špil je prazan",
@@ -930,7 +931,7 @@ export const sr = {
       now: "Sad",
       refaRow: (n: number) => `${n} · refa`,
       doubleRow: (n: number) => `${n} · ×2`,
-      pending: (n: number) => `Refe koje čekaju: ${n} · sljedeća odigrana ruka ×2`,
+      pending: (n: number) => `Refe koje čekaju: ${n} · sljedeća ruka s Raubom ili Mojom ×2`,
       open: "Otvori tabelu",
       close: "Zatvori",
       dropped: "—",

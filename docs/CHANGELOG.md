@@ -3283,7 +3283,39 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.
 
-## 246. Raub i Bela: zadnji štih partije se vidi (2026-11-30, `fix/raub-last-trick`)
+## 246. Raub: refa na čekanju poslije Štiha se ne čita kao „×2" i ne sječe se (2026-11-30, `fix/raub-refa-chip`)
+
+**Povod:** prijava igrača: bila refa, pa Štih; njemu na vrhu piše da je refa poništena, a drugom igraču i dalje „×2". Bodovanje je bilo ispravno.
+
+**Uzrok (dva, oba u zaglavlju):** poslije Štiha (odluka 27, ruka ×1) `×2` uz adut se gasi i pali se pločica `Refa ×N`, gdje je N broj refa na čekanju — sa dvije refe piše „Refa ×2". Uz to je pločica na 360 px imala 38 px od potrebnih 54–70 (`overflow: hidden`), pa se na užem telefonu broj nije vidio, a na širem jeste. Server svima šalje isto (novi test). To objašnjava različit prikaz, ali nije potvrđeno na uređajima iz prijave.
+
+**Izmjena (web i aplikacija, tekst je dijeljen):** pločica je „Refa čeka" / „Refe: N", bez „×", i stoji ispod natpisa faze (`.rb-head__left`). Tabela: „sljedeća ruka s Raubom ili Mojom ×2". Pravila, stanje i protokol netaknuti. Dev: `/dev/raub?s=refaSeven|refaStih[&refe=N]`.
+
+**Provjereno:** game-core, web i server testovi, typecheck; CDP 360×640, 360×740, 390×844 (pločica cijela, u zaglavlju od 56 px, „Tabela" na ekranu) i snimak.
+
+**Nije provjereno:** uređaj; dva prava klijenta (samo serverski test sa dva socketa). Aplikacija dobija tek novim paketom.
+
+**Zamka:** headless Chrome je držao star JS uz nov HTML (hydration mismatch) — mjeriti sa `Network.setCacheDisabled`.
+
+## 247. Fontovi u repou i Next.js 16.4.6 (2026-11-30, `chore/fonts-next`)
+
+**Povod:** produkcijski Vercel build `968badc` (29.11. 23:53) pao je na `next/font/google` (`module-not-found`), isti komit je sa `main`-a prošao. Na ovoj mašini Turbopack build pada na isti način. Uz to `pnpm audit --prod`: 2 kritične i 1 visoka ranjivost u Next 16.3.8.
+
+**Fontovi (`app/fonts.ts`, `app/fonts/`):** `next/font/local`, 8 `.woff2` bajt-istih kao sa žive produkcije, uz OFL licence. Ćirilica, grčko i vijetnamsko pismo su zadržani (imena igrača); samo latin i latin-ext imaju preload, kao prije.
+
+**Zamke:**
+- Svaki podskup je poseban `localFont` sa `unicode-range` kroz `declarations` (radi u oba buildera). Rezervni Arial nosi samo `latin`, zadnji u nizu, inače č ć đ padaju na njega.
+- Plex je promjenljive debljine: tri zapisa 400/600/700, ne raspon, da se tekst debljine 500 ne promijeni.
+- Vrijednosti su u `style` na `<html>` pod starim imenima, pa `globals.css` nije diran i ustajao Vercel keš ne može razbiti fontove.
+- Poruka `Can't resolve './felt.css'` u mobilnom Turbopack buildu sa posebnim `distDir`: postoji i na 16.3.8, CSS je potpun (85 pravila `.felt-stage`). Nije greška builda.
+
+**Next:** 16.3.8 → 16.4.6 (`next`, `eslint-config-next`); React, Sentry i server bez promjene. `pnpm-lock.yaml` je u Railway watch paths, pa push restartuje server.
+
+**Provjereno:** Turbopack i webpack build bez Googlea, 565/442/419 testova, typecheck, lint isti (7 nalaza); snimci 6 stranica × 2 veličine = 0 piksela razlike u oba buildera; stolovi na `/dev/*` isti (osim banera instalacije); širine 48 uzoraka iste osim ćirilice i grčkog u naslovnom fontu (+0,4 %, Arial rezerva); rute iste kao produkcija; Quick Play sve četiri igre sa ćiriličnim imenom, 0 grešaka; staging APK se gradi i ima 8 fontova. Audit: Next 0.
+
+**Nije provjereno:** uređaj, Sentry mape na stagingu. Preostali audit nalazi (grpc, source-map-js, fastify, fast-uri, dompurify, glob, minimatch) nisu dirani.
+
+## 248. Raub i Bela: zadnji štih partije se vidi (2026-11-30, `fix/raub-last-trick`)
 
 **Povod:** prijava igrača (Raub, partija sa prijateljem): u zadnjoj ruci bacio stranca i odnio, a na stolu se ništa nije vidjelo.
 

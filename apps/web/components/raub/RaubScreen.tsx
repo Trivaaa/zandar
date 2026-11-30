@@ -500,7 +500,16 @@ export function RaubScreen({
       >
         <FeltHeader onMenu={() => setMenuOpen(true)}>
           <span className="rb-head">
-            <b className="rb-head__phase">{phaseLabel(state)}</b>
+            {/* Refa na čekanju je ispod faze: u redu je na 360 px imala 38 px od
+                potrebnih 54–70, pa se na užem telefonu broj nije vidio. */}
+            <span className="rb-head__left">
+              <b className="rb-head__phase">{phaseLabel(state)}</b>
+              {state.pendingRefas > 0 && !matchOver && !(state.phase === "playing" && state.multiplier === 2) ? (
+                <span className="rb-x2" aria-label={sr.raub.summary.pending(state.pendingRefas)}>
+                  {sr.raub.refaChip(state.pendingRefas)}
+                </span>
+              ) : null}
+            </span>
             {/* Adut u zaglavlju: vidljiv na svakoj visini ekrana i ne pokriva sto
                 (u uglu stola je na 360×640 pokrivao talon i štih). */}
             {showTrump ? (
@@ -509,11 +518,6 @@ export function RaubScreen({
                 offered={state.offeredSuit}
                 double={state.phase === "playing" && state.multiplier === 2}
               />
-            ) : null}
-            {state.pendingRefas > 0 && !matchOver && !(state.phase === "playing" && state.multiplier === 2) ? (
-              <span className="rb-x2" aria-label={sr.raub.summary.pending(state.pendingRefas)}>
-                {sr.raub.refaChip(state.pendingRefas)}
-              </span>
             ) : null}
             <button type="button" className="rb-head__table" onClick={() => setTableOpen(true)}>
               {sr.raub.table.title}
