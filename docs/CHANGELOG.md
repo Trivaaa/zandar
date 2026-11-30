@@ -3342,3 +3342,15 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Nije provjereno:** uređaj, sam AdSense pregled.
 
 **Preostaje:** spajanje i objava, pa u AdSense „Request review"; pri paljenju reklama „nema oglasa" u `/o-nama`, Vercel Pro, saglasnost za HR/SI, pravni pregled; `/igre/raub|poker|bela` i dalje kažu da igra nije gotova (nisu linkovane).
+
+## 250. Remi položeno: protivnici gore, veće karte, meni i izlazak (2026-11-30, `fix/remi-landscape`)
+
+**Povod:** vlasnik na S10e (760×360, rupa kamere 39 px): meni isječen, „Napusti partiju?" ispod karata, karte sitne, prazna traka lijevo. Odluka 17: svi protivnici u gornjem redu.
+
+**Šta:** raspored (`remiLayout`): ruka 50 → 64 px, kombinacije do 56 (bilo 38), špil i gomila 52 (bilo 40), zona punom širinom. Nove kombinacije ovog poteza leže na stolu kod mojih (zlatni obrub); traka je samo tekst i zbir. Kad je gusto, prvo se zbije razmak u kombinaciji (0,52 → 0,40), pa se tek onda karta smanjuje. Prevlačenje izabranih karata na prazan sto ih spušta. Uvlaka za kameru važi za gornji red, špil i kombinacije; ruka i pozadina stola idu do ivice (`handL/handR`, iPhone zadržava punu uvlaku). Reakcije su u gornjem redu i otvaraju se nadolje. Meni i potvrda izlaska imaju položeni oblik samo pod `.rm-menu-sheet` / `.rm-over`; zajednički `.gamemenu` i `Sheet` nisu dirani.
+
+**Zamke:** `.rm-stage` nije imao stacking context, pa su karte (z do 900) išle preko `Sheet`-a i pravila — sad `isolation: isolate`, a potvrda izlaska je van pozornice. Karta pamti polazak kad se pojavi, a prvo crtanje je bilo prije mjerenja uvlake, pa je dijeljenje kretalo pored špila — karte se crtaju tek kad je pozornica izmjerena.
+
+**Provjereno:** web 454 testa, typecheck, lint isti (7), webpack i mobilni build; snimci 640×360 / 760×360 sa uvlakom / 1280×720, 2–4 igrača, meni (dno 308 od 360 px), izlazak usred dijeljenja, pravila, pauza, reakcije; spuštanje prevlačenjem, vraćanje i bacanje.
+
+**Nije provjereno:** uređaj.

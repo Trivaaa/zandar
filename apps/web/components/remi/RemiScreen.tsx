@@ -104,7 +104,7 @@ export type RemiScreenProps = {
  */
 export function RemiScreen(props: RemiScreenProps) {
   const { state: live, tableTheme, isQuickPlay, onAction, offline = false, tokens = REMI_TOKENS } = props;
-  const { ref: stageRef, stage, portrait, requestLandscape } = useRemiStage(props.noRotate === true);
+  const { ref: stageRef, stage, measured, portrait, requestLandscape } = useRemiStage(props.noRotate === true);
   usePreloadCards();
   const beat = useRemiBeat(live);
   const { view, scene } = beat;
@@ -349,8 +349,8 @@ export function RemiScreen(props: RemiScreenProps) {
     let onJoker = false;
     if (e && m.slots.length > 1) {
       const rect = rootRef.current!.getBoundingClientRect();
-      const rel = (e.clientX - rect.left - box.x) / Math.max(1, box.w);
-      const i = Math.min(m.slots.length - 1, Math.max(0, Math.floor(rel * m.slots.length)));
+      const at = (e.clientX - rect.left - box.x) / Math.max(1, layout.meldStep);
+      const i = Math.min(m.slots.length - 1, Math.max(0, Math.floor(at)));
       onJoker = m.slots[i]!.card.joker;
     }
     if (swap.ok && (onJoker || !onto.ok)) step(swap);
@@ -443,8 +443,8 @@ export function RemiScreen(props: RemiScreenProps) {
       step(onto.ok ? onto : draftSwap(view, d, hit.id).ok ? draftSwap(view, d, hit.id) : onto);
       return;
     }
-    // Na traku: izabrane karte postaju kombinacija.
-    if (inBox(layout.strip, x, y) && picked.length >= 3) step(draftMeld(view, { ...draft, selected: picked }));
+    // Na prazan dio stola (ili traku): izabrane karte postaju kombinacija.
+    if ((inBox(layout.zone, x, y) || inBox(layout.strip, x, y)) && picked.length >= 3) step(draftMeld(view, { ...draft, selected: picked }));
   }
   const handlers = useRef({ toggle, drop });
   useEffect(() => {
@@ -515,6 +515,7 @@ export function RemiScreen(props: RemiScreenProps) {
         pos={pos}
         at={layout.seats[pos]}
         k={k}
+        w={layout.seatW}
         count={scene.counts[p.id] ?? s.handCount}
         score={s.score}
         opened={s.opened && (!beat.busy || scene.melds.some((m) => m.ownerId === p.id))}
@@ -553,13 +554,13 @@ export function RemiScreen(props: RemiScreenProps) {
       >
         <div className="rm-zone" style={boxStyle(layout.zone)} />
 
-        <button type="button" className="rm-round rm-menu" style={{ left: stage.safeL + 8 * k }} aria-label={sr.header.menu} onClick={() => setMenuOpen(true)}>
+        <button type="button" className="rm-round rm-menu" style={{ left: layout.top.menu }} aria-label={sr.header.menu} onClick={() => setMenuOpen(true)}>
           <span className="felt-header__bars" aria-hidden="true" />
         </button>
-        <button type="button" className="rm-pill rm-hand-no" style={{ left: stage.safeL + 62 * k }} onClick={() => setTableOpen(true)}>
+        <button type="button" className="rm-pill rm-hand-no" style={{ left: layout.top.pill, width: layout.top.pillW }} onClick={() => setTableOpen(true)}>
           {live.rules.matchEnd.kind === "hands" ? sr.remi.handOf(live.dealNo, live.rules.matchEnd.hands) : sr.remi.handNo(live.dealNo)}
         </button>
-        <div className="rm-bug" style={{ right: stage.safeR + 8 * k }}>
+        <div className="rm-bug" style={{ right: layout.top.bug }}>
           <BugButton onClick={openReport} />
         </div>
 
@@ -613,7 +614,7 @@ export function RemiScreen(props: RemiScreenProps) {
               )}
             </span>
           </span>
-          {hint && staged.length === 0 ? <span className="rm-hint">{hint}</span> : null}
+          {hint && !sumShown ? <span className="rm-hint">{hint}</span> : null}
           {sumShown ? (
             <span className="rm-sum" data-ok={openOk ? "" : undefined}>
               <b>{dv?.openingSum ?? 0}</b> / {view.rules.openingMin}
@@ -621,8 +622,9 @@ export function RemiScreen(props: RemiScreenProps) {
           ) : null}
         </div>
 
+        {/* Tek poslije mjerenja: karta pamti polazak kad se pojavi. */}
         <RemiCardLayer
-          cards={cards}
+          cards={measured ? cards : []}
           moveMs={drag || (!beat.busy && drafting) ? live.pace.myMoveMs : beat.moveMs}
           w={layout.baseW}
           h={layout.baseH}
@@ -687,8 +689,12 @@ export function RemiScreen(props: RemiScreenProps) {
           )}
         </div>
 
-        <div className="rm-react" style={{ right: stage.safeR + 8 * k, top: layout.zone.y + layout.zone.h }}>
-          <ReactionFab onReact={props.onReact} disabled={interrupted} style={{ bottom: 0 }} />
+        <div className="rm-react" style={{ right: layout.top.react }}>
+          <ReactionFab
+            onReact={props.onReact}
+            disabled={interrupted}
+            style={{ top: 0, bottom: "auto", padding: 0, flexDirection: "column-reverse" }}
+          />
         </div>
 
         {showSummary && live.lastHand ? (
@@ -723,7 +729,7 @@ export function RemiScreen(props: RemiScreenProps) {
         {tableOpen ? <RemiTableSheet state={live} playerOf={playerOf} onClose={() => setTableOpen(false)} /> : null}
 
         {menuOpen ? (
-          <div className="absolute inset-0 z-[1100] flex items-end justify-center bg-black/60" onClick={() => setMenuOpen(false)}>
+          <div className="rm-menu-scrim absolute inset-0 z-[1100] flex items-center justify-center bg-black/60" onClick={() => setMenuOpen(false)}>
             <div className="rm-menu-sheet" onClick={(e) => e.stopPropagation()}>
               <GameMenuSheet
                 title={sr.remi.name}
@@ -775,7 +781,12 @@ export function RemiScreen(props: RemiScreenProps) {
         />
 
         {report ? <BelaReportSheet context={remiReportContext(live)} snapshot={report.snap} topics="remi" onClose={() => setReport(null)} /> : null}
-        {leaveOpen ? (
+      </div>
+      <RulesModal game="remi" isOpen={rulesOpen} onClose={() => setRulesOpen(false)} remiRules={live.rules} />
+      {portrait ? <RotatePhone onLandscape={requestLandscape} onLeave={requestLeave} /> : null}
+      {/* Van pozornice: karte u letu ne smiju preko potvrde. */}
+      {leaveOpen ? (
+        <div className="rm-over">
           <LeaveTableSheet
             onConfirm={() => {
               setLeaveOpen(false);
@@ -783,10 +794,8 @@ export function RemiScreen(props: RemiScreenProps) {
             }}
             onClose={() => setLeaveOpen(false)}
           />
-        ) : null}
-      </div>
-      <RulesModal game="remi" isOpen={rulesOpen} onClose={() => setRulesOpen(false)} remiRules={live.rules} />
-      {portrait ? <RotatePhone onLandscape={requestLandscape} onLeave={requestLeave} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

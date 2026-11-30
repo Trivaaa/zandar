@@ -286,6 +286,7 @@ Faze 1 i 2 mogu teći paralelno kad je faza 0 gotova. Najveći tehnički rizik j
 | 14 | 29.11.2026 | Poslije otvaranja karta sa gomile smije u ruku (ubrzava igru); prije otvaranja mora biti dio otvaranja. Zamjenjuje odluku 3 za otvorenog igrača |
 | 15 | 29.11.2026 | Uzet džoker ne mora odmah na sto (zamjenjuje drugi dio odluke 5) |
 | 16 | 29.11.2026 | Remi izlazi kao BETA: oznaka, prozor pri prvom ulasku i prijava sa stola, kao Bela |
+| 17 | 30.11.2026 | Svi protivnici su u gornjem redu (lijevi, srednji, desni); sto ide punom širinom, karta u ruci 64 px, kombinacije do 56 px |
 | 12 | 29.11.2026 | Džoker bez izbora: rupa, inače donji kraj kente (gornji ako počinje asom); u grupi bilo koja boja koja nedostaje (P-8, P-16). Ekran za izbor džokera otpada |
 
 ## Izvori (provjereno 29.11.2026)

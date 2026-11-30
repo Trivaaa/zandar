@@ -17,15 +17,16 @@ export interface RemiTokens {
   /** Kolona dugmadi desno od ruke. */
   buttonsW: number;
   stripH: number;
-  stripCardW: number;
-  /** Prostor za igrača gore i za bočne igrače. */
+  /** Gornji red: meni, oznaka ruke, svi protivnici, reakcije, prijava. */
   topH: number;
-  sideW: number;
+  pillW: number;
   deckW: number;
   meldMaxW: number;
   meldMinW: number;
   /** Korak između karata kombinacije, udio širine. */
   meldStep: number;
+  /** Koliko se kombinacija smije zbiti prije nego što se karta smanji. */
+  meldStepMin: number;
   meldGap: number;
   rowGap: number;
   ownerW: number;
@@ -33,18 +34,18 @@ export interface RemiTokens {
 
 export const REMI_TOKENS: Readonly<RemiTokens> = {
   pad: 8,
-  handW: 50,
+  handW: 64,
   handGap: 3,
-  lift: 14,
-  buttonsW: 124,
-  stripH: 46,
-  stripCardW: 30,
-  topH: 54,
-  sideW: 88,
-  deckW: 40,
-  meldMaxW: 38,
+  lift: 8,
+  buttonsW: 118,
+  stripH: 26,
+  topH: 52,
+  pillW: 88,
+  deckW: 52,
+  meldMaxW: 56,
   meldMinW: 20,
   meldStep: 0.52,
+  meldStepMin: 0.4,
   meldGap: 10,
   rowGap: 8,
   ownerW: 24,
@@ -59,6 +60,9 @@ export interface RemiStage {
   safeL: number;
   safeR: number;
   safeB: number;
+  /** Uvlaka ruke i pozadine stola: manja od `safe*` gdje je izrez samo rupa kamere. */
+  handL?: number;
+  handR?: number;
 }
 
 export interface Pose {
@@ -81,11 +85,11 @@ export type SeatPos = "top" | "left" | "right" | "bottom";
 export interface RemiLayoutInput {
   hand: readonly RemiCard[];
   selected: ReadonlySet<string>;
-  /** Moje nove kombinacije ovog poteza (traka). */
+  /** Moje nove kombinacije ovog poteza (na stolu, iza mojih ranijih). */
   staged: readonly RemiMeld[];
   melds: readonly RemiMeld[];
   pile: readonly RemiCard[];
-  /** Redoslijed vlasnika na stolu (ja prvi). */
+  /** Redoslijed vlasnika na stolu (ja prvi, pa svi protivnici). */
   owners: readonly string[];
 }
 
@@ -104,7 +108,12 @@ export interface RemiLayout {
   zone: Box;
   buttons: Box;
   seats: Record<SeatPos, { x: number; y: number }>;
+  seatW: number;
+  /** Gornji red: lijeve ivice menija i oznake ruke, desni razmaci dugmadi. */
+  top: { menu: number; pill: number; pillW: number; bug: number; react: number };
   meldW: number;
+  /** Razmak karata u kombinaciji, px. */
+  meldStep: number;
   /** Uvećanje u odnosu na visinu 360. */
   k: number;
 }
@@ -129,11 +138,12 @@ function packMelds(
   owners: readonly string[],
   width: number,
   cardW: number,
+  stepShare: number,
   t: RemiTokens,
   k: number,
 ): { items: PackedMeld[]; owners: { id: string; x: number; y: number }[]; height: number } {
   const cardH = cardW * REMI_CARD_RATIO;
-  const step = cardW * t.meldStep;
+  const step = cardW * stepShare;
   const items: PackedMeld[] = [];
   const tags: { id: string; x: number; y: number }[] = [];
   let x = 0;
@@ -164,15 +174,15 @@ function packMelds(
 export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiTokens = REMI_TOKENS): RemiLayout {
   const k = stageScale(stage);
   const s = (n: number) => n * k;
-  const L = stage.safeL + s(t.pad);
-  const R = stage.w - stage.safeR - s(t.pad);
+  const L = (stage.handL ?? stage.safeL) + s(t.pad);
+  const R = stage.w - (stage.handR ?? stage.safeR) - s(t.pad);
   const baseW = s(t.handW);
   const baseH = baseW * REMI_CARD_RATIO;
   const poses = new Map<string, Pose>();
 
   // ── ruka ──
   const buttons: Box = { x: R - s(t.buttonsW), y: 0, w: s(t.buttonsW), h: 0 };
-  const handTop = stage.h - stage.safeB - s(t.pad) - baseH;
+  const handTop = stage.h - stage.safeB - s(6) - baseH;
   const hand: Box = { x: L, y: handTop, w: buttons.x - s(t.pad) - L, h: baseH };
   const n = input.hand.length;
   const step = n > 1 ? Math.min(baseW + s(t.handGap), (hand.w - baseW) / (n - 1)) : 0;
@@ -184,45 +194,21 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
   });
 
   // ── traka mog poteza ──
-  const strip: Box = { x: L, y: handTop - s(t.lift) - s(t.stripH), w: hand.w, h: s(t.stripH) };
+  const strip: Box = { x: L, y: handTop - s(8) - s(t.stripH), w: hand.w, h: s(t.stripH) };
   buttons.y = strip.y;
-  buttons.h = stage.h - stage.safeB - s(t.pad) - strip.y;
-  const staged = new Map<string, Box>();
-  const stW = s(t.stripCardW);
-  const stStep = stW * t.meldStep;
-  const stTotal =
-    input.staged.reduce((a, m) => a + stW + (m.slots.length - 1) * stStep, 0) +
-    Math.max(0, input.staged.length - 1) * s(t.meldGap);
-  const stX0 = strip.x + s(134);
-  const stRoom = Math.max(1, strip.x + strip.w - s(96) - stX0);
-  const squeeze = stTotal > stRoom ? stRoom / stTotal : 1;
-  let sx = stX0;
-  for (const m of input.staged) {
-    const w = (stW + (m.slots.length - 1) * stStep) * squeeze;
-    staged.set(m.id, { x: sx, y: strip.y, w, h: strip.h });
-    m.slots.forEach((slot, i) => {
-      poses.set(slot.card.id, {
-        x: sx + (stW / 2 + i * stStep) * squeeze,
-        y: strip.y + strip.h / 2,
-        scale: (stW * squeeze) / baseW,
-        z: 150 + i,
-        opacity: 1,
-      });
-    });
-    sx += w + s(t.meldGap) * squeeze;
-  }
+  buttons.h = stage.h - stage.safeB - s(6) - strip.y;
 
   // ── sto ──
   const zone: Box = {
-    x: L + s(t.sideW),
+    x: L,
     y: s(t.topH),
-    w: R - L - 2 * s(t.sideW),
-    h: strip.y - s(6) - s(t.topH),
+    w: R - L,
+    h: strip.y - s(4) - s(t.topH),
   };
   const dW = s(t.deckW);
   const dH = dW * REMI_CARD_RATIO;
   const colGap = Math.max(s(4), (zone.h - 2 * dH) / 3);
-  const deck: Box = { x: zone.x + s(10), y: zone.y + colGap, w: dW, h: dH };
+  const deck: Box = { x: Math.max(zone.x + s(10), stage.safeL + s(t.pad)), y: zone.y + colGap, w: dW, h: dH };
   const pile: Box = { x: deck.x, y: deck.y + dH + colGap, w: dW, h: dH };
   input.pile.forEach((c, i) => {
     poses.set(c.id, { x: pile.x + dW / 2, y: pile.y + dH / 2, scale: dW / baseW, z: 40 + i, opacity: 1 });
@@ -230,27 +216,39 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
 
   const area: Box = {
     x: deck.x + dW + s(16),
-    y: zone.y + s(8),
-    w: zone.x + zone.w - s(10) - (deck.x + dW + s(16)),
-    h: zone.h - s(16),
+    y: zone.y + s(6),
+    w: Math.min(zone.x + zone.w - s(10), stage.w - stage.safeR - s(t.pad)) - (deck.x + dW + s(16)),
+    h: zone.h - s(12),
   };
+  const onTable = [...input.melds, ...input.staged];
+  const newIds = new Set(input.staged.map((m) => m.id));
+  // Prvo se kombinacije zbiju (oznaka u uglu ostaje cijela), pa tek onda karta
+  // smanjuje; ispod najmanje se ne ide (tada se gusto poreda).
+  const shares = [t.meldStep, (t.meldStep + t.meldStepMin) / 2, t.meldStepMin];
   let meldW = s(t.meldMaxW);
-  let packed = packMelds(input.melds, input.owners, area.w, meldW, t, k);
-  // Najveća karta pri kojoj sve staje; ispod najmanje se ne ide (tada se gusto poreda).
-  while (packed.height > area.h && meldW > s(t.meldMinW)) {
+  let share = t.meldStep;
+  const pack = () => packMelds(onTable, input.owners, area.w, meldW, share, t, k);
+  let packed = pack();
+  for (;;) {
+    for (const next of shares) {
+      share = next;
+      packed = pack();
+      if (packed.height <= area.h) break;
+    }
+    if (packed.height <= area.h || meldW <= s(t.meldMinW)) break;
     meldW = Math.max(s(t.meldMinW), meldW - 1);
-    packed = packMelds(input.melds, input.owners, area.w, meldW, t, k);
   }
   const overflow = packed.height > area.h ? area.h / packed.height : 1;
   const top = area.y + Math.max(0, (area.h - packed.height) / 2);
   const meldH = meldW * REMI_CARD_RATIO;
-  const meldStep = meldW * t.meldStep;
+  const meldStep = meldW * share;
   const melds = new Map<string, Box>();
+  const staged = new Map<string, Box>();
   for (const it of packed.items) {
-    const m = input.melds.find((q) => q.id === it.id)!;
+    const m = onTable.find((q) => q.id === it.id)!;
     const x = area.x + it.x;
     const y = top + it.y * overflow;
-    melds.set(m.id, { x, y, w: it.w, h: meldH });
+    (newIds.has(m.id) ? staged : melds).set(m.id, { x, y, w: it.w, h: meldH });
     m.slots.forEach((slot, i) => {
       poses.set(slot.card.id, {
         x: x + meldW / 2 + i * meldStep,
@@ -261,6 +259,18 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
       });
     });
   }
+
+  // ── gornji red ──
+  const btn = Math.max(44, s(44));
+  const menuX = stage.safeL + s(t.pad);
+  const pillX = menuX + btn + s(8);
+  const bugR = stage.safeR + s(t.pad);
+  const reactR = bugR + btn + s(6);
+  const rowL = pillX + s(t.pillW) + s(8);
+  const rowW = stage.w - reactR - btn - s(8) - rowL;
+  const opponents = input.owners.length > 1 ? input.owners.length - 1 : 3;
+  const slot = rowW / opponents;
+  const seatAt = (n: number) => ({ x: rowL + slot * (n + 0.5), y: s(t.topH) / 2 });
 
   return {
     baseW,
@@ -276,12 +286,16 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
     zone,
     buttons,
     seats: {
-      top: { x: zone.x + zone.w / 2, y: s(t.topH) / 2 },
-      left: { x: L + s(t.sideW) / 2 - s(4), y: zone.y + zone.h * 0.33 },
-      right: { x: R - s(t.sideW) / 2 + s(4), y: zone.y + zone.h * 0.33 },
+      // Lijevi–srednji–desni; dvojica nemaju srednjeg, jedan je sam na sredini.
+      left: seatAt(0),
+      top: seatAt(opponents === 1 ? 0 : 1),
+      right: seatAt(opponents - 1),
       bottom: { x: hand.x + hand.w / 2, y: handTop + baseH / 2 },
     },
+    seatW: Math.min(slot - s(6), s(220)),
+    top: { menu: menuX, pill: pillX, pillW: s(t.pillW), bug: bugR, react: reactR },
     meldW,
+    meldStep,
     k,
   };
 }

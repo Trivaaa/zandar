@@ -10,6 +10,15 @@ import type { RemiStage } from "./remiLayout";
 const MAX_W = 1280;
 const MAX_H = 720;
 
+/**
+ * Na Androidu je izrez sa strane rupa kamere (mala), pa ruka i pozadina stola
+ * idu skoro do ivice; iPhone ima visok izrez i zadržava cijelu uvlaku.
+ */
+const edgeInset = (safe: number) => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? safe : Math.min(safe, 10));
+
+/** Do prvog mjerenja. */
+const INITIAL: RemiStage = { w: 780, h: 360, safeL: 0, safeR: 0, safeB: 0 };
+
 type LockableOrientation = ScreenOrientation & { lock?: (o: "landscape") => Promise<void> };
 
 function insets(): { l: number; r: number; b: number } {
@@ -31,7 +40,7 @@ function insets(): { l: number; r: number; b: number } {
  */
 export function useRemiStage(noRotate: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<RemiStage>({ w: 780, h: 360, safeL: 0, safeR: 0, safeB: 0 });
+  const [stage, setStage] = useState<RemiStage>(INITIAL);
   const [portrait, setPortrait] = useState(false);
 
   useLayoutEffect(() => {
@@ -44,8 +53,10 @@ export function useRemiStage(noRotate: boolean) {
       const full = el.clientWidth <= MAX_W;
       setPortrait(!noRotate && el.clientHeight > el.clientWidth);
       setStage((s) => {
-        const next = { w, h, safeL: full ? i.l : 0, safeR: full ? i.r : 0, safeB: i.b };
-        return (Object.keys(next) as (keyof RemiStage)[]).every((key) => s[key] === next[key]) ? s : next;
+        const safeL = full ? i.l : 0;
+        const safeR = full ? i.r : 0;
+        const next = { w, h, safeL, safeR, safeB: i.b, handL: edgeInset(safeL), handR: edgeInset(safeR) };
+        return (Object.keys(next) as (keyof typeof next)[]).every((key) => s[key] === next[key]) ? s : next;
       });
     };
     const ro = new ResizeObserver(measure);
@@ -79,5 +90,5 @@ export function useRemiStage(noRotate: boolean) {
 
   const canRequest =
     !isNative && typeof document !== "undefined" && typeof document.documentElement.requestFullscreen === "function";
-  return { ref, stage, portrait, requestLandscape: canRequest ? () => void requestLandscape() : null };
+  return { ref, stage, measured: stage !== INITIAL, portrait, requestLandscape: canRequest ? () => void requestLandscape() : null };
 }

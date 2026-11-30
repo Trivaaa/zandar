@@ -5051,6 +5051,8 @@
 }
 .rm-stage {
   position: relative;
+  /* Karte idu do z 900: bez ovoga prekrivaju listove i pravila van pozornice. */
+  isolation: isolate;
   overflow: hidden;
   background: radial-gradient(90% 120% at 50% 40%, var(--sukno-1), var(--sukno-2) 55%, var(--sukno-3));
   color: var(--text);
@@ -5232,6 +5234,10 @@
 .rm-meld[data-staged] {
   z-index: 190;
 }
+.rm-meld[data-staged]::after {
+  opacity: 1;
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
 /* Tap-meta je veća od sitnih karata. */
 .rm-meld::before {
   content: "";
@@ -5298,16 +5304,24 @@
 }
 .rm-pill {
   height: max(44px, calc(44px * var(--k)));
-  padding: 0 calc(14px * var(--k));
+  padding: 0;
   border-radius: 999px;
+  white-space: nowrap;
   font: 700 calc(13px * var(--k)) / 1 var(--font-sans);
 }
 .rm-bug .table-sound {
   width: max(44px, calc(44px * var(--k)));
   height: max(44px, calc(44px * var(--k)));
 }
+/* `!important`: FAB nosi `w-12 h-12`, a utility pobjeđuje ovaj sloj. */
+.rm-react button[aria-expanded] {
+  width: max(44px, calc(44px * var(--k))) !important;
+  height: max(44px, calc(44px * var(--k))) !important;
+}
 .rm-react {
   position: absolute;
+  top: calc(6px * var(--k));
+  width: max(44px, calc(44px * var(--k)));
   z-index: 430;
 }
 
@@ -5317,18 +5331,13 @@
   z-index: 300;
   translate: -50% -50%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: calc(3px * var(--k));
-  max-width: calc(92px * var(--k));
-}
-.rm-seat[data-pos="top"] {
-  flex-direction: row;
-  gap: calc(10px * var(--k));
-  max-width: calc(240px * var(--k));
+  justify-content: center;
+  gap: calc(12px * var(--k));
 }
 .rm-seat__av {
   position: relative;
+  flex: none;
   width: max(44px, calc(44px * var(--k)));
   height: max(44px, calc(44px * var(--k)));
   padding: 0;
@@ -5376,13 +5385,9 @@
 .rm-seat__info {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 1px;
   min-width: 0;
-  max-width: 100%;
-}
-.rm-seat[data-pos="top"] .rm-seat__info {
-  align-items: flex-start;
 }
 .rm-seat__name {
   max-width: 100%;
@@ -5422,15 +5427,6 @@
   white-space: nowrap;
   font: 700 calc(13px * var(--k)) / 1 var(--font-sans);
   animation: pk-fade var(--t-toast-in) var(--ease-out-soft) backwards;
-}
-.rm-seat[data-pos="left"] .rm-seat__cap {
-  left: 0;
-  translate: 0 0;
-}
-.rm-seat[data-pos="right"] .rm-seat__cap {
-  left: auto;
-  right: 0;
-  translate: 0 0;
 }
 .rm-seat__react {
   position: absolute;
@@ -5501,7 +5497,7 @@
 }
 .rm-btn {
   flex: none;
-  min-height: calc(43px * var(--k));
+  min-height: calc(40px * var(--k));
   padding: 0 calc(8px * var(--k));
   border: 0;
   border-radius: calc(14px * var(--k));
@@ -5635,14 +5631,97 @@
 .rm-grid__sum {
   font-family: var(--font-display);
 }
+/* Meni položeno: sve staje na 360 px visine bez skrola. */
+.rm-menu-scrim {
+  padding: 0.5rem;
+}
 .rm-menu-sheet {
   display: flex;
   justify-content: center;
   width: 100%;
-  max-width: 34rem;
+  max-width: 38rem;
   max-height: 100%;
+  touch-action: pan-y;
+}
+.rm-menu-sheet .gamemenu {
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  padding: 0.5rem 1rem 0.625rem;
+  border-radius: var(--radius-lg);
+}
+.rm-menu-sheet .gamemenu__grip,
+.rm-over .gamemenu__grip {
+  display: none;
+}
+.rm-menu-sheet .gamemenu__scroll {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.625rem;
+}
+.rm-menu-sheet .gamemenu__tiles,
+.rm-menu-sheet .gamemenu__sep,
+.rm-menu-sheet .gamemenu__exit {
+  grid-column: 1 / -1;
+}
+.rm-menu-sheet .gamemenu__sep {
+  margin-block: 0;
+}
+.rm-menu-sheet .gamemenu__tile {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0 0.875rem;
+}
+.rm-menu-sheet .gamemenu__tile-state {
+  margin-left: auto;
+}
+.rm-menu-sheet .gamemenu__row {
+  min-height: 3.25rem;
+}
+.rm-menu-sheet .gamemenu__exit {
+  min-height: 3rem;
+}
+
+/* „Napusti partiju?" položeno: u sredini, dva dugmeta u redu. */
+.rm-over {
+  position: absolute;
+  inset: 0;
+  z-index: 1400;
+}
+.rm-over .sheet-scrim {
+  align-items: center;
+  padding: 0.5rem;
+}
+.rm-over .gamemenu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+  max-width: 32rem;
+  max-height: calc(100dvh - 1rem);
   overflow-y: auto;
   touch-action: pan-y;
+  padding: 1.125rem;
+  border-radius: var(--radius-lg);
+}
+.rm-over .settings__title,
+.rm-over .sheet__note {
+  grid-column: 1 / -1;
+}
+.rm-over .gamemenu__scroll {
+  display: contents;
+}
+.rm-over .gamemenu__close {
+  grid-row: 3;
+  grid-column: 1;
+  min-height: 3.25rem;
+}
+.rm-over .sheet__btn {
+  grid-row: 3;
+  grid-column: 2;
+  min-height: 3.25rem;
+  margin: 0;
+  font-size: 1.125rem;
 }
 .rm-stage .bl-report {
   z-index: 1150;

@@ -18,6 +18,7 @@ export function RemiSeat({
   pos,
   at,
   k,
+  w,
   count,
   score,
   opened,
@@ -32,6 +33,8 @@ export function RemiSeat({
   pos: SeatPos;
   at: { x: number; y: number };
   k: number;
+  /** Širina mjesta u gornjem redu; usko mjesto pokazuje ✓ umjesto „Na stolu". */
+  w: number;
   count: number;
   score: number;
   opened: boolean;
@@ -43,7 +46,8 @@ export function RemiSeat({
   onTap?: ((anchor: DOMRect) => void) | undefined;
 }) {
   const away = player.connectionStatus !== "connected";
-  const style = { left: at.x, top: at.y, "--k": k } as CSSProperties;
+  const style = { left: at.x, top: at.y, width: w, "--k": k } as CSSProperties;
+  const compact = w < 138 * k;
   return (
     <div
       className="rm-seat"
@@ -75,7 +79,7 @@ export function RemiSeat({
         <span className="rm-seat__name">{player.displayName}</span>
         <span className="rm-seat__line">
           <b>{signed(score)}</b>
-          {away ? sr.remi.away : out ? sr.remi.outLabel : opened ? <i>{sr.remi.opened}</i> : null}
+          {away ? sr.remi.away : out ? sr.remi.outLabel : opened ? <i aria-label={sr.remi.opened}>{compact ? "✓" : sr.remi.opened}</i> : null}
         </span>
       </span>
       {caption ? (

@@ -188,6 +188,12 @@ describe("remi: raspored", () => {
         { hand, selected: new Set(["h3"]), staged, melds, pile: cs("2H"), owners: ["p0", "p1", "p2", "p3"] },
         stage,
       );
+      assert.ok(l.baseW >= 60, `karta u ruci ${l.baseW}`);
+      assert.ok(l.deck.x >= stage.safeL && l.pile.x >= stage.safeL, "špil van izreza");
+      for (const m of staged) {
+        const b = l.staged.get(m.id)!;
+        assert.ok(b.y >= l.zone.y - 1 && b.y + b.h <= l.zone.y + l.zone.h + 1, `${m.id} nova na stolu`);
+      }
       assert.equal(l.poses.size, 15 + melds.reduce((a, m) => a + m.slots.length, 0) + 8 + 1);
       for (const [id, p] of l.poses) {
         const w = (l.baseW * p.scale) / 2;
@@ -207,6 +213,32 @@ describe("remi: raspored", () => {
       assert.ok(xs[1]! - xs[0]! >= 28, `korak ${xs[1]! - xs[0]!}`);
     });
   }
+  for (const [name, stage] of stages) {
+    test(`${name}: gornji red se ne preklapa, karte na stolu su krupne`, () => {
+      for (const n of [2, 3, 4]) {
+        const owners = ["p0", "p1", "p2", "p3"].slice(0, n);
+        const melds = Array.from({ length: 6 }, (_, i) => run(`m${i}`, owners[i % 2]!, 1, 3, "spades"));
+        const l = remiLayout({ hand: [], selected: new Set(), staged: [], melds, pile: [], owners }, stage);
+        assert.ok(l.meldW >= 50, `${n}: kombinacija ${l.meldW}`);
+        const xs = n === 2 ? [l.seats.top.x] : n === 3 ? [l.seats.left.x, l.seats.right.x] : [l.seats.left.x, l.seats.top.x, l.seats.right.x];
+        const btn = Math.max(44, 44 * l.k);
+        let edge = l.top.pill + l.top.pillW;
+        for (const x of xs) {
+          assert.ok(x - l.seatW / 2 >= edge, `${n}: sjedište ${x}`);
+          edge = x + l.seatW / 2;
+        }
+        assert.ok(edge <= stage.w - l.top.react - btn, `${n}: reakcije`);
+        assert.ok(l.seatW >= 110, `${n}: širina ${l.seatW}`);
+      }
+    });
+  }
+  test("izrez sa strane: ruka ide do ivice, špil i dugmad ne", () => {
+    const stage: RemiStage = { w: 760, h: 360, safeL: 39, safeR: 0, safeB: 0, handL: 10, handR: 0 };
+    const l = remiLayout({ hand: [], selected: new Set(), staged: [], melds: [], pile: [], owners: [] }, stage);
+    assert.equal(l.hand.x, 18);
+    assert.equal(l.zone.x, 18);
+    assert.ok(l.deck.x >= 39 && l.top.menu >= 39);
+  });
   test("prevlačenje: mjesto u ruci iz položaja prsta", () => {
     const stage = stages[0]![1];
     const hand = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, joker: true as const }));
