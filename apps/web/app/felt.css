@@ -3470,10 +3470,12 @@
   font: 700 0.75rem/1.1 var(--font-sans);
   white-space: nowrap;
 }
-.rb-head .rb-x2 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+.rb-head__left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  flex: none;
 }
 
 /* Znak boje u tekstu: ikonica sa mađarice (odluka 12), visine slova. */

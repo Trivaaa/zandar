@@ -1307,6 +1307,11 @@ describe("raub refa se prenosi preko Štiha (odluka 27)", () => {
     expect(s.step).toBe("seven_choice");
     s = stih(s);
     expect(s.multiplier).toBe(1);
+    // Prijava 30.11.2026: svi za stolom moraju vidjeti isto.
+    for (const seat of s.seats) {
+      const v = getRaubView(s, seat.playerId);
+      expect([v.multiplier, v.pendingRefas]).toEqual([1, 1]);
+    }
     s = autoToHandEnd(s);
     expect(s.lastHand!.void).toBe(false);
     expect(s.lastHand!.scenario).toBe("seven");
