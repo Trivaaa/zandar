@@ -2,6 +2,7 @@ import {
   BELA_QUICKPLAY_TARGET,
   DEFAULT_BELA_BOT_CONFIG,
   applyBelaAction,
+  belaBotConfigFor,
   belaBotThinkMs,
   createBelaMatch,
   createBelaRules,
@@ -11,6 +12,7 @@ import {
   selectBelaBotAction,
   startBelaHand,
 } from "@zandar/game-core";
+import type { BelaBotConfig } from "@zandar/game-core";
 import type {
   AbandonVote,
   BelaActionRequest,
@@ -105,6 +107,13 @@ export function belaTargetFor(room: Pick<LobbyRoom, "isPublic" | "rulesConfig">)
 }
 
 const SUITS: readonly Suit[] = ["hearts", "spades", "diamonds", "clubs"];
+
+/** Config bota po ulozi: partner čovjeka ne griješi namjerno (odluka 21). */
+export function belaBotConfig(room: Pick<LobbyRoom, "players">, state: Pick<BelaGameState, "seats">, playerId: string): BelaBotConfig {
+  const humans = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
+  const humanTeams = new Set(state.seats.filter((s) => humans.has(s.playerId)).map((s) => s.team as number));
+  return belaBotConfigFor(state.seats.find((s) => s.playerId === playerId)!.team, humanTeams);
+}
 
 /** Mrežni ulaz → namjera. Nevalidno = null (nikad izuzetak u handleru). */
 export function parseBelaAction(raw: unknown): BelaActionRequest | null {
@@ -390,7 +399,8 @@ export class BelaTables {
     const s = room?.bela;
     if (!room || !s || s.phase !== "playing" || s.interruption || s.currentPlayerId !== pid) return;
     try {
-      room.bela = applyBelaAction(s, pid, selectBelaBotAction(getBelaView(s, pid), DEFAULT_BELA_BOT_CONFIG, this.rng));
+      const config = belaBotConfig(room, s, pid);
+      room.bela = applyBelaAction(s, pid, selectBelaBotAction(getBelaView(s, pid), config, this.rng));
     } catch (err) {
       // Bot nema AFK rok: pad odluke ne smije zaglaviti sto.
       this.deps.log.error(`Bela bot ${pid} u ${roomId}: ${err} — auto akcija`);

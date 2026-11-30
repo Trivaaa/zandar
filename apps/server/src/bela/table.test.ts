@@ -1,6 +1,6 @@
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { createRulesConfig } from "@zandar/game-core";
+import { BELA_BOT_CONFIGS, createRulesConfig } from "@zandar/game-core";
 import { clientSupportsGame, inviteSummary, parseGameId, type BelaGamePayload, type Player } from "@zandar/shared-types";
 import type { LobbyRoom } from "../rooms";
 import { belaMatchLike, pokerMatchEndedEvents, pokerMatchStartedEvents } from "../analytics";
@@ -8,6 +8,7 @@ import { describeSeat } from "../activeTable";
 import { parseRoomTargetScore } from "../input";
 import {
   BelaTables,
+  belaBotConfig,
   belaPausePhase,
   belaTargetFor,
   parseBelaAction,
@@ -57,6 +58,17 @@ function room(players: Player[], extra: Partial<LobbyRoom> = {}): LobbyRoom {
     ...extra,
   };
 }
+
+test("bot partner čovjeka ne griješi namjerno, protivnici griješe (odluka 21)", () => {
+  const players = [human("a", 0), bot("b", 1), bot("c", 2), bot("d", 3)];
+  const seats = players.map((p, i) => ({ playerId: p.id, team: (i % 2) as 0 | 1 })) as Parameters<typeof belaBotConfig>[1]["seats"];
+  const cfg = (id: string) => belaBotConfig({ players }, { seats }, id);
+  assert.equal(cfg("c"), BELA_BOT_CONFIGS.partner);
+  assert.equal(cfg("c").blunderP, 0);
+  assert.equal(cfg("b"), BELA_BOT_CONFIGS.opponent);
+  assert.equal(cfg("d"), BELA_BOT_CONFIGS.opponent);
+  assert.ok(cfg("b").blunderP > 0);
+});
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, ms = 8000): Promise<void> {

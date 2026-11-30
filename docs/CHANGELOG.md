@@ -3354,3 +3354,17 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** web 454 testa, typecheck, lint isti (7), webpack i mobilni build; snimci 640×360 / 760×360 sa uvlakom / 1280×720, 2–4 igrača, meni (dno 308 od 360 px), izlazak usred dijeljenja, pravila, pauza, reakcije; spuštanje prevlačenjem, vraćanje i bacanje.
 
 **Nije provjereno:** uređaj.
+
+## 251. Bela: bolji botovi, partner bez namjernih grešaka (2026-11-30, `fix/bela-bot`)
+
+**Povod:** prijava 20261130-191656 („Pa kakvi su vam ovo botovi na beli"), aplikacija `862daa1`, ruka 5. Ruka ponovljena na produkcijskom kodu: 20 od 21 botova poteza isto što i kod, jedan (A pik u 5. štihu) je namjerna greška od 4 %.
+
+**Uzrok:** (1) `isBoss` računa i adute, pa dok je ijedan adut neviđen nijedan as sa strane nije „gospodar" i bot otvara najjeftiniju kartu (8 pik iz A–8); (2) procjena zvanja ne gleda broj aduta (J i K uz dva asa = 50 ≥ 42); (3) „partner nosi" važi i za osmicu; (4) adute vuče samo tim koji je zvao.
+
+**Šta:** sve u `game-core/src/bela/bot.ts` kao config (`leadSideBoss*`, `takeFromWeakPartner`, `defendersPullTrumps`, `minTrumpsToCall`, `shortTrumpPenalty`); ko nema boju zaključuje se samo iz odigranih karata. `BELA_BOT_CONFIGS` + `belaBotConfigFor`: partner čovjeka `blunderP: 0`, protivnik 4 %. Server `belaBotConfig` bira po timu. Snapshot i protokol bez promjene; klijent netaknut.
+
+**Mjereno:** novi par protiv starog 54,1 % (5.000 partija do 501; stari protiv starog 50,6 %). Simulacija 10.000 × 501: 0 grešaka i odbijenih akcija, mus 15,3 % (prije 15,6), pad 21,5 %, medijan 11,4 min. Zamjena za čovjeka (stari bot) na novom stolu 48,6 %, na starom 50,6 %; bez grešaka 51,8 % i 52,6 %. game-core 683, server 459, typecheck.
+
+**Zamka:** sama kazna za kratak adut (prag 42) diže mus na 27 % — djelilac mora zvati skoro dvaput češće; zato je prag 36. Test postavka koja „odigrane" karte dijeli igračima nasumično sad otkriva ko nema koju boju.
+
+**Poslije objave (sedmicu kasnije):** Bela % pobjeda (bilo 57,6) i napuštanja. **Nije provjereno:** pravi sto.
