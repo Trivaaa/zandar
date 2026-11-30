@@ -1,28 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
+import { fontVars } from "./fonts";
 import { PwaManager } from "@/components/PwaManager";
 import { NativeShell } from "@/components/NativeShell";
 import { MetaConsentPrompt } from "@/components/MetaConsent";
 import { NativePush } from "@/components/NativePush";
 import { AuthBoot } from "@/components/AuthBoot";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
-
-// latin-ext je OBAVEZAN — č ć ž š đ žive tamo. Bez njega dijakritika
-// pada na sistemski font i tekst se vidljivo miješa usred riječi.
-const archivoBlack = Archivo_Black({
-  variable: "--font-archivo-black",
-  weight: "400", // jedina težina; 400 je već black
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
-  weight: ["400", "600", "700"], // body / semibold (19×) / bold (99×)
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Kartaonica — kartaške igre online sa prijateljima",
@@ -73,7 +57,8 @@ export default function RootLayout({
   return (
     <html
       lang="bs"
-      className={`${archivoBlack.variable} ${plexSans.variable} h-full antialiased`}
+      className="h-full antialiased"
+      style={fontVars}
     >
       <body className="min-h-full flex flex-col">
         {children}
