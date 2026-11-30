@@ -38,6 +38,8 @@ import { RaubScreen } from "@/components/raub/RaubScreen";
 import { BelaScreen } from "@/components/bela/BelaScreen";
 import { RemiScreen } from "@/components/remi/RemiScreen";
 import { TableLoadStuckActions, useTableLoadStuck } from "@/components/TableLoadWatch";
+import { noteReviewTrouble } from "@/lib/playReview";
+import { CONNECTION_FRICTION_MS, isMatchOverPhase } from "@/lib/reviewAsk";
 import { tableWaitPhase } from "@/lib/tableLoadWatch";
 import { usePlayerInfo } from "@/components/profile/PlayerInfo";
 import { RoomInviteSheet } from "@/components/friends/InviteGuestSheet";
@@ -552,6 +554,9 @@ export function RoomScreen({ roomId }: { roomId: string }) {
    * Ne čeka mrežu duže od 1,5 s — izlaz ne smije zaglaviti bez veze.
    */
   async function handleLeave(): Promise<void> {
+    // Napuštena partija (ne igrač koji je u pokeru već ispao) — SPEC_OCJENE §5.
+    const bankrupt = pokerState?.seats.some((s) => s.playerId === pokerState.myPlayerId && s.status === "bankrupt");
+    if (matchRunning && !bankrupt) noteReviewTrouble("friction");
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, 1500);
       getSocket().emit("room:leave", {}, () => {
@@ -656,6 +661,24 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     room,
     subscribeError,
   });
+
+  // SPEC_OCJENE §5: prekinuta partija ili duži prekid veze usred partije = dan
+  // bez pitanja za ocjenu (samo aplikacija). Skriven ekran nije prekid: Android
+  // pozadinskoj aplikaciji sam ugasi vezu.
+  const connectionLost = isConnectionLost({ browserOnline, socketStatus });
+  const tablePhase = (gameState ?? pokerState ?? raubState ?? belaState ?? remiState)?.phase ?? null;
+  const matchRunning = tablePhase !== null && !isMatchOverPhase(tablePhase);
+  useEffect(() => {
+    if (tablePhase === "abandoned") noteReviewTrouble("friction");
+  }, [tablePhase]);
+  useEffect(() => {
+    if (!connectionLost || !matchRunning) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) noteReviewTrouble("friction");
+    }, CONNECTION_FRICTION_MS);
+    return () => clearTimeout(timer);
+  }, [connectionLost, matchRunning]);
+
   const retryTableLoad = () => {
     const s = getSocket();
     if (!s.connected) s.connect(); // `connect` handler sam ponovi pretplatu
@@ -728,8 +751,6 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       />
     );
   }
-
-  const connectionLost = isConnectionLost({ browserOnline, socketStatus });
 
   if (remiState) {
     return (
@@ -834,6 +855,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
         <ConnectionBanner show={connectionLost} />
         <GameScreen
           offline={connectionLost}
+          isQuickPlay={room.isPublic}
           state={gameState}
           onPlayCard={handlePlayCard}
           onNextHand={handleNextHand}

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { FeedbackToggles } from "@/components/FeedbackToggles";
-import { ArrowLeftIcon, ChevronRightIcon, DownloadIcon, LogoutIcon, TrashIcon } from "@/components/icons";
+import { ArrowLeftIcon, ChevronRightIcon, DownloadIcon, LogoutIcon, StarIcon, TrashIcon } from "@/components/icons";
 import { MetaConsentRow } from "@/components/MetaConsent";
 import { TabBar } from "@/components/nav/TabBar";
 import { LogoutSheet } from "@/components/profile/ProfileSheets";
@@ -18,8 +18,10 @@ import { isNative } from "@/lib/platform";
 import { useMe } from "@/lib/profile";
 import { StatsVisibilityRow } from "@/components/settings/StatsVisibilityRow";
 import { getPushId, pushEnabled } from "@/lib/push";
+import { openStoreListing } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
 import { STORE_LINKS } from "@/lib/stores";
+import { track } from "@/lib/track";
 
 /**
  * Postavke (SPEC_PROFIL_POSTAVKE §4, A3 / A3g) — kako radi aplikacija.
@@ -95,6 +97,23 @@ export function SettingsScreen() {
             </span>
             <ChevronRightIcon className="profile__item-chevron" />
           </Link>
+          {/* SPEC_OCJENE R6: svima u aplikaciji, vodi na Play stranicu (ne otvara Google karticu). */}
+          {isNative ? (
+            <button
+              type="button"
+              className="profile__item"
+              onClick={() => {
+                track("store_rate_tapped");
+                void openStoreListing();
+              }}
+            >
+              <span className="profile__item-label">
+                <StarIcon className="profile__item-icon" />
+                {s.rateApp}
+              </span>
+              <ChevronRightIcon className="profile__item-chevron" />
+            </button>
+          ) : null}
           {storeUrl ? (
             <a className="profile__item" href={storeUrl} target="_blank" rel="noopener noreferrer">
               <span className="profile__item-label">

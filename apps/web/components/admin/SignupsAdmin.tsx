@@ -5,10 +5,12 @@ import { useState } from "react";
 import type { SignupListItem } from "@zandar/shared-types";
 
 import { fetchSignups, fetchSignupsCsv } from "@/lib/api";
-import { groupSignups } from "@/lib/signupsOverview";
+import { filterSignups, groupSignups, type SignupFilter } from "@/lib/signupsOverview";
 import { sr } from "@/lib/sr";
 
 const DATE = new Intl.DateTimeFormat("sr-Latn-BA", { dateStyle: "short", timeStyle: "short" });
+
+const FILTERS: readonly SignupFilter[] = ["all", "games", "ios"];
 
 /**
  * Pregled prijava za vlasnika. Token živi samo u stanju ove stranice: ne upisuje
@@ -19,6 +21,7 @@ const DATE = new Intl.DateTimeFormat("sr-Latn-BA", { dateStyle: "short", timeSty
 export function SignupsAdmin() {
   const [token, setToken] = useState("");
   const [signups, setSignups] = useState<SignupListItem[] | null>(null);
+  const [filter, setFilter] = useState<SignupFilter>("all");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -53,7 +56,7 @@ export function SignupsAdmin() {
     }
   }
 
-  const rows = signups ? groupSignups(signups) : null;
+  const rows = signups ? groupSignups(filterSignups(signups, filter)) : null;
 
   return (
     <main className="ph-no-capture min-h-screen bg-felt text-white px-4 py-6 pt-safe-top pb-safe-bottom font-sans text-base">
@@ -88,8 +91,23 @@ export function SignupsAdmin() {
 
         {rows ? (
           <>
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  className={`min-h-11 rounded-full px-4 font-bold ${
+                    filter === f ? "bg-accent text-accent-contrast" : "bg-white/10"
+                  }`}
+                  onClick={() => setFilter(f)}
+                >
+                  {sr.adminSignups.filter[f]}
+                </button>
+              ))}
+            </div>
             <p className="text-lg font-bold">{sr.adminSignups.addresses(rows.length)}</p>
-            <p className="text-muted">{sr.adminSignups.note}</p>
+            {filter === "ios" ? null : <p className="text-muted">{sr.adminSignups.note}</p>}
             <div className="flex gap-4">
               <button type="button" className="underline text-accent" disabled={busy} onClick={() => void load()}>
                 {sr.adminSignups.refresh}
@@ -104,7 +122,9 @@ export function SignupsAdmin() {
                 <li key={row.email} className="py-3">
                   <div className="font-bold break-all">{row.email}</div>
                   <div className="text-muted">
-                    {row.games.join(", ")} · {DATE.format(row.firstAt)}
+                    {row.games.map((g) => (g === "ios-app" ? sr.adminSignups.filter.ios : g)).join(", ")} ·{" "}
+                    {DATE.format(row.firstAt)}
+                    {row.source ? ` · ${sr.adminSignups.source[row.source]}` : null}
                   </div>
                 </li>
               ))}

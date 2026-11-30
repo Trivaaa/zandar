@@ -16,6 +16,7 @@ import { ArrowLeftIcon, BugIcon, ChatIcon, CloseIcon, ImageIcon, SmileIcon } fro
 import { sendFeedback } from "@/lib/api";
 import { getAuthInstance } from "@/lib/auth";
 import { compressImage } from "@/lib/imageCompress";
+import { noteReviewTrouble } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
 
 const KIND_ICONS: Record<FeedbackKind, ComponentType<{ className?: string }>> = {
@@ -143,6 +144,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
         ...(table?.snapshot ? { snapshot: table.snapshot } : {}),
         ...(showTopics && topic ? { topic } : {}),
       });
+      if (kind === "bug") noteReviewTrouble("bug");
       setStatus("done");
     } catch (err) {
       const message = err instanceof Error && err.message !== "Greška" ? err.message : sr.feedback.error;

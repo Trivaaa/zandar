@@ -307,7 +307,7 @@ export const sr = {
     listSub: {
       zandar: "2 ili 4 igrača · do 11 ili 21",
       poker: "Texas Hold'em · 2–4 igrača",
-      remi: "2–4 igrača · otvori sa 51",
+      remi: "2–4 igrača · slaži nizove",
       bela: "4 igrača · 2 na 2",
       raub: "2–4 igrača · od 11 ili 21 do 0",
       tablic: "2–4 igrača · nosi zbirom",
@@ -1021,11 +1021,33 @@ export const sr = {
     manySuccessBody: "Javićemo ti kad otvorimo prve stolove.",
     backHome: "Nazad na početnu",
   },
+  /* iOS lista čekanja (tabla `UI_IosLista`). Tekst saglasnosti je u shared-types. */
+  iosWaitlist: {
+    title: {
+      landing: "Kartaonica na iPhoneu?",
+      match_end: "Želiš ovo kao aplikaciju na iPhoneu?",
+    },
+    body: "Ostavi e-mail i javićemo ti kad aplikacija bude spremna.",
+    label: "E-mail adresa",
+    placeholder: "ime@primjer.com",
+    go: "Javi mi",
+    sending: "Šaljem…",
+    later: "Ne sada",
+    close: "Zatvori",
+    privacy: "Privatnost",
+    invalid: "Provjeri e-mail adresu.",
+    failed: "Nije poslato. Pokušaj ponovo.",
+    tooMany: "Previše pokušaja. Pokušaj kasnije.",
+    doneTitle: "Hvala!",
+    doneBody: "Javićemo ti se na",
+    doneGo: "Gotovo",
+  },
   settings: {
     title: "Postavke",
     rules: "Pravila igara",
     deleteData: "Brisanje podataka",
     getApp: "Preuzmi aplikaciju",
+    rateApp: "Ocijeni na Google Play-u",
     sendFeedback: "Pošalji utisak",
     sendFeedbackNote: "Greška, prijedlog ili pohvala",
     /* Ekran Postavke (SPEC_PROFIL_POSTAVKE §4, A3). */
@@ -1550,7 +1572,9 @@ export const sr = {
   },
   /* „Pošalji pozivnicu" (QA P1) — tabla „Pozivnica — tekstovi", share.msg.a. */
   adminSignups: {
-    title: "Prijave za nove igre",
+    title: "Prijave",
+    filter: { all: "Sve", games: "Igre", ios: "iOS aplikacija" },
+    source: { landing: "dolazak", match_end: "kraj partije" },
     tokenLabel: "Admin token",
     open: "Prikaži prijave",
     opening: "Otvaram…",

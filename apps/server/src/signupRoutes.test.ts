@@ -65,6 +65,15 @@ describe("GET /api/signups", () => {
     assert.deepEqual(res.json(), { signups: [{ game: "poker", email: "ana@primjer.com", createdAt: 10 }] });
   });
 
+  test("iOS lista izlazi sa mjestom prijave", async () => {
+    await saveSignup(
+      { game: "ios-app", email: "mile@primjer.com", consentTextId: "ios-app-consent-2026-11", consentedAt: 20, createdAt: 20, source: "match_end" },
+      dir,
+    );
+    const { signups } = (await get(`Bearer ${TOKEN}`)).json();
+    assert.deepEqual(signups[1], { game: "ios-app", email: "mile@primjer.com", createdAt: 20, source: "match_end" });
+  });
+
   test("token u URL-u se ne prihvata", async () => {
     const app = await setup();
     const res = await app.inject({ method: "GET", url: `/api/signups?token=${TOKEN}` });

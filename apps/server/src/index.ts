@@ -22,8 +22,6 @@ import {
 import {
   clientSupportsGame,
   parseGameId,
-  isConsentTextId,
-  isUpcomingGameSlug,
   normalizeEmail,
   parseTableTheme,
   parseRemiHouse,
@@ -94,6 +92,7 @@ import {
   listSignups,
   registerSignupListRoute,
   removeSignupsForEmail,
+  parseSignup,
   saveSignup,
   signupsToCsv,
   sweepExpiredSignups,
@@ -147,6 +146,7 @@ import { profileStore } from "./profile/store";
 import { PokerTables } from "./poker/table";
 import { RaubTables } from "./raub/table";
 import { RemiTables } from "./remi/table";
+import { remiServerEnabled } from "./remi/release";
 import { BelaTables, belaTargetFor } from "./bela/table";
 
 /**
@@ -207,6 +207,7 @@ const isProduction =
 
 /** Koje okruzenje ovaj proces vrti — cita ga `/health` i analitika (§43). */
 export const APP_ENV = process.env.APP_ENV ?? "development";
+const REMI_ENABLED = remiServerEnabled({ appEnv: process.env.APP_ENV, flag: process.env.REMI_ENABLED });
 const LAN_ORIGIN =
   /^https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
 
@@ -416,6 +417,7 @@ fastify.post<{ Body: CreateRoomBody }>(
         .send({ error: "playerCount mora biti 2, 3 ili 4" });
     }
     const game = parseGameId(body.game);
+    if (game === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
     // Bela je samo 2 na 2 (spec, odluka 1).
     if (game === "bela" && playerCount !== 4) {
       return reply.code(400).send({ error: "Bela se igra u 4 igrača" });
@@ -441,6 +443,8 @@ fastify.post<{ Body: CreateRoomBody }>(
     return { roomId: room.id, playerId, playerSessionToken: sessionToken };
   },
 );
+
+const REMI_OFF = { error: "Remi još nije dostupan" } as const;
 
 /** Polja Remi sobe. Broj ruku ide i u `rulesConfig.targetScore` (lobi, poziv). */
 function remiRoomFields(house: unknown) {
@@ -895,6 +899,7 @@ fastify.post<{ Body: InviteBody }>("/api/invites", async (request, reply) => {
     return reply.code(400).send({ error: "playerCount mora biti 2, 3 ili 4" });
   }
   const game = parseGameId(body.game);
+  if (game === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
   if (game === "bela" && playerCount !== 4) {
     return reply.code(400).send({ error: "Bela se igra u 4 igrača" });
   }
@@ -1219,6 +1224,7 @@ fastify.post<{ Body: QuickPlayBody }>(
     }
     const identity = { ...analyticsIdentity(request.body), ...(await optionalUid(request)) };
     const qpGame = parseGameId(request.body.game);
+    if (qpGame === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
     if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela" || qpGame === "remi") {
       const raubStart = qpGame === "raub" ? parseRaubQuickStartScore(request.body.startScore) : undefined;
       const belaTarget = qpGame === "bela" ? parseBelaQuickTarget(request.body.belaTarget) : undefined;
@@ -1558,6 +1564,7 @@ type SignupBody = {
   consentTextId?: unknown;
   guestId?: unknown;
   platform?: unknown;
+  source?: unknown;
 };
 
 fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply) => {
@@ -1568,34 +1575,21 @@ fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply)
   if (!signupIpLimiter.tryHit(request.ip) || (guestId && !signupGuestLimiter.tryHit(guestId))) {
     return reply.code(429).send({ error: "Previše pokušaja. Pokušaj ponovo kasnije." });
   }
-  if (!isUpcomingGameSlug(body.game)) {
-    return reply.code(400).send({ error: "Nepoznata igra" });
-  }
-  const email = normalizeEmail(body.email);
-  if (!email) {
-    return reply.code(400).send({ error: "Neispravna e-adresa" });
-  }
-  // Nepoznat id = ustajao klijent ili lažna saglasnost; bez teksta nema pristanka.
-  if (!isConsentTextId(body.consentTextId)) {
-    return reply.code(400).send({ error: "Nedostaje saglasnost" });
+  const parsed = parseSignup(body);
+  if (!parsed.ok) {
+    return reply.code(400).send({ error: parsed.error });
   }
 
   const now = Date.now();
-  const { created } = await saveSignup({
-    game: body.game,
-    email,
-    consentTextId: body.consentTextId,
-    consentedAt: now,
-    createdAt: now,
-  });
+  const { created } = await saveSignup({ ...parsed.input, consentedAt: now, createdAt: now });
 
   // ⚠ E-adresa NIKAD u log ni u analitiku. Ponovljena prijava ne šalje događaj.
   if (created) {
     track(guestId, "signup_succeeded", {
-      game: body.game,
+      game: parsed.input.game,
       platform: parsePlatform(body.platform) ?? "web",
     });
-    fastify.log.info(`✉ Nova prijava za ${body.game}`);
+    fastify.log.info(`✉ Nova prijava za ${parsed.input.game}`);
   }
   return { created };
 });
@@ -3500,7 +3494,12 @@ try {
         armPauseTimer(id);
       }
       // Rok za „Sljedeća ruka" teče od `handEndedAt` (soba bez njega: od sad).
-      if (phase === "hand_finished") armStallTimer(id);
+      if (room?.gameState && phase === "hand_finished") {
+        if (stallApplies(room.gameState.players)) armStallTimer(id);
+        // Bar dva čovjeka: rok kreće iznova kad se prvi vrati (room:subscribe).
+        // Od starog `handEndedAt` ruka bi krenula odmah i server bi igrao za odsutne.
+        else delete room.handEndedAt;
+      }
     }
   }
 } catch (err) {

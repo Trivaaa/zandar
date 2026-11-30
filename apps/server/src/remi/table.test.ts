@@ -4,6 +4,7 @@ import { createRulesConfig, resolveRemiPace } from "@zandar/game-core";
 import { clientSupportsGame, inviteSummary, parseGameId, parseRemiHouse, type Player, type RemiGamePayload } from "@zandar/shared-types";
 import type { LobbyRoom } from "../rooms";
 import { pokerMatchEndedEvents, raubMatchLike } from "../analytics";
+import { remiServerEnabled } from "./release";
 import { RemiTables, parseRemiAction, type RemiSocketLike, type RemiTiming } from "./table";
 
 type Emitted = { event: string; payload: unknown };
@@ -95,6 +96,12 @@ const states = (s: { log: Emitted[] }) =>
   s.log.filter((e) => e.event === "game:state").map((e) => e.payload as RemiGamePayload);
 
 describe("remi: ulaz", () => {
+  test("prekidač: produkcija tek uz REMI_ENABLED=1", () => {
+    assert.equal(remiServerEnabled({ appEnv: "production" }), false);
+    assert.equal(remiServerEnabled({ appEnv: "production", flag: "1" }), true);
+    assert.equal(remiServerEnabled({ appEnv: "staging" }), true);
+    assert.equal(remiServerEnabled({ appEnv: "staging", flag: "0" }), false);
+  });
   test("parseRemiAction prima ispravno, odbija ostalo", () => {
     assert.deepEqual(parseRemiAction({ type: "draw", x: 1 }), { type: "draw" });
     const commit = {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import type { GameId } from "@zandar/shared-types";
 
+import { noteReviewTrouble } from "@/lib/playReview";
 import { getSocket } from "@/lib/socket";
 import { isNative } from "@/lib/platform";
 import { sr } from "@/lib/sr";
@@ -50,6 +51,7 @@ export function useTableLoadStuck(args: {
       setStuckKey(key);
       if (reported.has(roomId)) return;
       reported.add(roomId);
+      noteReviewTrouble("friction");
       const { game: g, room: r, subscribeError: err } = latest.current;
       const report = tableLoadStuckReport({
         roomId,

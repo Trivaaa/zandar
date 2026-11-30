@@ -21,6 +21,8 @@ import { ReactionFab } from "@/components/ReactionFab";
 import { PauseAbandonOverlay } from "@/components/overlay/PauseAbandonOverlay";
 import { RoundEndOverlay } from "@/components/overlay/RoundEndOverlay";
 import { Toast } from "@/components/overlay/Toast";
+import { pileIdOf } from "@/lib/piles";
+import { ReviewAsk } from "@/components/ReviewAsk";
 import { RulesModal } from "@/components/RulesModal";
 import { LeaveTableSheet } from "@/components/overlay/LeaveTableSheet";
 import { runBackHandler, useBackHandler, useBrowserBackGuard } from "@/lib/backHandlers";
@@ -119,6 +121,8 @@ type GameScreenProps = {
   onPlayerTap?: ((player: PublicPlayer, anchor: DOMRect) => void) | undefined;
   /** Naša veza sa stolom je prekinuta — potez zaključan (PK-B3). */
   offline?: boolean | undefined;
+  /** Javni sto — samo za ocjenu na Play-u (SPEC_OCJENE). */
+  isQuickPlay?: boolean | undefined;
 };
 
 export function GameScreen({
@@ -132,6 +136,7 @@ export function GameScreen({
   onWaitMore,
   onAbandonVote,
   activeReactions,
+  isQuickPlay = false,
   tableTheme,
   initialSelectedCardId,
   onPlayerTap,
@@ -984,6 +989,14 @@ export function GameScreen({
 
       {/* Kraj ruke / kraj meča. Ekran daje scrim i okvir, komponenta sadržaj —
           isto kao kod pauze. */}
+      {showResult && isMatchOver && me && (
+        <ReviewAsk
+          game="zandar"
+          matchId={state.matchId}
+          won={matchWinner === pileIdOf(me, state.players)}
+          quickPlay={isQuickPlay}
+        />
+      )}
       {showResult && lastHandScore && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <RoundEndOverlay

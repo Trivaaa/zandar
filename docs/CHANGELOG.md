@@ -3210,9 +3210,54 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Nije provjereno:** restart servera usred ruke sa novim poljem (pokriveno samo unit testom starog oblika), pregledač i uređaj.
 
-## 242. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+## 242. iOS lista čekanja: „Javi mi kad izađe" na webu (2026-11-29, `feat/ios-waitlist`)
 
-**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Nije spojeno ni pushovano.
+**Povod (vlasnik):** posjetioci na iPhoneu nemaju aplikaciju, a nemamo ni način da im se javimo. 214 iOS ljudi u 28 dana, 114 novih u sedmici od 23.11., više od pola u Facebook pregledaču; partiju završi 26 %. Spec `docs/Specs/SPEC_IOS_LISTA.md`, tabla `UI_IosLista` (J1–J10).
+
+**Šta:** list u stilu iOS-a (`components/IosWaitlist.tsx`), samo web na iOS-u, najviše dvaput po pregledaču: 3 s vidljivog vremena na početnoj i 2 s poslije rezultata prve završene partije. „Igraj", otvoren list ili partija u toku otkazuje prikaz 1 za taj dolazak bez trošenja. Pravila su čista u `lib/iosWaitlist.ts`. Server: tema `ios-app` na postojećem `POST /api/signups` (`SignupTopic`, NE `UPCOMING_GAME_SLUGS` — taj spisak pravi `/igre/[slug]`), vlastita saglasnost koja važi samo za tu temu (`consentCoversTopic`), polje `source`; provjera izdvojena u `parseSignup`. `/admin/prijave`: filter „iOS aplikacija" i mjesto prijave; CSV dobija kolonu `source` na kraju. Događaji `ios_waitlist_shown/dismissed/submitted` sa `place`. Privatnost i brisanje podataka dopunjeni.
+
+**Zamke:** prikaz 2 visi o `MatchStatsRow`, jer `AppOfferRow`/`recordMatchFinished` postoje samo u Žandaru. List je portal na `body` (završni ekrani su u kontejnerima sa `transform`-om), a React događaj prolazi kroz portal, pa scrim zaustavlja klik. Visina tastature se mjeri prema visini samog scrima, ne `innerHeight` (na iOS-u zna pratiti vidljivi dio). `/dev/*` je 404 u produkcijskom buildu, pa E2E početnu gađa na `next start`, a harness na `next dev`. Pregledač koji ne pamti ne dobija list uopšte. Kod komponente OSTAJE u APK paketu (bundler ga ne izbaci preko granice modula), ali se ne crta: `isNative` stoji i na oba mjesta montiranja i u `eligible()`.
+
+**Provjereno:** server 439, web 407 testova, typecheck, lint bez novih nalaza, `next build`, mobilni izvoz. Headless Chrome sa iPhone postavkama protiv pravog servera: dolazak, greška, bez mreže, dupli dodir, uspjeh, povratak, otkazivanje, Android/Mac bez lista, iPad kao Mac sa listom, kraj partije u sve četiri igre, 390×664 i 375×553 obje teme bez skrola, admin i CSV.
+
+**Pad na stagingu (prijava vlasnika sa iPhonea):** list providan, bez pozadine i dugmeta. Vercel je iz keša spojio stari `globals.css` sa novim `home.css`, pa `--ios-*` nisu bili deklarisani; lokalni build je bio ispravan, a provjera deploya je tražila samo klasu. Tokeni su zato na `.ios-scrim` u `home.css`. Pouka: poslije deploya tražiti DEKLARACIJU nove varijable, ne samo klasu.
+
+**Nije provjereno:** pravi iPhone (Safari, Facebook pregledač, autofill, stvarna tastatura), staging, događaji u PostHogu. **Objava:** server prije weba (web bi inače dobijao 400), pravni pregled saglasnosti za HR/SI.
+
+## 243. Ocjene na Google Play-u: kartica poslije pobjede (2026-11-29, `feat/play-review`)
+
+**Povod:** Play stranica nema prikazanu ocjenu (jedina je vlasnikova). Vlasnik želi više petica od igrača koji se vraćaju. Spec: `docs/Specs/SPEC_OCJENE.md` (odluke: od 2. dana i 3 partije, razmak 15 dana, uključenje čim paket bude živ). Samo Android aplikacija, izuzetak od „UI samo za web".
+
+**Zašto bez „Sviđa li ti se?":** Google zabranjuje pitanje o mišljenju prije kartice, i nagrade za ocjenu. Bira se trenutak i ponašanje. Karticu crta Google, našeg UI-ja nema.
+
+**Kod:**
+- Native: `InAppReviewPlugin` (`prepare` / `launch` / `openStore`, `play:review:2.0.2`), nikad ne odbija.
+- Odluka: `lib/reviewAsk.ts` (čista, testirana); skladište, prekidač i Play pozivi `lib/playReview.ts`; `components/ReviewAsk.tsx` (ne crta ništa) u četiri ekrana stola. Poslije 2,5 s; dodir na dugme poništava bez trošenja prilike; ponuda obavještenja ima prednost.
+- Priprema i prikaz su odvojeni: `requestReviewFlow` ide preko mreže, pa bi se spojen poziv mogao otvoriti preko sljedećeg stola.
+- Tišina: 14 dana poslije prijave greške, 24 h poslije prekinute ili napuštene partije, prekida veze ≥ 10 s usred partije i `table_load_stuck`. Skriven ekran nije prekid veze.
+- Server: `/api/app-config` nosi `android.review` samo uz `REVIEW_PROMPT=1` (fail-closed); pragovi kroz `REVIEW_MIN_DAYS` i ostale.
+- Postavke → Pomoć: „Ocijeni na Google Play-u" (samo aplikacija, svima, otvara Play stranicu).
+- Događaji `review_requested`, `review_skipped`, `store_rate_tapped`.
+
+**Provjereno:** server 442, web 419 testova, typecheck, lint bez novih nalaza, `/api/app-config` na pravom serveru sa i bez prekidača, staging APK se gradi.
+
+**Nije provjereno:** sama kartica. Staging paket nije na Play-u, pa se vidi tek sa internog Play kanala (nalog bez ocjene). Uređaj i puni ekran poslije kartice (S10e) takođe.
+
+**Prije uključenja:** server na produkciju, AAB `versionCode 17` na interni kanal, provjera, slanje; zatim `REVIEW_PROMPT=1` i datum u `PMF_PLAN.md`.
+
+## 244. Izdanje 1.5.3 (`versionCode 17`) i popravka restarta za „Sljedeća ruka" (2026-11-29, `release/1.5.3`)
+
+**Sadržaj:** changelog 240 (sljedeća ruka sama, botovi 20 % brži), 241 (Bela zvanja), 242 (iOS lista), 243 (ocjene). Remi nije u izdanju.
+
+**Popravka (`index.ts`, hidracija):** Žandar sto sa dva čovjeka na rezultatu ruke je poslije restarta kretao odmah (rok od starog `handEndedAt`), prije nego se iko vrati, i server je igrao za odsutne. Provjera u 240 („poslije restarta soba sama prešla na ruku 7") bilježila je baš to. Sad se rok kod bar dva čovjeka ne naoružava na hidraciji: `handEndedAt` se briše, a 30 s kreće kad se prvi vrati (`room:subscribe`). Jedan čovjek protiv botova: bez promjene. Raub i Bela nisu dirani: kod njih restart označi ljude kao „reconnecting" i kreće rok za povratak.
+
+**Provjereno:** pravi server sa restartom, soba sa dva čovjeka i `handEndedAt` od prije sat: prije popravke ruka krene bez ikoga, poslije čeka i počne 4,0 s (test rok 4 s) od prvog povratka. game-core 565, server 442, web 419, typecheck. AAB: `versionCode 17`, produkcijski server, PostHog ključ, `InAppReviewPlugin` u dex-u, bez `server.url`; izgrađen @ `862daa1` (popravka je samo server).
+
+**Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
+
+## 245. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+
+**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Na `main` (staging) od 30.11.2026; produkcija nije dirana.
 
 **Podešavanje bez prepravke koda:**
 - Pravila su `RemiRules` u stanju meča. Igrač bira `RemiHouse` (ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke, bacanje džokera) na `/create` i za brzu igru u Profilu; brza igra spaja samo isti izbor (`remiHouseKey`). Nepoznato pada na podrazumijevano, nikad 400. `rulesConfig.targetScore` Remi sobe je broj ruku.
@@ -3231,3 +3276,9 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** game-core i server testovi, web 419 (i sa `NEXT_PUBLIC_REMI=0`); test koji svako poslato stanje poredi sa punim stanjem servera (bez skrivenih karata); socket E2E (Quick Play → restart usred ruke → kraj meča, 0 odbijenih; stari klijent 426 / `UPDATE_REQUIRED`); pregledač na produkcijskom buildu (početna → beta prozor → sto). Glatkoća: 45 s poteza protivnika, 4× sporiji CPU, 60 fps, najduži frejm 17 ms, nijedna karta dvaput.
 
 **Nije provjereno:** uređaj, `OrientationPlugin` (nije ni kompajliran), okretanje ekrana na webu (Chrome Android, iPhone), zvuk. Karta džokera je privremena (CSS).
+
+**Prekidač na serveru:** produkcija (`APP_ENV=production`) odbija pravljenje Remi stola bez `REMI_ENABLED=1` (`remi/release.ts`). Za izdanje trebaju oba: `REMI_ENABLED=1` na Railwayu, pa `NEXT_PUBLIC_REMI=1` na Vercelu i u `TARGETS.prod`.
+
+**Svjesno:** kartica za ocjenu na Play-u se u Remiju ne pokazuje dok je beta; prekid partije se broji kao smetnja kao u ostalim igrama.
+
+**Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.

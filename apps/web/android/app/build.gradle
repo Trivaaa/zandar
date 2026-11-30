@@ -32,8 +32,8 @@ android {
         applicationId "com.kartaonica.zandar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName "1.5.2"
+        versionCode 17
+        versionName "1.5.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resValue "string", "facebook_client_token", metaClientToken
         resValue "string", "asset_statements", assetStatements("kartaonica.com")
@@ -98,6 +98,8 @@ dependencies {
     implementation "com.android.installreferrer:installreferrer:2.2"
     // Play In-App Updates (AppUpdatePlugin): ponuda i obavezno ažuriranje sa Play-a.
     implementation "com.google.android.play:app-update:2.1.0"
+    // Play In-App Review (InAppReviewPlugin, SPEC_OCJENE)
+    implementation "com.google.android.play:review:2.0.2"
     // Meta App Events (MetaEventsPlugin): samo core, bez Login/Share modula.
     implementation "com.facebook.android:facebook-core:19.0.0"
     // Google Analytics — samo automatski događaji (first_open, session_start...), bez
