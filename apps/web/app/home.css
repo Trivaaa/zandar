@@ -2991,3 +2991,19 @@ button.resume-bar:focus-visible {
     animation: none;
   }
 }
+
+/* Web početna: javne stranice na dnu. */
+.web-home__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+}
+.web-home__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text-soft);
+  text-decoration: underline;
+}

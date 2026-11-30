@@ -52,6 +52,8 @@ export function WebGameCard({
   onSeen?: (() => void) | undefined;
 }) {
   const name = sr.games[game.slug].name;
+  // Najavljena igra ne smije izgledati kao da se igra odmah.
+  const door = game.status === "door";
   const ref = useSeenOnce<HTMLLIElement>(onSeen);
   return (
     <li ref={ref} className="web-card" data-tint={game.tint}>
@@ -61,7 +63,7 @@ export function WebGameCard({
         onClick={onPlay}
         disabled={disabled}
         aria-busy={loading}
-        aria-label={sr.home.playGame(name)}
+        aria-label={door ? sr.home.notifyFor(name) : sr.home.playGame(name)}
       >
         <span className="web-card__art">
           <GameFan game={game} className="web-card__fan" />
@@ -76,12 +78,12 @@ export function WebGameCard({
               ) : null}
             </span>
             <span className="web-card__sub" data-error={Boolean(error)} role="status">
-              {error ?? sr.homeWeb.sub[game.slug]}
+              {error ?? (door ? sr.homeWeb.doorSub : sr.homeWeb.sub[game.slug])}
             </span>
           </span>
         </span>
         <span className="web-card__play">
-          {loading ? sr.home.playLoading : sr.home.play}
+          {loading ? sr.home.playLoading : door ? sr.homeWeb.doorPlay : sr.home.play}
           {loading ? null : <ArrowRightIcon className="web-card__arrow" />}
         </span>
       </button>

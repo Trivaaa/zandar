@@ -341,6 +341,10 @@ export const sr = {
       tablic: "2–4 igrača · odmah, bez registracije",
       remi: "2–4 igrača · odmah, bez registracije",
     } as Record<string, string>,
+    /** Najavljena igra („door"): bez obećanja da se igra odmah. */
+    doorSub: "Uskoro",
+    doorPlay: "Javi mi",
+    rules: "Pravila igara",
     friends: "Igraj s prijateljima",
     friendsSub: "Napravi sto i pošalji pozivnicu",
     friendsSheetSub: "Izaberi igru. Zatim napraviš sto i pošalješ pozivnicu.",

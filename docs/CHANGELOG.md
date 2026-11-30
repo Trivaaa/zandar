@@ -3328,3 +3328,17 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Nije provjereno:** uređaj. Aplikacija dobija tek sljedećim paketom (`versionCode 18`).
 
 **Zamka:** kad ekran veže prikaz za fazu, `match_finished` je i kraj ruke — nov ekran sa zadržavanjem mora provjeriti obje.
+
+## 249. Web spreman za AdSense pregled (2026-11-30, `feat/adsense-ready`)
+
+**Povod:** odluka vlasnika: reklame se testiraju odmah, odvojeno web i Android, pitanje je koliko para donose. Prvi korak na webu je da Google odobri sajt. Reklama još nema i Google skripta se ne učitava.
+
+**Šta:** `public/ads.txt` (vlasništvo se dokazuje njime, pa nema skripte ni kolačića), `robots.txt`, `sitemap.xml`; javne stranice `/pravila` i `/pravila/<igra>` (Raub, Bela, Žandar, poker; samo web, `page.web.tsx`), tekst pravila je isti kao u igri (`RulesPage.tsx`, `lib/rulesPages.ts`); podnožje web početne (Pravila, Privatnost, Uslovi, O nama); odjeljak „Google oglasi na webu" u politici. Žandar pravila izdvojena u `ZandarRules.tsx`. Raub: uklonjen red suprotan odluci 38.
+
+**Lažna vrata na webu:** kartica piše „Uskoro" i „Javi mi" umjesto „odmah, bez registracije" i „Igraj". **Serija lažnih vrata na webu (H12) se od objave ne poredi sa ranijom.** Aplikacija ne koristi tu karticu.
+
+**Provjereno:** web 449 testova, typecheck, lint isti (7 nalaza), webpack build; curl `ads.txt`/`robots.txt`/`sitemap.xml`/`/pravila/*`; snimci; mobilni build nema `/pravila`, a početna aplikacije nema podnožje.
+
+**Nije provjereno:** uređaj, sam AdSense pregled.
+
+**Preostaje:** spajanje i objava, pa u AdSense „Request review"; pri paljenju reklama „nema oglasa" u `/o-nama`, Vercel Pro, saglasnost za HR/SI, pravni pregled; `/igre/raub|poker|bela` i dalje kažu da igra nije gotova (nisu linkovane).

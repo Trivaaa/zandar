@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FeedbackRow } from "@/components/funnel/HomeScreen";
 import type { GameListItem } from "@/components/home/GameList";
 import { WebAppStrip } from "@/components/home/web/WebAppStrip";
@@ -87,6 +89,12 @@ export function WebHome({
           <ChevronRightIcon className="web-home__friends-chev" />
         </button>
         <FeedbackRow onOpen={onFeedback} />
+        <footer className="web-home__links">
+          <Link href="/pravila">{sr.homeWeb.rules}</Link>
+          <Link href="/privatnost">{sr.home.privacy}</Link>
+          <Link href="/uslovi">{sr.home.terms}</Link>
+          <Link href="/o-nama">{sr.home.about}</Link>
+        </footer>
       </div>
     </main>
   );

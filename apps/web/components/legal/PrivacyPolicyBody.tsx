@@ -23,7 +23,7 @@ import {
  */
 // Tekst o nalogu (SPEC_IDENTITET T8) važi tek kad nalog postoji — iza istog
 // prekidača kao i sam UI, da politika nikad ne opisuje nešto čega nema.
-export const PRIVACY_UPDATED = "24. novembar 2026.";
+export const PRIVACY_UPDATED = "30. novembar 2026.";
 
 export function PrivacyPolicyBody() {
   return (
@@ -286,6 +286,47 @@ export function PrivacyPolicyBody() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Google oglasi na webu">
+        <p>
+          Na web verziji (kartaonica.com) pripremamo prikaz Google oglasa
+          (Google AdSense). Android aplikacija ih nema. Dok ih ne uključimo,
+          ništa od ovoga se ne dešava. Kad ih uključimo:
+        </p>
+        <ul className="space-y-1 list-disc list-inside">
+          <li>
+            Treće strane, uključujući Google, koriste kolačiće da prikažu oglase
+            na osnovu tvojih ranijih posjeta ovom i drugim sajtovima.
+          </li>
+          <li>
+            Kolačići za oglašavanje omogućavaju Googleu i njegovim partnerima da
+            ti prikažu oglase na osnovu posjeta ovom i drugim sajtovima.
+          </li>
+          <li>
+            Personalizovane oglase možeš isključiti u{" "}
+            <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener" className="underline text-accent">
+              Google podešavanjima oglasa
+            </a>
+            , a oglase drugih dobavljača na{" "}
+            <a href="https://www.aboutads.info" target="_blank" rel="noopener" className="underline text-accent">
+              aboutads.info
+            </a>
+            .
+          </li>
+          <li>
+            U Evropskom ekonomskom prostoru, Ujedinjenom Kraljevstvu i Švajcarskoj
+            personalizovane oglase prikazujemo samo uz tvoju saglasnost.
+          </li>
+        </ul>
+        <p>
+          Kako Google koristi podatke sa sajtova koji prikazuju njegove oglase
+          piše na{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener" className="underline text-accent">
+            Google stranici o partnerskim sajtovima
+          </a>
+          .
+        </p>
+      </LegalSection>
+
       <LegalSection title="Koliko dugo čuvamo">
         <ul className="space-y-1 list-disc list-inside">
           <li>
@@ -366,8 +407,8 @@ export function PrivacyPolicyBody() {
           godinu dana. Na webu, van Evropskog ekonomskog prostora, Ujedinjenog
           Kraljevstva i Švajcarske, <strong>Google Analytics</strong> upisuje
           svoje kolačiće (imena počinju sa <code>_ga</code>), sa rokom do dvije
-          godine. Osim tih kolačića, sami ne postavljamo kolačiće i nemamo
-          kolačiće za oglašavanje. U Android aplikaciji Google Analytics na
+          godine. Osim tih kolačića, sami ne postavljamo kolačiće, a kolačića za
+          oglašavanje nema dok ne uključimo Google oglase na webu (vidi gore). U Android aplikaciji Google Analytics na
           uređaju čuva i svoj identifikator instalacije.
         </p>
         <p>
