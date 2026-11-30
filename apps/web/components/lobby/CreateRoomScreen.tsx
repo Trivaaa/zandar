@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { GameId, TableTheme } from "@zandar/shared-types";
 
 import { TableSetupFields } from "@/components/lobby/TableSetupFields";
@@ -8,6 +9,8 @@ import { isNative } from "@/lib/platform";
 import { sr } from "@/lib/sr";
 
 export type CreateRoomScreenProps = {
+  /** Polja samo jedne igre (Remi: kućna pravila). */
+  extra?: ReactNode;
   displayName: string;
   onDisplayName: (value: string) => void;
   playerCount: 2 | 3 | 4;
@@ -65,6 +68,7 @@ export function CreateRoomScreen({
   copy = sr.create,
   game = "zandar",
   onGame,
+  extra,
   className = "",
 }: CreateRoomScreenProps) {
   const ctaDisabled = loading || displayName.trim() === "";
@@ -127,6 +131,7 @@ export function CreateRoomScreen({
           playersLabel={copy.players}
           targetLabel={game === "raub" ? sr.create.raubStart : copy.target}
         />
+        {extra}
 
         <button
           type="button"

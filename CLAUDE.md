@@ -15,6 +15,7 @@
 > Business case — procjena potencijala, tržište, plafon prihoda sa i bez žetona/VIP-a, IAP iz BiH, otvorene odluke (22.11.2026): `docs/BUSINESS_CASE.md`.
 > Poker modul: specifikacija je u `docs/poker-spec.md`.
 > Raub modul: specifikacija je u `docs/raub-spec.md` (v1.2 — odluke vlasnika od 7.11.2026 i 14.11.2026 su u sekciji „Odluke i usklađivanje"; dizajn je tabla `UI_Raub` na istom platnu).
+> Remi modul: specifikacija je u `docs/remi-spec.md` (v0.2, odluke 1–16; dizajn `UI_Remi` i `UI_RemiSto` na istom platnu). Kod na `feat/remi-core` → `feat/remi-server` → `feat/remi-table`, worktree `zandar-remi`, na `main` (staging) od 30.11.2026, iza `NEXT_PUBLIC_REMI` (web/APK) i `REMI_ENABLED` (server); changelog 245. Tempo: `REMI_PACE_PERCENT`/`REMI_PACE_JSON` na serveru, klizači `/dev/remi?tune=1`.
 > Bela modul: specifikacija je u `docs/bela-spec.md` (v0.2, 21.11.2026 — samo 4 igrača 2 na 2, mađarice, web i aplikacija; pravila P-1…P-17 prihvaćena kao parametri, ispravke iz feedbacka). Dizajn: tabla `UI_Bela` (B1–B12, nacrt 21.11.2026, čeka odobrenje) na istom platnu. Motor: grana `feat/bela-core`, worktree `zandar-bela`.
 > Read the relevant PRD section before implementing; flag any deviation.
 

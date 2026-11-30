@@ -1,0 +1,304 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEFAULT_REMI_BOT_CONFIG,
+  REMI_PACE,
+  applyRemiAction,
+  createRemiMatch,
+  createRemiRules,
+  createSeededRandom,
+  getRemiView,
+  remiPresentationMs,
+  selectRemiBotAction,
+  startRemiHand,
+} from "@zandar/game-core";
+import {
+  DEFAULT_REMI_HOUSE,
+  type Rank,
+  type RemiCard,
+  type RemiGamePayload,
+  type RemiGameState,
+  type RemiMeld,
+  type Suit,
+} from "@zandar/shared-types";
+
+import { pileAfter, remiBeats, reconcilePile, totalBeatMs } from "./remiBeat";
+import {
+  checkCommit,
+  discardOrder,
+  draftMeld,
+  draftOnto,
+  draftSwap,
+  draftTargets,
+  draftUnmeld,
+  emptyDraft,
+  moveInHand,
+  orderHand,
+  sortRemiHand,
+  viewDraft,
+  type RemiDraft,
+} from "./remiDraft";
+import { houseChanges, parseStoredHouse } from "./remiHouse";
+import { handIndexAt, remiLayout, type RemiStage } from "./remiLayout";
+import { remiEnabled } from "./remiRelease";
+import { remiReportSnapshot, signed } from "./remiView";
+
+const S: Record<string, Suit> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
+const c = (t: string): RemiCard =>
+  t.startsWith("Jk")
+    ? { id: `joker-${t.slice(2) || 1}`, joker: true }
+    : { id: `${S[t.at(-1)!]}-${t.slice(0, -1)}-a`, joker: false, suit: S[t.at(-1)!]!, rank: t.slice(0, -1) as Rank };
+const cs = (t: string) => t.split(" ").map(c);
+const ids = (t: string) => cs(t).map((x) => x.id);
+
+function payload(s: RemiGameState, me = "p0"): RemiGamePayload {
+  return { ...getRemiView(s, me), players: [], pace: { ...REMI_PACE } };
+}
+function match(n: 2 | 3 | 4 = 2, seed = 5, rules = {}) {
+  const rng = createSeededRandom(seed);
+  const s = createRemiMatch({
+    roomId: "r",
+    matchId: "m",
+    playerIds: ["p0", "p1", "p2", "p3"].slice(0, n),
+    rules: createRemiRules(n, rules),
+    rng,
+    dealerId: "p1",
+  });
+  return { s, rng };
+}
+/** Pogled sa zadatom rukom (moj potez, već vučeno). */
+function view(hand: string, over: Partial<RemiGamePayload> = {}): RemiGamePayload {
+  return { ...payload(match().s), myCards: cs(hand), step: "commit", currentPlayerId: "p0", ...over };
+}
+const sel = (v: RemiGamePayload, t: string, d: RemiDraft = emptyDraft(v)): RemiDraft => ({ ...d, selected: ids(t) });
+const ok = (r: ReturnType<typeof draftMeld>): RemiDraft => {
+  if (!r.ok) throw new Error(r.error);
+  return r.draft;
+};
+
+describe("remi: nacrt poteza", () => {
+  const HAND = "QS QD QC JH JD JS 8C 2H 4S";
+  test("spuštanje u traku, zbir, vraćanje", () => {
+    const v = view(HAND);
+    let d = ok(draftMeld(v, sel(v, "QS QD QC")));
+    assert.equal(viewDraft(v, d).openingSum, 30);
+    assert.deepEqual(checkCommit(v, sel(v, "2H", d)), { ok: false, error: "OPENING_BELOW_MIN" });
+    d = ok(draftMeld(v, sel(v, "JH JD JS", d)));
+    assert.equal(viewDraft(v, d).openingSum, 60);
+    assert.equal(viewDraft(v, d).staged.length, 2);
+    assert.equal(checkCommit(v, sel(v, "2H", d)).ok, true);
+    const back = draftUnmeld(v, d, viewDraft(v, d).staged[0]!.id);
+    assert.equal(viewDraft(v, back).openingSum, 30);
+    assert.equal(viewDraft(v, emptyDraft(v)).hand.length, 9);
+  });
+  test("neispravna kombinacija je odbijena sa razlogom", () => {
+    const v = view(HAND);
+    assert.deepEqual(draftMeld(v, sel(v, "8C 2H 4S")), { ok: false, error: "INVALID_MELD" });
+  });
+  test("karta na kombinaciju iz trake proširi nju i prije otvaranja", () => {
+    const v = view("5C 6C 7C 8C 2H");
+    const d = ok(draftMeld(v, sel(v, "5C 6C 7C")));
+    const staged = viewDraft(v, d).staged[0]!;
+    const e = ok(draftOnto(v, sel(v, "8C", d), staged.id));
+    assert.equal(e.ops.length, 1);
+    assert.equal(viewDraft(v, e).openingSum, 26);
+  });
+  test("više karata na sto, redom kojim staju; poslije vraćanja padaju zavisni koraci", () => {
+    const m: RemiMeld = { kind: "run", suit: "clubs", id: "m1", ownerId: "p1", slots: cs("6C 7C 8C").map((card, i) => ({ card, pos: 6 + i })) };
+    const v = view("10C 9C 2H 4S", { melds: [m], myOpened: true });
+    const d = ok(draftOnto(v, sel(v, "10C 9C"), "m1"));
+    assert.equal(viewDraft(v, d).melds[0]!.slots.length, 5);
+    assert.deepEqual([...draftTargets(v, sel(v, "9C"), [m])], ["m1"]);
+    assert.equal(draftTargets(v, sel(v, "2H"), [m]).size, 0);
+    assert.deepEqual(draftOnto(v, sel(v, "2H"), "m1"), { ok: false, error: "INVALID_LAYOFF" });
+  });
+  test("zamjena džokera: džoker dolazi u ruku i smije ostati (odluka 15)", () => {
+    const m: RemiMeld = {
+      kind: "run",
+      suit: "diamonds",
+      id: "m1",
+      ownerId: "p1",
+      slots: [c("5D"), c("Jk"), c("7D")].map((card, i) => ({ card, pos: 5 + i })),
+    };
+    const v = view("6D 2H 4S", { melds: [m], myOpened: true });
+    const d = ok(draftSwap(v, sel(v, "6D"), "m1"));
+    assert.ok(viewDraft(v, d).hand.some((x) => x.joker));
+    assert.equal(checkCommit(v, sel(v, "2H", d)).ok, true);
+    assert.equal(draftSwap(v, sel(v, "6D 2H"), "m1").ok, false);
+  });
+  test("karta sa gomile: prije otvaranja mora na sto, poslije ne", () => {
+    const base = { step: "draw" as const, pileTop: c("KC"), pileCount: 1 };
+    const a = view("2H 4S 9D", base);
+    const d = { ...emptyDraft(a), takePile: true };
+    assert.equal(viewDraft(a, d).pileMustUse, c("KC").id);
+    assert.equal(checkCommit(a, sel(a, "2H", d)).ok, false);
+    const b = view("2H 4S 9D", { ...base, myOpened: true });
+    const e = { ...emptyDraft(b), takePile: true };
+    assert.equal(viewDraft(b, e).pileMustUse, null);
+    assert.equal(checkCommit(b, sel(b, "2H", e)).ok, true);
+    assert.equal(checkCommit(b, sel(b, "KC", e)).ok, false);
+  });
+  test("džoker uz kartu: džoker uvijek ide ispod, kojim god redom izabran", () => {
+    const v = view("Jk 2H 4S");
+    assert.deepEqual(discardOrder(v.myCards, ids("2H Jk")), ids("Jk 2H"));
+    assert.equal(checkCommit(v, sel(v, "2H Jk")).ok, true);
+    assert.deepEqual(checkCommit(v, sel(v, "Jk")), { ok: false, error: "JOKER_DISCARD" });
+  });
+  test("zatvaranje se prepoznaje", () => {
+    const v = view("2H", { myOpened: true });
+    const r = checkCommit(v, sel(v, "2H"));
+    assert.ok(r.ok && r.closes);
+  });
+  test("redoslijed ruke: sortiranje, nova karta desno, pomjeranje", () => {
+    const hand = cs("KH 3S Jk 3H AS");
+    assert.deepEqual(sortRemiHand(hand, "suit"), ids("AS 3S 3H KH Jk"));
+    assert.deepEqual(sortRemiHand(hand, "rank"), ids("AS 3S 3H KH Jk"));
+    assert.deepEqual(orderHand([...hand, c("9D")], sortRemiHand(hand, "suit")).at(-1)!.id, c("9D").id);
+    assert.deepEqual(moveInHand(["a", "b", "c"], "a", 2), ["b", "c", "a"]);
+  });
+});
+
+describe("remi: raspored", () => {
+  const stages: [string, RemiStage][] = [
+    ["640×360", { w: 640, h: 360, safeL: 0, safeR: 0, safeB: 0 }],
+    ["760×360 sa rupom kamere", { w: 760, h: 360, safeL: 39, safeR: 0, safeB: 0 }],
+    ["844×390", { w: 844, h: 390, safeL: 47, safeR: 47, safeB: 21 }],
+    ["desktop", { w: 1280, h: 720, safeL: 0, safeR: 0, safeB: 0 }],
+  ];
+  const run = (id: string, owner: string, from: number, len: number, suit: Suit): RemiMeld => ({
+    kind: "run",
+    suit,
+    id,
+    ownerId: owner,
+    slots: Array.from({ length: len }, (_, i) => ({
+      card: { id: `${id}-${i}`, joker: false as const, suit, rank: "2" as Rank },
+      pos: from + i,
+    })),
+  });
+  for (const [name, stage] of stages) {
+    test(`${name}: sve je na pozornici, zone se ne preklapaju`, () => {
+      const hand = Array.from({ length: 15 }, (_, i) => ({ id: `h${i}`, joker: true as const }));
+      const melds = ["p0", "p1", "p2", "p3"].flatMap((p, k) => [
+        run(`${p}a`, p, 1, 4, "spades"),
+        run(`${p}b`, p, 1, 3, "hearts"),
+        run(`${p}c`, p, 1, 3 + k, "clubs"),
+      ]);
+      const staged = [run("s1", "p0", 1, 4, "diamonds"), run("s2", "p0", 5, 4, "diamonds")];
+      const l = remiLayout(
+        { hand, selected: new Set(["h3"]), staged, melds, pile: cs("2H"), owners: ["p0", "p1", "p2", "p3"] },
+        stage,
+      );
+      assert.equal(l.poses.size, 15 + melds.reduce((a, m) => a + m.slots.length, 0) + 8 + 1);
+      for (const [id, p] of l.poses) {
+        const w = (l.baseW * p.scale) / 2;
+        const h = (l.baseH * p.scale) / 2;
+        assert.ok(p.x - w >= stage.safeL - 1 && p.x + w <= stage.w - stage.safeR + 1, `${id} širina`);
+        assert.ok(p.y - h >= 0 && p.y + h <= stage.h - stage.safeB + 1, `${id} visina`);
+      }
+      assert.ok(l.zone.y + l.zone.h <= l.strip.y);
+      assert.ok(l.hand.x + l.hand.w <= l.buttons.x);
+      for (const m of melds) {
+        const b = l.melds.get(m.id)!;
+        assert.ok(b.x >= l.deck.x + l.deck.w && b.x + b.w <= l.zone.x + l.zone.w + 1, `${m.id} u zoni`);
+        assert.ok(b.y >= l.zone.y - 1 && b.y + b.h <= l.zone.y + l.zone.h + 1, `${m.id} visina ${b.y}`);
+      }
+      // Vidljiv ugao svake karte u ruci: dovoljno za oznaku.
+      const xs = hand.map((x) => l.poses.get(x.id)!.x);
+      assert.ok(xs[1]! - xs[0]! >= 28, `korak ${xs[1]! - xs[0]!}`);
+    });
+  }
+  test("prevlačenje: mjesto u ruci iz položaja prsta", () => {
+    const stage = stages[0]![1];
+    const hand = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, joker: true as const }));
+    const l = remiLayout({ hand, selected: new Set(), staged: [], melds: [], pile: [], owners: [] }, stage);
+    hand.forEach((x, i) => assert.equal(handIndexAt(l.poses.get(x.id)!.x, 10, l, l.k), i));
+    assert.equal(handIndexAt(-100, 10, l, l.k), 0);
+    assert.equal(handIndexAt(9999, 10, l, l.k), 9);
+  });
+});
+
+describe("remi: priča", () => {
+  test("cijeli mečevi: klijent nikad ne priča duže nego što server čeka, i uvijek stigne do pravog stanja", () => {
+    for (const n of [2, 3, 4] as const) {
+      const { s: first, rng } = match(n, 20 + n);
+      let s = first;
+      let pile: RemiCard[] = [];
+      let moves = 0;
+      while (s.phase !== "match_finished" && moves < 600) {
+        const prev = s;
+        s =
+          s.phase === "hand_complete"
+            ? startRemiHand(s, rng)
+            : applyRemiAction(s, s.currentPlayerId!, selectRemiBotAction(getRemiView(s, s.currentPlayerId!), DEFAULT_REMI_BOT_CONFIG, rng), rng);
+        moves++;
+        for (const me of ["p0", "p1"]) {
+          const a = payload(prev, me);
+          const b = payload(s, me);
+          const steps = remiBeats(a, b, pile);
+          assert.ok(steps.length > 0, "svaki prelaz se priča");
+          assert.ok(totalBeatMs(steps) <= remiPresentationMs(prev, s, REMI_PACE), `${n}/${me}/${moves}`);
+          for (const st of steps) {
+            assert.ok(st.moveMs <= st.ms + 1);
+            // Ista karta nikad na dva mjesta (ruka, sto, gomila).
+            const all = [...st.scene.myCards, ...st.scene.melds.flatMap((m) => m.slots.map((x) => x.card)), ...st.scene.pile].map((x) => x.id);
+            assert.equal(new Set(all).size, all.length, `duplikat u potezu ${moves}`);
+          }
+          const end = steps.at(-1)!.scene;
+          assert.deepEqual(end.melds.map((m) => m.id), b.melds.map((m) => m.id));
+          assert.equal(end.pile.at(-1)?.id, b.pileTop?.id);
+          assert.deepEqual(end.counts, Object.fromEntries(b.seats.map((x) => [x.playerId, x.handCount])));
+        }
+        const known = s.dealNo === prev.dealNo ? pileAfter(pile, s.lastTurn) : [];
+        pile = reconcilePile(known, payload(s));
+      }
+      assert.ok(moves > 20);
+    }
+  });
+  test("drugi meč i preskočeni potezi ne pričaju ništa; isto stanje ništa", () => {
+    const { s } = match();
+    const a = payload(s);
+    assert.deepEqual(remiBeats(a, { ...a, matchId: "x" }, []), []);
+    assert.deepEqual(remiBeats(a, { ...a, turnNo: a.turnNo + 3 }, []), []);
+    assert.deepEqual(remiBeats(a, a, []), []);
+  });
+  test("tuđe vučenje je poleđina bez identiteta", () => {
+    const { s, rng } = match(2, 9);
+    let x = s;
+    while (x.step !== "draw" || x.currentPlayerId !== "p1") {
+      x = applyRemiAction(x, x.currentPlayerId!, selectRemiBotAction(getRemiView(x, x.currentPlayerId!), DEFAULT_REMI_BOT_CONFIG, rng), rng);
+    }
+    const y = applyRemiAction(x, "p1", { type: "draw" }, rng);
+    const st = remiBeats(payload(x), payload(y), reconcilePile([], payload(x)));
+    assert.equal(st[0]!.scene.flyers[0]!.card, null);
+    assert.ok(!JSON.stringify(st).includes(y.drawnCardId!));
+  });
+  test("gomila: poslije osvježavanja zna samo vrh", () => {
+    assert.deepEqual(reconcilePile([], { pileTop: c("2H"), pileCount: 5 }).length, 1);
+    assert.deepEqual(reconcilePile(cs("3S 2H 9D"), { pileTop: c("2H"), pileCount: 5 }).map((x) => x.id), ids("3S 2H"));
+    assert.deepEqual(reconcilePile(cs("3S"), { pileTop: null, pileCount: 0 }), []);
+  });
+});
+
+describe("remi: ostalo", () => {
+  test("prekidač: staging i razvoj da, produkcija tek sa 1", () => {
+    assert.equal(remiEnabled({ appEnv: "production" }), false);
+    assert.equal(remiEnabled({ appEnv: "production", flag: "1" }), true);
+    assert.equal(remiEnabled({ appEnv: "staging" }), true);
+    assert.equal(remiEnabled({ appEnv: "staging", flag: "0" }), false);
+  });
+  test("zapamćena kućna pravila: pokvaren zapis pada na podrazumijevano", () => {
+    assert.deepEqual(parseStoredHouse("{x"), DEFAULT_REMI_HOUSE);
+    assert.equal(parseStoredHouse('{"hands":7}').hands, 7);
+    assert.equal(houseChanges({ ...DEFAULT_REMI_HOUSE, hands: 3 }), 0);
+    assert.equal(houseChanges({ ...DEFAULT_REMI_HOUSE, opening: 41 }), 1);
+  });
+  test("prijava sa stola nosi moje karte, a nikad tuđe", () => {
+    const { s } = match(2);
+    const snap = JSON.stringify(
+      remiReportSnapshot(payload(s), { ui: [], viewport: null, lastError: null, draft: emptyDraft(payload(s)) }),
+    );
+    for (const x of s.seats[1]!.hand) assert.ok(!snap.includes(`"${x.id}"`));
+    assert.ok(snap.includes(s.seats[0]!.hand[0]!.id));
+  });
+  test("minus", () => assert.equal(signed(-40), "−40"));
+});

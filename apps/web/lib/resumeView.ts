@@ -40,7 +40,9 @@ export function resumeView(t: ActiveTable): ResumeView {
         ? r.chips(s.stack)
         : s.kind === "toZero"
           ? r.toZero(s.score)
-          : s.team
+          : s.kind === "points"
+            ? r.points(s.score)
+            : s.team
             ? r.team(s.mine, s.theirs)
             : r.duel(s.mine, s.theirs, s.opponentName);
   if (t.phase === "lobby") return { tone: "waiting", top: r.waiting, detail };

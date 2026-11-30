@@ -4,7 +4,8 @@ import { useCallback, useState, type ReactNode } from "react";
 
 import { BelaBetaSheet } from "@/components/bela/BelaParts";
 import { useBackHandler } from "@/lib/backHandlers";
-import { markBelaBetaSeen, readBelaBetaSeen } from "@/lib/belaBeta";
+import { sr } from "@/lib/sr";
+import { isBetaGame, markBetaSeen, readBetaSeen, type BetaGame } from "@/lib/belaBeta";
 
 /**
  * Beta prozor PRIJE ulaska za Bela sto (odluka 16, dopuna 21.11.2026).
@@ -19,14 +20,14 @@ export function useBelaBetaGate(): {
   gate: (game: string | null | undefined, go: () => void) => void;
   element: ReactNode;
 } {
-  const [pending, setPending] = useState<{ go: () => void } | null>(null);
+  const [pending, setPending] = useState<{ game: BetaGame; go: () => void } | null>(null);
 
   const gate = useCallback((game: string | null | undefined, go: () => void) => {
-    if (game !== "bela" || readBelaBetaSeen()) {
+    if (!isBetaGame(game) || readBetaSeen(game)) {
       go();
       return;
     }
-    setPending({ go });
+    setPending({ game, go });
   }, []);
 
   useBackHandler(pending !== null, () => setPending(null));
@@ -34,8 +35,9 @@ export function useBelaBetaGate(): {
   const element = pending ? (
     <div className="bl-beta-gate">
       <BelaBetaSheet
+        copy={sr[pending.game].beta}
         onClose={() => {
-          markBelaBetaSeen();
+          markBetaSeen(pending.game);
           setPending(null);
           pending.go();
         }}

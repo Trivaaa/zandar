@@ -9,6 +9,8 @@ import { saveSession } from "@/lib/session";
 import { savePlayerName, usePlayerName } from "@/lib/playerName";
 import { readTableThemeRaw, saveTableTheme } from "@/lib/tableTheme";
 import { CreateRoomScreen } from "@/components/lobby/CreateRoomScreen";
+import { RemiHouseFields } from "@/components/remi/RemiHouseFields";
+import { saveRemiHouse, useRemiHouse } from "@/lib/remiHouse";
 import { useBelaBetaGate } from "@/components/bela/BelaBetaGate";
 import {
   BELA_DEFAULT_TARGET,
@@ -70,6 +72,7 @@ export default function CreatePage() {
   const savedTheme = useSyncExternalStore(subscribeToNothing, readTableThemeRaw, () => null);
   const [themeDraft, setThemeDraft] = useState<TableTheme | null>(null);
   const tableTheme = themeDraft ?? parseTableTheme(savedTheme);
+  const remiHouse = useRemiHouse("table");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +88,7 @@ export default function CreatePage() {
         targetScore,
         tableTheme,
         ...(game !== "zandar" ? { game } : {}),
+        ...(game === "remi" ? { remiHouse } : {}),
       });
       savePlayerName(displayName);
       saveSession({
@@ -113,6 +117,7 @@ export default function CreatePage() {
       onTableTheme={setThemeDraft}
       game={game}
       {...(TABLE_GAMES.length > 1 && !gamePicked ? { onGame: setGameDraft } : {})}
+      extra={game === "remi" ? <RemiHouseFields house={remiHouse} onChange={(h) => saveRemiHouse("table", h)} /> : null}
       onCreate={() => belaBeta.gate(game, () => void handleCreate())}
       onBack={() => router.push("/")}
       loading={loading}

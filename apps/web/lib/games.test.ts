@@ -9,8 +9,9 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Konfiguracija sa TAČNO izabranim živim igrama (ostale najavljene) — ne zavisi od `pokerLive`. */
 function withLive(...live: string[]): GameConfig[] {
   return GAMES.map((g) =>
-    g.status === "door"
-      ? g
+    // Tablić i Remi su lažna vrata dok ih test ne traži kao žive (Remi iza `remiLive`).
+    (g.slug === "tablic" || g.slug === "remi") && !live.includes(g.slug)
+      ? { ...g, status: "door" as const, releasedAt: null }
       : live.includes(g.slug)
       ? { ...g, status: "live" as const, releasedAt: g.releasedAt ?? "2026-10-01" }
       : { ...g, status: "upcoming" as const, releasedAt: null },

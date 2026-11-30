@@ -17,6 +17,7 @@ type WatchedRoom = {
   poker?: unknown;
   raub?: unknown;
   bela?: unknown;
+  remi?: unknown;
 };
 
 /**
@@ -25,8 +26,8 @@ type WatchedRoom = {
  */
 export function silentTableReason(room: WatchedRoom, now = Date.now()): string | null {
   const game = room.game;
-  if (game !== "poker" && game !== "raub" && game !== "bela") return null;
-  const state = game === "poker" ? room.poker : game === "raub" ? room.raub : room.bela;
+  if (game !== "poker" && game !== "raub" && game !== "bela" && game !== "remi") return null;
+  const state = game === "poker" ? room.poker : game === "raub" ? room.raub : game === "remi" ? room.remi : room.bela;
   if (room.status === "playing" && !state) return `${game} soba je playing bez stanja stola`;
   if (room.isPublic && room.status === "waiting" && now - room.createdAt > PUBLIC_WAITING_WARN_MS) {
     return `javni ${game} sto čeka duže od ${PUBLIC_WAITING_WARN_MS / 1000} s`;

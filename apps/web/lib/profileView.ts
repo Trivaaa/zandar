@@ -1,3 +1,4 @@
+import { DEFAULT_REMI_HOUSE, type RemiHouse } from "@zandar/shared-types";
 import type { GameId, TableTheme } from "@zandar/shared-types";
 
 import { webHomeOrder, type GameConfig, type GameSlug, type HomeHistory, type HomeLayout } from "@/lib/games";
@@ -60,6 +61,8 @@ export type GameSettingsShape = {
   deck: boolean;
   /** Bela: brza igra do 501 ili 1001 (od 1.5.2, `lib/belaTarget.ts`). */
   belaTarget: boolean;
+  /** Remi: kućna pravila brze igre. */
+  house?: true;
 };
 
 export function gameSettingsShape(slug: GameSlug): GameSettingsShape {
@@ -67,11 +70,12 @@ export function gameSettingsShape(slug: GameSlug): GameSettingsShape {
   if (slug === "raub") return { players: false, target: "from", deck: true, belaTarget: false };
   // Bela: 2 na 2, cilj 501 ili 1001 (od 1.5.2) i sto.
   if (slug === "bela") return { players: false, target: null, deck: false, belaTarget: true };
+  if (slug === "remi") return { players: false, target: null, deck: false, belaTarget: false, house: true };
   // Poker: brza igra je fiksna (4 mjesta) — samo sto.
   return { players: false, target: null, deck: false, belaTarget: false };
 }
 
-export type GameChoice = { prefs: QuickPlayPrefs; tableTheme: TableTheme; deck: RaubDeck; belaTarget?: BelaQuickTarget };
+export type GameChoice = { prefs: QuickPlayPrefs; tableTheme: TableTheme; deck: RaubDeck; belaTarget?: BelaQuickTarget; house?: RemiHouse };
 
 /**
  * Opis ispod igre u „Moje igre" — pravi se iz istog izbora koji ide serveru,
@@ -84,6 +88,10 @@ export function gameSettingsSummary(slug: GameSlug, choice: GameChoice): string 
   if (shape.players) return `${t.players(choice.prefs.playerCount)} · ${t.to(choice.prefs.targetScore)} · ${theme}`;
   if (shape.target === "from") return `${t.from(choice.prefs.targetScore)} · ${t.deckShort[choice.deck]} · ${theme}`;
   if (shape.belaTarget) return `${t.to(choice.belaTarget ?? 501)} · ${theme}`;
+  if (shape.house) {
+    const h = choice.house ?? DEFAULT_REMI_HOUSE;
+    return `${t.hands(h.hands)} · ${t.opening(h.opening)} · ${theme}`;
+  }
   return t.tableOnly(theme);
 }
 

@@ -491,22 +491,28 @@ export function ReportMenuRow({ onClick }: { onClick: () => void }) {
  * Bez prijave odmah — igrač još nije ni igrao (vlasnik, 21.11.2026).
  * Jednom po uređaju (`lib/belaBeta.ts`).
  */
-export function BelaBetaSheet({ onClose }: { onClose: () => void }) {
+export function BelaBetaSheet({
+  copy = sr.bela.beta,
+  onClose,
+}: {
+  copy?: { title: string; body: string; how: string; ok: string };
+  onClose: () => void;
+}) {
   return (
     <div className="pk-card-scrim bl-beta-scrim">
       <div className="pk-card bl-beta" role="dialog" aria-modal="true" aria-labelledby="bl-beta-title">
         <span className="game-beta bl-beta__tag">{sr.beta.tag}</span>
-        <h3 id="bl-beta-title">{sr.bela.beta.title}</h3>
-        <p>{sr.bela.beta.body}</p>
+        <h3 id="bl-beta-title">{copy.title}</h3>
+        <p>{copy.body}</p>
         <div className="bl-beta__how">
           <span className="table-sound bl-bug bl-beta__demo" aria-hidden="true">
             <BugIcon className="bl-bug__icon" />
           </span>
-          <p>{sr.bela.beta.how}</p>
+          <p>{copy.how}</p>
         </div>
         <div className="pk-card__actions">
           <button type="button" className="pk-card__primary" onClick={onClose}>
-            {sr.bela.beta.ok}
+            {copy.ok}
           </button>
         </div>
       </div>
@@ -518,15 +524,17 @@ export function BelaBetaSheet({ onClose }: { onClose: () => void }) {
 export function BelaReportSheet({
   context,
   snapshot,
+  topics,
   onClose,
 }: {
   context: string;
   snapshot?: FeedbackSnapshot;
+  topics?: "bela" | "remi";
   onClose: () => void;
 }) {
   return (
     <div className="bl-report" role="dialog" aria-modal="true" aria-label={sr.feedback.tableTitle}>
-      <FeedbackForm onBack={onClose} onDone={onClose} table={{ context, ...(snapshot ? { snapshot } : {}) }} />
+      <FeedbackForm onBack={onClose} onDone={onClose} table={{ context, ...(snapshot ? { snapshot } : {}), ...(topics ? { topics } : {}) }} />
     </div>
   );
 }

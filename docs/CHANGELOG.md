@@ -3254,3 +3254,31 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Provjereno:** pravi server sa restartom, soba sa dva čovjeka i `handEndedAt` od prije sat: prije popravke ruka krene bez ikoga, poslije čeka i počne 4,0 s (test rok 4 s) od prvog povratka. game-core 565, server 442, web 419, typecheck. AAB: `versionCode 17`, produkcijski server, PostHog ključ, `InAppReviewPlugin` u dex-u, bez `server.url`; izgrađen @ `862daa1` (popravka je samo server).
 
 **Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
+
+## 245. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+
+**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Na `main` (staging) od 30.11.2026; produkcija nije dirana.
+
+**Podešavanje bez prepravke koda:**
+- Pravila su `RemiRules` u stanju meča. Igrač bira `RemiHouse` (ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke, bacanje džokera) na `/create` i za brzu igru u Profilu; brza igra spaja samo isti izbor (`remiHouseKey`). Nepoznato pada na podrazumijevano, nikad 400. `rulesConfig.targetScore` Remi sobe je broj ruku.
+- Tempo je `REMI_PACE`; server ga šalje klijentu (`RemiGamePayload.pace`), pa `REMI_PACE_PERCENT` / `REMI_PACE_JSON` važe i za instaliranu aplikaciju. Raspored je `REMI_TOKENS`. Klizači: `/dev/remi?tune=1`.
+
+**Zašto sloj karata, a ne duhovi:** ista karta putuje ruka → traka → sto → gomila i mijenja cilj usred leta. `RemiCardLayer` drži svaku kartu kao jedan element (`key` = id), raspored je čista funkcija (`remiLayout`), kretanje CSS `transition` na `transform`. Tuđi potez priča `remiBeat` po koracima iz `remiTurnSteps` (isti izvor kao sat servera).
+
+**Potez:** `draw` (špil) pa `commit` (gomila, koraci, bacanje odjednom). Jedan sat za oba koraka. `validateRemiCommit` je ista na serveru, klijentu i kod bota.
+
+**Nalazi i zamke:**
+- Ispadanje na 1001 se ne završava (prosjek po ruci −8,3 / +5,8 / +17,3 za 2/3/4 igrača), zato odluka 13; motor ima `maxHands`.
+- Ruka od samih džokera bi se zaglavila po odluci 10: sam džoker smije kad nema prave karte.
+- Karta koja se podiže u ruci ne smije ići iznad susjedne (brz drugi dodir pogodi pogrešnu) — iznad ide samo pravi let. Tajmer koji vraća `z-index` se ne gasi u čišćenju efekta (inače karta ostane podignuta).
+- `pileAfter`: potez stiže i uz vučenje sljedećeg, pa bi se bačena karta brojala dvaput.
+
+**Provjereno:** game-core i server testovi, web 419 (i sa `NEXT_PUBLIC_REMI=0`); test koji svako poslato stanje poredi sa punim stanjem servera (bez skrivenih karata); socket E2E (Quick Play → restart usred ruke → kraj meča, 0 odbijenih; stari klijent 426 / `UPDATE_REQUIRED`); pregledač na produkcijskom buildu (početna → beta prozor → sto). Glatkoća: 45 s poteza protivnika, 4× sporiji CPU, 60 fps, najduži frejm 17 ms, nijedna karta dvaput.
+
+**Nije provjereno:** uređaj, `OrientationPlugin` (nije ni kompajliran), okretanje ekrana na webu (Chrome Android, iPhone), zvuk. Karta džokera je privremena (CSS).
+
+**Prekidač na serveru:** produkcija (`APP_ENV=production`) odbija pravljenje Remi stola bez `REMI_ENABLED=1` (`remi/release.ts`). Za izdanje trebaju oba: `REMI_ENABLED=1` na Railwayu, pa `NEXT_PUBLIC_REMI=1` na Vercelu i u `TARGETS.prod`.
+
+**Svjesno:** kartica za ocjenu na Play-u se u Remiju ne pokazuje dok je beta; prekid partije se broji kao smetnja kao u ostalim igrama.
+
+**Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.
