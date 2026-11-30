@@ -311,6 +311,7 @@ const GAME_NAME: Record<GameId, { nom: string; gen: string; loc: string; line: s
   zandar: { nom: "Žandar", gen: "Žandara", loc: "Žandaru", line: "Kupi karte sa stola, žandar nosi sve." },
   poker: { nom: "Poker", gen: "Pokera", loc: "Pokeru", line: "Texas Hold'em, žetoni bez pravog novca." },
   raub: { nom: "Raub", gen: "Rauba", loc: "Raubu", line: "Mađarice, adut i štih." },
+  remi: { nom: "Remi", gen: "Remija", loc: "Remiju", line: "Kente, grupe i otvaranje od 51." },
   bela: { nom: "Bela", gen: "Bele", loc: "Beli", line: "2 na 2, sa mađaricama." },
 };
 

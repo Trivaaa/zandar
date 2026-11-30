@@ -10,6 +10,7 @@ import { fetchFriends, type FriendEntry } from "@/lib/friends";
 import { createInviteRoom, inviteToRoom } from "@/lib/invites";
 import { BELA_DEFAULT_TARGET, TABLE_GAMES, isSeatGame, pickTableGame } from "@/lib/liveGames";
 import { roomPath } from "@/lib/routes";
+import { readRemiHouse } from "@/lib/remiHouse";
 import { sr } from "@/lib/sr";
 
 const PREFS_KEY = "zandar:invite";
@@ -96,6 +97,7 @@ export function InviteSheet({
           playerCount: prefs.game === "bela" ? 4 : prefs.playerCount,
           targetScore: prefs.game === "bela" ? BELA_DEFAULT_TARGET : prefs.targetScore,
           ...(prefs.game !== "zandar" ? { game: prefs.game } : {}),
+          ...(prefs.game === "remi" ? { remiHouse: readRemiHouse("table") } : {}),
         });
         onClose();
         router.push(roomPath(id));

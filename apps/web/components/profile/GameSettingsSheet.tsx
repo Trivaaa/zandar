@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { GAME_IDS, TABLE_THEMES, type GameId, type TableTheme } from "@zandar/shared-types";
+import { GAME_IDS, TABLE_THEMES, type GameId, type RemiHouse, type TableTheme } from "@zandar/shared-types";
 
 import { RulesModal } from "@/components/RulesModal";
 import { ArrowRightIcon, BookIcon, CheckIcon, ChevronRightIcon } from "@/components/icons";
@@ -18,12 +18,14 @@ import {
   useQuickPlayPrefs,
 } from "@/lib/quickPlayPrefs";
 import { BELA_QUICK_TARGETS, saveBelaTarget, useBelaTarget } from "@/lib/belaTarget";
+import { RemiHouseFields } from "@/components/remi/RemiHouseFields";
+import { saveRemiHouse, useRemiHouse } from "@/lib/remiHouse";
 import { useRaubDeck, type RaubDeck } from "@/lib/settings";
 import { sr } from "@/lib/sr";
 import { saveTableTheme, useTableTheme } from "@/lib/tableTheme";
 import { track } from "@/lib/track";
 
-type TrackedGame = "zandar" | "poker" | "raub" | "bela";
+type TrackedGame = "zandar" | "poker" | "raub" | "bela" | "remi";
 
 const DECKS: readonly RaubDeck[] = ["hungarian", "french"];
 
@@ -54,6 +56,7 @@ export function GameSettingsSheet({
   const theme = useTableTheme(game);
   const [deck, setDeck] = useRaubDeck();
   const belaTarget = useBelaTarget();
+  const house = useRemiHouse("quick");
   const hint = gamePlayHint(game, prefs, belaTarget);
   // Pravila na dnu lista (želja vlasnika 24.11.2026): isti prozor kao za stolom.
   // Android nazad zatvara prvo pravila (stog je LIFO), pa list.
@@ -61,7 +64,7 @@ export function GameSettingsSheet({
   const [rulesOpen, setRulesOpen] = useState(false);
   useBackHandler(rulesOpen, () => setRulesOpen(false));
 
-  const changed = (setting: "players" | "target" | "start_score" | "deck" | "table", value: string | number) =>
+  const changed = (setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${keyof RemiHouse}`, value: string | number) =>
     track("game_setting_changed", { game: game as TrackedGame, setting, value });
 
   return (
@@ -112,6 +115,16 @@ export function GameSettingsSheet({
                 if (next === belaTarget) return;
                 saveBelaTarget(next);
                 changed("target", next);
+              }}
+            />
+          ) : null}
+
+          {shape.house ? (
+            <RemiHouseFields
+              house={house}
+              onChange={(next, key) => {
+                saveRemiHouse("quick", next);
+                changed(`house_${key}`, next[key]);
               }}
             />
           ) : null}

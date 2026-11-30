@@ -155,7 +155,7 @@ type AnalyticsGame = AnalyticsEvents["friend_invite_sent"]["game"];
 
 /** Bez polja = Žandar (isto kao soba). */
 function analyticsGame(game: string | undefined): AnalyticsGame {
-  return game === "poker" || game === "raub" || game === "bela" ? game : "zandar";
+  return game === "poker" || game === "raub" || game === "bela" || game === "remi" ? game : "zandar";
 }
 
 type IdentityLike = { guestId?: string | undefined; platform?: AnalyticsPlatform | undefined };
@@ -308,7 +308,7 @@ type SeatMatchLike = {
   seats: readonly { playerId: string; place: number | null }[];
 };
 
-type SeatGame = "poker" | "raub" | "bela";
+type SeatGame = "poker" | "raub" | "bela" | "remi";
 
 /** Raub stanje u obliku koji dijeli sa pokerom (`dealNo` = broj ruke). */
 export function raubMatchLike(s: {

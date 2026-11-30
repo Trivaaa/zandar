@@ -96,7 +96,7 @@ export function LobbyScreen({
   game = "zandar",
 }: LobbyScreenProps) {
   // Poker i Raub: bez cilja, timova i dugmeta Start (sto kreće sam kad se popuni).
-  const poker = game === "poker" || game === "raub";
+  const poker = game === "poker" || game === "raub" || game === "remi";
   // Bela: sto kreće sam kad se popuni (kao poker i Raub), ali ima timove po
   // redu ulaska (odluka 15) — slova A/B ostaju vidljiva.
   const autoStart = poker || game === "bela";

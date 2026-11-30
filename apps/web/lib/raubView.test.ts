@@ -30,6 +30,7 @@ import {
   seatCaptionText,
   sortedRaubPlacements,
 } from "./raubView";
+import { sr } from "./sr";
 
 const IDS = ["p0", "p1", "p2", "p3"];
 
@@ -279,6 +280,12 @@ describe("raubView: rezultat", () => {
     assert.equal(rows[1]!.multiplier, 2);
     assert.equal(rows[1]!.deltas.p3, null);
     assert.deepEqual(rows[1]!.deltas.p1, { delta: 6, penalty: true });
+  });
+
+  test("pločica refa na čekanju nema „×” (poslije Štiha se čitala kao množilac)", () => {
+    for (const n of [1, 2, 3]) assert.doesNotMatch(sr.raub.refaChip(n), /[×x]\s*\d/);
+    assert.equal(sr.raub.refaChip(1), "Refa čeka");
+    assert.equal(sr.raub.refaChip(2), "Refe: 2");
   });
 
   test("plasman i vodeći (najbliži nuli)", () => {

@@ -13,7 +13,8 @@
     "lint": "eslint src --ext .ts",
     "simulate:poker": "tsx scripts/simulate-poker.ts",
     "simulate:raub": "tsx scripts/simulate-raub.ts",
-    "simulate:bela": "tsx scripts/simulate-bela.ts"
+    "simulate:bela": "tsx scripts/simulate-bela.ts",
+    "simulate:remi": "tsx scripts/simulate-remi.ts"
   },
   "dependencies": {
     "@zandar/shared-types": "workspace:*"

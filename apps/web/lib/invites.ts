@@ -1,6 +1,6 @@
 "use client";
 
-import type { GameId, TableTheme } from "@zandar/shared-types";
+import type { GameId, RemiHouse, TableTheme } from "@zandar/shared-types";
 
 import { CLIENT_GAMES } from "@/lib/clientGames";
 import { getGuestId } from "@/lib/guestId";
@@ -19,6 +19,8 @@ export async function createInviteRoom(input: {
   tableTheme?: TableTheme | undefined;
   /** Bez polja = Žandar (server isto tumači). */
   game?: GameId | undefined;
+  /** Remi: kućna pravila stola. */
+  remiHouse?: RemiHouse;
 }): Promise<string> {
   const res = await authed("/api/invites", {
     method: "POST",

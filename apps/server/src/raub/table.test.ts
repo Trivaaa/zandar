@@ -188,6 +188,22 @@ describe("raub: sto", () => {
     }
   });
 
+  test("refa pa Štih: oba igrača istovremeno dobiju ×1 i refu na čekanju (prijava 30.11.2026)", async () => {
+    const r = room([human("a", 0), human("b", 1)]);
+    const socks = [fakeSocket("a"), fakeSocket("b")];
+    const { t } = setup(r, socks);
+    for (let i = 0; i < 500 && r.raub?.step !== "seven_choice"; i++) t.start(r, `m${i}`);
+    assert.equal(r.raub!.step, "seven_choice");
+    r.raub = { ...r.raub!, pendingRefas: 1, multiplier: 2 };
+    await t.broadcast(r.id);
+    for (const s of socks) assert.equal(lastState(s)!.multiplier, 2);
+    assert.equal((await t.act(r.id, r.raub.dealerId, { type: "stih", take: true })).ok, true);
+    for (const s of socks) {
+      const p = lastState(s)!;
+      assert.deepEqual([p.scenario, p.multiplier, p.pendingRefas], ["seven", 1, 1]);
+    }
+  });
+
   test("pogled: bez isBot, teamId, tuđih ruku, špila i odbačenih karata", async () => {
     const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
     const sock = fakeSocket("h");

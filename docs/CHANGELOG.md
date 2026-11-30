@@ -3255,6 +3255,48 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
 
+## 245. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+
+**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Na `main` (staging) od 30.11.2026; produkcija nije dirana.
+
+**Podešavanje bez prepravke koda:**
+- Pravila su `RemiRules` u stanju meča. Igrač bira `RemiHouse` (ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke, bacanje džokera) na `/create` i za brzu igru u Profilu; brza igra spaja samo isti izbor (`remiHouseKey`). Nepoznato pada na podrazumijevano, nikad 400. `rulesConfig.targetScore` Remi sobe je broj ruku.
+- Tempo je `REMI_PACE`; server ga šalje klijentu (`RemiGamePayload.pace`), pa `REMI_PACE_PERCENT` / `REMI_PACE_JSON` važe i za instaliranu aplikaciju. Raspored je `REMI_TOKENS`. Klizači: `/dev/remi?tune=1`.
+
+**Zašto sloj karata, a ne duhovi:** ista karta putuje ruka → traka → sto → gomila i mijenja cilj usred leta. `RemiCardLayer` drži svaku kartu kao jedan element (`key` = id), raspored je čista funkcija (`remiLayout`), kretanje CSS `transition` na `transform`. Tuđi potez priča `remiBeat` po koracima iz `remiTurnSteps` (isti izvor kao sat servera).
+
+**Potez:** `draw` (špil) pa `commit` (gomila, koraci, bacanje odjednom). Jedan sat za oba koraka. `validateRemiCommit` je ista na serveru, klijentu i kod bota.
+
+**Nalazi i zamke:**
+- Ispadanje na 1001 se ne završava (prosjek po ruci −8,3 / +5,8 / +17,3 za 2/3/4 igrača), zato odluka 13; motor ima `maxHands`.
+- Ruka od samih džokera bi se zaglavila po odluci 10: sam džoker smije kad nema prave karte.
+- Karta koja se podiže u ruci ne smije ići iznad susjedne (brz drugi dodir pogodi pogrešnu) — iznad ide samo pravi let. Tajmer koji vraća `z-index` se ne gasi u čišćenju efekta (inače karta ostane podignuta).
+- `pileAfter`: potez stiže i uz vučenje sljedećeg, pa bi se bačena karta brojala dvaput.
+
+**Provjereno:** game-core i server testovi, web 419 (i sa `NEXT_PUBLIC_REMI=0`); test koji svako poslato stanje poredi sa punim stanjem servera (bez skrivenih karata); socket E2E (Quick Play → restart usred ruke → kraj meča, 0 odbijenih; stari klijent 426 / `UPDATE_REQUIRED`); pregledač na produkcijskom buildu (početna → beta prozor → sto). Glatkoća: 45 s poteza protivnika, 4× sporiji CPU, 60 fps, najduži frejm 17 ms, nijedna karta dvaput.
+
+**Nije provjereno:** uređaj, `OrientationPlugin` (nije ni kompajliran), okretanje ekrana na webu (Chrome Android, iPhone), zvuk. Karta džokera je privremena (CSS).
+
+**Prekidač na serveru:** produkcija (`APP_ENV=production`) odbija pravljenje Remi stola bez `REMI_ENABLED=1` (`remi/release.ts`). Za izdanje trebaju oba: `REMI_ENABLED=1` na Railwayu, pa `NEXT_PUBLIC_REMI=1` na Vercelu i u `TARGETS.prod`.
+
+**Svjesno:** kartica za ocjenu na Play-u se u Remiju ne pokazuje dok je beta; prekid partije se broji kao smetnja kao u ostalim igrama.
+
+**Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.
+
+## 246. Raub: refa na čekanju poslije Štiha se ne čita kao „×2" i ne sječe se (2026-11-30, `fix/raub-refa-chip`)
+
+**Povod:** prijava igrača: bila refa, pa Štih; njemu na vrhu piše da je refa poništena, a drugom igraču i dalje „×2". Bodovanje je bilo ispravno.
+
+**Uzrok (dva, oba u zaglavlju):** poslije Štiha (odluka 27, ruka ×1) `×2` uz adut se gasi i pali se pločica `Refa ×N`, gdje je N broj refa na čekanju — sa dvije refe piše „Refa ×2". Uz to je pločica na 360 px imala 38 px od potrebnih 54–70 (`overflow: hidden`), pa se na užem telefonu broj nije vidio, a na širem jeste. Server svima šalje isto (novi test). To objašnjava različit prikaz, ali nije potvrđeno na uređajima iz prijave.
+
+**Izmjena (web i aplikacija, tekst je dijeljen):** pločica je „Refa čeka" / „Refe: N", bez „×", i stoji ispod natpisa faze (`.rb-head__left`). Tabela: „sljedeća ruka s Raubom ili Mojom ×2". Pravila, stanje i protokol netaknuti. Dev: `/dev/raub?s=refaSeven|refaStih[&refe=N]`.
+
+**Provjereno:** game-core, web i server testovi, typecheck; CDP 360×640, 360×740, 390×844 (pločica cijela, u zaglavlju od 56 px, „Tabela" na ekranu) i snimak.
+
+**Nije provjereno:** uređaj; dva prava klijenta (samo serverski test sa dva socketa). Aplikacija dobija tek novim paketom.
+
+**Zamka:** headless Chrome je držao star JS uz nov HTML (hydration mismatch) — mjeriti sa `Network.setCacheDisabled`.
+
 ## 247. Fontovi u repou i Next.js 16.4.6 (2026-11-30, `chore/fonts-next`)
 
 **Povod:** produkcijski Vercel build `968badc` (29.11. 23:53) pao je na `next/font/google` (`module-not-found`), isti komit je sa `main`-a prošao. Na ovoj mašini Turbopack build pada na isti način. Uz to `pnpm audit --prod`: 2 kritične i 1 visoka ranjivost u Next 16.3.8.

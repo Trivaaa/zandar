@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(MetaEventsPlugin.class);
         registerPlugin(NotificationSettingsPlugin.class);
+        registerPlugin(OrientationPlugin.class);
         registerPlugin(InAppReviewPlugin.class);
         MetaEventsPlugin.startIfConsented(this);
         super.onCreate(savedInstanceState);
