@@ -3375,6 +3375,8 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Šta:** `translate="no"` na `<html>` i `<meta name="google" content="notranslate">` u `app/layout.tsx`.
 
+Uz to ekran greške na našem (`app/global-error.tsx`, samo web: „Nešto je puklo", „Učitaj ponovo", „Na početnu"); aplikacija zadržava Nextov ekran.
+
 **Zamka:** umotavanje jednog teksta u `<span>` (dugme lista sa imenom) samo pomjeri pad na sljedeće mjesto (`insertBefore`) — zato cijela stranica, ne pojedinačna mjesta.
 
-**Provjereno:** pad ponovljen u headless Chromeu (tekst umotan u `<font>`), bez prevoda nema pada; HTML iz produkcijskog builda nosi oba atributa; web 454 testa, typecheck, webpack build. **Nije provjereno:** pravi prevodilac (Chrome iOS/Android). Da je igrač stvarno imao upaljen prevod je zaključak, nema snimka sesije.
+**Provjereno:** pad ponovljen u headless Chromeu (tekst umotan u `<font>`), bez prevoda nema pada; HTML iz produkcijskog builda nosi oba atributa; ekran greške i „Učitaj ponovo" na `next start` (390×844); web 454 testa, typecheck, webpack build. **Nije provjereno:** pravi prevodilac (Chrome iOS/Android). Da je igrač stvarno imao upaljen prevod je zaključak, nema snimka sesije.

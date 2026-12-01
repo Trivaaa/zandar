@@ -288,6 +288,13 @@ export const sr = {
     expired: "Zahtjev je istekao",
     expiredBody: "Host nije odgovorio na vrijeme.",
   },
+  /** Ekran greške (`app/global-error.tsx`): pad van svakog drugog ekrana. */
+  crash: {
+    title: "Nešto je puklo",
+    body: "Greška je do nas. Ako ti partija traje, učitaj ponovo i vraćaš se za sto.",
+    reload: "Učitaj ponovo",
+    home: "Na početnu",
+  },
   home: {
     brand: "Kartaonica",
     domain: "kartaonica.com",
