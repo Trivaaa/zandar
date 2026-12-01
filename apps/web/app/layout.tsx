@@ -30,6 +30,9 @@ export const metadata: Metadata = {
     locale: "bs_BA",
   },
   manifest: "/manifest.webmanifest",
+  // Uz `translate="no"` dolje: Chrome nudi prevod stranice `bs` → `hr`/`sr`, a
+  // prevodilac zamjenjuje tekstualne čvorove, pa React pada na `removeChild`.
+  other: { google: "notranslate" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -57,6 +60,7 @@ export default function RootLayout({
   return (
     <html
       lang="bs"
+      translate="no"
       className="h-full antialiased"
       style={fontVars}
     >

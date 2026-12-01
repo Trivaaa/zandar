@@ -3368,3 +3368,13 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Zamka:** sama kazna za kratak adut (prag 42) diže mus na 27 % — djelilac mora zvati skoro dvaput češće; zato je prag 36. Test postavka koja „odigrane" karte dijeli igračima nasumično sad otkriva ko nema koju boju.
 
 **Poslije objave (sedmicu kasnije):** Bela % pobjeda (bilo 57,6) i napuštanja. **Nije provjereno:** pravi sto.
+
+## 252. Prevodilac u pregledaču ruši stranicu: prevođenje ugašeno (2026-12-01, `fix/browser-translate`)
+
+**Povod:** Sentry f9e5311e (Chrome iOS, `hr-HR`, mejl remi_beta): `NotFoundError` u Reactovom `removeChild`, u sekundi klika „Igraj" za Remi. Stranica je `lang="bs"`, pa Chrome nudi prevod na hrvatski/srpski; prevodilac zamjenjuje tekstualne čvorove, a React pada kad ih uklanja. Igrač vidi „Application error" dok promjena adrese ne skine ekran greške (ovaj je ipak sjeo za sto).
+
+**Šta:** `translate="no"` na `<html>` i `<meta name="google" content="notranslate">` u `app/layout.tsx`.
+
+**Zamka:** umotavanje jednog teksta u `<span>` (dugme lista sa imenom) samo pomjeri pad na sljedeće mjesto (`insertBefore`) — zato cijela stranica, ne pojedinačna mjesta.
+
+**Provjereno:** pad ponovljen u headless Chromeu (tekst umotan u `<font>`), bez prevoda nema pada; HTML iz produkcijskog builda nosi oba atributa; web 454 testa, typecheck, webpack build. **Nije provjereno:** pravi prevodilac (Chrome iOS/Android). Da je igrač stvarno imao upaljen prevod je zaključak, nema snimka sesije.
