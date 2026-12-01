@@ -862,6 +862,11 @@ export type AnalyticsEvents = {
      * čekanju); `duration_ms` je tada do kraja zadnje ruke, ne do zatvaranja.
      */
     stalled?: boolean;
+    /**
+     * Sam čovjek sa botovima: veza je pukla usred ruke i nije se vratio u roku
+     * (10 min, sto je stajao). `duration_ms` je tada do pucanja veze.
+     */
+    away?: boolean;
     platform?: AnalyticsPlatform;
   };
   hand_finished: {

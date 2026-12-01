@@ -266,6 +266,8 @@ export type MatchEndOpts = {
   /** Ručni/auto potezi po playerId-u (`afk.ts`); bez njih se AFK ne procjenjuje. */
   counts?: Record<string, MoveCount> | undefined;
   stalled?: boolean | undefined;
+  /** Jedini čovjek je otpao i nije se vratio u roku (`AFK_CONFIG.soloPauseMs`). */
+  away?: boolean | undefined;
 };
 
 /** Razlog i dodatna svojstva za jednog igrača (`left`, `afk`, potezi, `stalled`). */
@@ -282,6 +284,7 @@ function endFor(
       ...(own.afk ? { afk: true } : {}),
       ...(count ? { manual_moves: count.manual, auto_moves: count.auto } : {}),
       ...(opts.stalled ? { stalled: true } : {}),
+      ...(opts.away ? { away: true } : {}),
     },
   };
 }

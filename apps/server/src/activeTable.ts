@@ -25,6 +25,14 @@ import { createSessionToken, hashToken, verifyToken, type LobbyRoom } from "./ro
 const ZANDAR_WAITING = new Set<GameState["phase"]>(["paused_for_reconnect", "abandon_vote"]);
 const ZANDAR_LOBBY = new Set<GameState["phase"]>(["waiting", "lobby_with_pending"]);
 
+/** Raub, Bela, Remi: sto stoji (pauza ili glasanje) jer ovaj igrač nije na vezi. */
+function waitsFor(
+  s: { interruption?: unknown },
+  p: { connectionStatus: "connected" | "reconnecting" | "abandoned" },
+): boolean {
+  return Boolean(s.interruption) && p.connectionStatus !== "connected";
+}
+
 /**
  * Šta traka pokazuje igraču `playerId` za ovim stolom, ili `null` kad traka
  * ne postoji: nema ga za stolom, napustio je sto, mjesto mu je ispražnjeno
@@ -82,7 +90,8 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
       game: "raub",
       matchId: s.matchId,
       phase: "playing",
-      myTurn: s.phase === "playing" && s.currentPlayerId === playerId,
+      myTurn: s.phase === "playing" && !s.interruption && s.currentPlayerId === playerId,
+      waitingForMe: waitsFor(s, player),
       state: { kind: "toZero", score: seat.score },
     };
   }
@@ -100,7 +109,8 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
       game: "remi",
       matchId: s.matchId,
       phase: "playing",
-      myTurn: s.phase === "playing" && s.currentPlayerId === playerId,
+      myTurn: s.phase === "playing" && !s.interruption && s.currentPlayerId === playerId,
+      waitingForMe: waitsFor(s, player),
       state,
     };
   }
@@ -132,7 +142,8 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
       game: "bela",
       matchId: s.matchId,
       phase: "playing",
-      myTurn: s.phase === "playing" && s.currentPlayerId === playerId,
+      myTurn: s.phase === "playing" && !s.interruption && s.currentPlayerId === playerId,
+      waitingForMe: waitsFor(s, player),
       state,
     };
   }

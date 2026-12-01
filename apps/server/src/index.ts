@@ -57,8 +57,10 @@ import {
 } from "./rooms";
 import { buildPrivateGameStateView } from "./gameStateView";
 import {
+  afterDisconnect,
   afterGrace,
   afterLeave,
+  afterPauseDeadline,
   isMatchOpen,
   connectedHumans,
   hasReconnectingHuman,
@@ -2203,6 +2205,15 @@ async function handlePlayerDisconnect(
   if (player.connectionStatus === "abandoned") return;
 
   player.connectionStatus = "reconnecting";
+  // Sam sa botovima: sto odmah stane i čeka ga (`afterDisconnect`).
+  if (afterDisconnect(room.gameState) === "pause_solo") {
+    const pending = disconnectTimers.get(playerId);
+    if (pending) clearTimeout(pending);
+    disconnectTimers.delete(playerId);
+    fastify.log.info(`📶 Player ${playerId} reconnecting (sam sa botovima, sto čeka)`);
+    await enterPause(roomId, AFK_CONFIG.soloPauseMs);
+    return;
+  }
   // Potez se ne mijenja → sat teče dalje (B2), samo stolu javi status.
   await emitGameState(roomId);
   fastify.log.info(`📶 Player ${playerId} reconnecting...`);
@@ -2247,6 +2258,8 @@ async function onGraceExpired(
   if (outcome === "abandon") {
     // Sto pun botova: nema koga pitati, raspusti bez glasanja (PRD v3.1 #5).
     await enterAbandoned(roomId);
+  } else if (outcome === "pause_solo") {
+    await enterPause(roomId, AFK_CONFIG.soloPauseMs);
   } else if (outcome === "pause") {
     await enterPause(roomId);
   } else if (outcome === "wait_hand_end") {
@@ -2386,12 +2399,13 @@ function endMatchCaptures(
  * a napuštanje onima koji su otišli ili su bili AFK — isto pravilo kao PostHog.
  *
  * `stalled`: niko nije pritisnuo „Sljedeća ruka" u roku; trajanje se računa
- * do kraja zadnje ruke (`handEndedAt`), ne do zatvaranja.
+ * do kraja zadnje ruke (`handEndedAt`), ne do zatvaranja. `awaySince`: jedini
+ * čovjek je otpao i nije se vratio; trajanje se računa do tada (`away`).
  */
 function emitMatchEnded(
   room: LobbyRoom,
   reason: MatchEndReason,
-  extra: { stalled?: boolean } = {},
+  extra: { stalled?: boolean; awaySince?: number | undefined } = {},
 ): void {
   const seat = room.poker
     ? { game: "poker" as const, like: room.poker, seats: room.poker.seats }
@@ -2415,7 +2429,8 @@ function emitMatchEnded(
     mode: roomMode(room),
     reason,
     startedAt,
-    now: stalled && room.handEndedAt !== undefined ? room.handEndedAt : Date.now(),
+    now: extra.awaySince ?? (stalled && room.handEndedAt !== undefined ? room.handEndedAt : Date.now()),
+    away: extra.awaySince !== undefined,
     counts: countsFor(room, matchId),
     stalled,
   };
@@ -2611,7 +2626,9 @@ function clearStallTimer(roomId: string): void {
  *
  *  playing ──disconnect──▶ playing + "reconnecting"   (grace, partija teče)
  *          ──GRACE_MS───▶ paused_for_reconnect        (ili odmah abandoned
- *                                                      ako nema drugog čovjeka)
+ *                                                      ako nema povezanog čovjeka)
+ *  Sam čovjek sa botovima (`soloWithBots`): disconnect ──▶ paused_for_reconnect
+ *  odmah, `soloPauseMs` (10 min), pa abandoned bez glasanja.
  *          ──PAUSE_MS───▶ abandon_vote
  *          ──VOTE_MS────▶ abandoned  (osim ako neko glasa "čekaj")
  *
@@ -2654,7 +2671,9 @@ async function onPauseDeadline(roomId: string): Promise<void> {
   if (!gs) return;
 
   if (gs.phase === "paused_for_reconnect") {
-    await enterVote(roomId);
+    if (afterPauseDeadline(gs) === "abandon") {
+      await enterAbandoned(roomId, { awaySince: gs.pauseStartedAt });
+    } else await enterVote(roomId);
     return;
   }
   if (gs.phase === "abandon_vote") {
@@ -2756,7 +2775,10 @@ async function enterVote(roomId: string): Promise<void> {
   fastify.log.info(`🗳 Room ${roomId} abandon vote started`);
 }
 
-async function enterAbandoned(roomId: string, extra: { stalled?: boolean } = {}): Promise<void> {
+async function enterAbandoned(
+  roomId: string,
+  extra: { stalled?: boolean; awaySince?: number | undefined } = {},
+): Promise<void> {
   const room = getRoom(roomId);
   if (!room?.gameState) return;
   const gs = room.gameState;

@@ -24,8 +24,10 @@ import type {
 import type { LobbyRoom } from "../rooms";
 import { toPublicPlayer } from "../publicPlayer";
 import {
+  afterDisconnect,
   afterGrace,
   afterLeave,
+  afterPauseDeadline,
   connectedHumans,
   hasReconnectingHuman,
   resolveVote,
@@ -69,6 +71,8 @@ export interface BelaTiming {
   nextHandIdleMs?: number;
   /** Bar dva čovjeka: sljedeća ruka kreće sama (`AFK_CONFIG.nextHandAutoMs`); opciono. */
   nextHandAutoMs?: number;
+  /** Sam sa botovima, veza pukla usred ruke (`AFK_CONFIG.soloPauseMs`); opciono. */
+  soloPauseMs?: number;
   /** Quick Play: prozor za druge prave igrače (isto kao Raub). */
   matchWindowMs: number;
 }
@@ -87,7 +91,7 @@ export interface BelaDeps {
   /** Test: brže odluke bota. */
   botThinkMs?: () => number;
   onMatchStarted?(room: LobbyRoom): void;
-  onMatchEnded?(room: LobbyRoom, reason: "completed" | "abandoned", extra?: { stalled?: boolean }): void;
+  onMatchEnded?(room: LobbyRoom, reason: "completed" | "abandoned", extra?: { stalled?: boolean; awaySince?: number | undefined }): void;
 }
 
 /** Ciljevi koje privatni sto prihvata (P-16); Quick Play 501 ili 1001 (od 1.5.2). */
@@ -166,6 +170,8 @@ export class BelaTables {
   private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Sobe koje se upravo zatvaraju kao zaglavljene — `stalled` u `match_ended`. */
   private readonly stalled = new Set<string>();
+  /** Sobe koje se zatvaraju jer se jedini čovjek nije vratio → kad je otpao. */
+  private readonly awaySince = new Map<string, number>();
   /** roomId → za koji potez je tajmer naoružan (da broadcast ne resetuje sat). */
   private readonly armedFor = new Map<string, string>();
   private readonly deadlines = new Map<string, number>();
@@ -323,6 +329,7 @@ export class BelaTables {
       }
       this.deps.onMatchEnded?.(room, s.phase === "match_finished" ? "completed" : "abandoned", {
         stalled: this.stalled.has(room.id),
+        awaySince: this.awaySince.get(room.id),
       });
     }
   }
@@ -585,6 +592,7 @@ export class BelaTables {
     if (!room || !s || player?.connectionStatus !== "reconnecting") return;
     const outcome = afterGrace({ phase: belaPausePhase(s), players: room.players }, handEndWaited);
     if (outcome === "abandon") await this.abandon(roomId);
+    else if (outcome === "pause_solo") await this.pauseSolo(roomId);
     else if (outcome === "pause") await this.pause(roomId);
     else if (outcome === "wait_hand_end") {
       this.armGrace(roomId, playerId, this.deps.timing.handEndGraceMs, true);
@@ -598,6 +606,11 @@ export class BelaTables {
     const player = room.players.find((p) => p.id === playerId);
     if (!player || player.isBot || player.connectionStatus === "abandoned") return;
     player.connectionStatus = "reconnecting";
+    if (afterDisconnect({ phase: belaPausePhase(room.bela), players: room.players }) === "pause_solo") {
+      this.clearGrace(roomId, playerId);
+      await this.pauseSolo(roomId);
+      return;
+    }
     await this.broadcast(roomId);
     this.armGrace(roomId, playerId, this.deps.timing.graceMs, false);
   }
@@ -650,7 +663,11 @@ export class BelaTables {
     const it = room?.bela?.interruption;
     if (!room || !it) return;
     if (it.kind === "paused") {
-      await this.vote(roomId);
+      if (afterPauseDeadline(room) === "abandon") {
+        this.awaySince.set(roomId, it.startedAt);
+        await this.abandon(roomId);
+        this.awaySince.delete(roomId);
+      } else await this.vote(roomId);
       return;
     }
     const voterIds = connectedHumans(room.players).map((p) => p.id);
@@ -666,6 +683,11 @@ export class BelaTables {
     await this.broadcast(roomId); // gasi sat poteza (route)
     this.armPause(roomId);
     this.deps.log.info(`⏸ Bela ${roomId} pauza ${Math.round(durationMs / 1000)}s`);
+  }
+
+  /** Sam sa botovima: sto čeka jedinog čovjeka (samo tada — `soloWithBots`). */
+  private pauseSolo(roomId: string): Promise<void> {
+    return this.pause(roomId, this.deps.timing.soloPauseMs ?? AFK_CONFIG.soloPauseMs);
   }
 
   private async vote(roomId: string): Promise<void> {

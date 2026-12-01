@@ -337,6 +337,23 @@ describe("AFK — server je igrao umjesto čovjeka (27.11.2026)", () => {
       ],
     );
   });
+
+  test("away ide uz događaj; trajanje je do pucanja veze", () => {
+    const events = matchEndedEvents(match(table), {
+      mode: "quick_play",
+      reason: "abandoned",
+      startedAt: 1000,
+      now: 61_000,
+      away: true,
+    });
+    assert.deepEqual(
+      events.map((e) => [e.properties.away, e.properties.duration_ms]),
+      [
+        [true, 60_000],
+        [true, 60_000],
+      ],
+    );
+  });
 });
 
 describe("completedHumans — ko dobija završenu partiju na profilu", () => {

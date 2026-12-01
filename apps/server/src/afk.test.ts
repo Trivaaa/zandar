@@ -59,7 +59,7 @@ describe("isAfk — prag 50 % ručnih poteza", () => {
   });
 
   test("prag je konfiguracija", () => {
-    const cfg = { minManualShare: 0.8, nextHandIdleMs: 1, nextHandAutoMs: 1 };
+    const cfg = { minManualShare: 0.8, nextHandIdleMs: 1, nextHandAutoMs: 1, soloPauseMs: 1 };
     assert.equal(isAfk({ manual: 7, auto: 3 }, cfg), true);
     assert.equal(isAfk({ manual: 8, auto: 2 }, cfg), false);
   });

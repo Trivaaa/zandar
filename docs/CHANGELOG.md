@@ -3380,3 +3380,15 @@ Uz to ekran greške na našem (`app/global-error.tsx`, samo web: „Nešto je pu
 **Zamka:** umotavanje jednog teksta u `<span>` (dugme lista sa imenom) samo pomjeri pad na sljedeće mjesto (`insertBefore`) — zato cijela stranica, ne pojedinačna mjesta.
 
 **Provjereno:** pad ponovljen u headless Chromeu (tekst umotan u `<font>`), bez prevoda nema pada; HTML iz produkcijskog builda nosi oba atributa; ekran greške i „Učitaj ponovo" na `next start` (390×844); web 454 testa, typecheck, webpack build. **Nije provjereno:** pravi prevodilac (Chrome iOS/Android). Da je igrač stvarno imao upaljen prevod je zaključak, nema snimka sesije.
+
+## 253. Sam sa botovima: kad pukne veza, sto čeka 10 minuta (2026-12-01, `fix/solo-disconnect-pause`)
+
+**Povod:** pregled ocjena (`review_skipped` sa razlogom `friction`) pokazao je prekinute partije koje nisu ni izlazak ni čekanje na „Sljedeća ruka". PostHog od 30.11, `match_ended{abandoned}` bez `left`, `stalled` i `afk`, spojeno sa `human_count` iz `match_started`: 404, od toga **321 (79 %) jedan čovjek sa botovima** (Raub 195, Bela 86, Žandar 30, Remi 10). U 218 od 321 server je odigrao tačno jedan potez za igrača: sat poteza istekne jednom unutar 30 s (`GRACE_MS`), pa `afterGrace` raspusti sto jer nema povezanog čovjeka. Poziv ili druga aplikacija = partija nestane.
+
+**Šta (odluka vlasnika 1.12.2026, samo sa botovima):** `soloWithBots` (tačno jedno ljudsko SJEDIŠTE, ostalo botovi; broje se sjedišta, ne veze). Veza pukne usred ruke → sto se odmah pauzira na `AFK_CONFIG.soloPauseMs` (10 min, `SOLO_PAUSE_MS`), povratak nastavlja istu ruku sa punim satom, istek = prekid bez glasanja. Samo duži rok ne bi valjao: server bi 10 minuta igrao umjesto igrača. Odluke su u `pause.ts` (`afterDisconnect`, `afterGrace` → `pause_solo`, `afterPauseDeadline`); Žandar, Raub, Bela i Remi koriste postojeću pauzu, pa se oblik snapshota ne mijenja. Sto sa dva čovjeka (i kad je jedan otišao), rezultat ruke i namjeran izlazak: bez promjene. Poker nema pauzu i nije dirnut (`sitting_out`, 60 s pa `leave`, pa njegov `left` u PostHogu sadrži i pukle veze).
+
+**Analitika:** `match_ended.away: true` kad se nije vratio; `duration_ms` do pucanja veze, ne do isteka. Prekid i statistika stižu do 10 min kasnije.
+
+**Traka „Vrati se za sto":** Raub, Bela i Remi uz pauzu sad vraćaju `waitingForMe` i `myTurn: false` (ranije bi pisalo „IGRA SE BEZ TEBE"). Posljedica: ko tapne „Igraj" umjesto trake, do 10 minuta dobija list „Već igraš X" (ranije 30 s).
+
+**Provjereno:** server 484 testa, typecheck; E2E na pravom serveru (skraćeni rokovi) za sve četiri igre — sto stoji (`stateVersion` isti), povratak, istek, stari rok ne prekida — i restart usred pauze (Raub, Žandar); kontrola sa dva čovjeka. Zamka: `remi: revanš koristi ista kućna pravila` ponekad istekne na 30 s kad cio skup radi paralelno (sam prolazi). **Nije provjereno:** uređaj (aplikacija u pozadini), staging.
