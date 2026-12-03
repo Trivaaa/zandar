@@ -106,6 +106,8 @@ export function swapMeldJoker(
 ): { shape: RemiMeldShape; joker: RemiCard } | null {
   if (!isNatural(card)) return null;
   if (shape.kind === "set") {
+    // Džoker se oslobađa tek četvrtom pravom kartom, svih četiriju boja.
+    if (shape.slots.filter((s) => isNatural(s.card)).length !== 3) return null;
     if (card.rank !== shape.rank) return null;
     if (shape.slots.some((s) => isNatural(s.card) && s.card.suit === card.suit)) return null;
   } else if (card.suit !== shape.suit) return null;

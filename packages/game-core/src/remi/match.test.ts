@@ -157,6 +157,19 @@ describe("gomila (odluka 3, P-10, P-11)", () => {
 });
 
 describe("zamjena džokera (odluka 5)", () => {
+  it("grupa zadržava džokera do četvrte prave karte; prerani commit je odbijen", () => {
+    const s = setup({ hands: ["JD JH 2H 4C", JUNK2], opened: ["p0"], melds: [["p1", "JS JC Jk"]] });
+    expect(() => commit(s, [swap("m1", "JD")], "2H")).toThrow("INVALID_SWAP");
+    const third = commit(s, [lay("m1", "JD")], "2H");
+    expect(third.melds[0]!.slots).toHaveLength(4);
+    expect(third.melds[0]!.slots.some((x) => x.card.joker)).toBe(true);
+    expect(hand(third)).not.toContain("joker-1");
+    const fourth = commit(s, [lay("m1", "JD"), swap("m1", "JH")], "2H");
+    expect(fourth.melds[0]!.slots).toHaveLength(4);
+    expect(fourth.melds[0]!.slots.every((x) => !x.card.joker)).toBe(true);
+    expect(hand(fourth)).toContain("joker-1");
+    expect(full(fourth)).toBe(true);
+  });
   const mk = (rules = {}) =>
     setup({ hands: ["6D 9S 10S 2H 4C", JUNK2], opened: ["p0"], melds: [["p1", "5D Jk 7D"]], rules });
   const strict = { swappedJokerMustUse: true };

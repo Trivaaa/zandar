@@ -301,3 +301,6 @@ Kad Google odobri 1.2.0 i stigne na uređaj: Google prijava i registracija u pro
 
 ### Remi — dopuna 3.12.2026
 Svaki potez čovjeka dok sam ne otvori traje 120 s, nakon otvaranja 60 s; nova ruka vraća 120 s do otvaranja. Botov tempo ostaje isti. Web i postojeći staging APK koriste serverski početak i rok za brojač, pa novi paket nije potreban za ovu dopunu. Samo staging; changelog 256 zamjenjuje ograničenje na prvi potez iz 254.
+
+### Remi — džoker u grupi, 3.12.2026
+Džoker ostaje u grupi uz treću prirodnu kartu; uzima se tek četvrtom prirodnom kartom različite boje. Nizovi nepromijenjeni. Zajednički motor, server i staging web/APK; changelog 257.

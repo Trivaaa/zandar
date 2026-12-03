@@ -107,7 +107,7 @@ Sve vrijednosti su parametri u `RemiRulesConfig` (`DEFAULT_REMI_RULES`), kao kod
 
 - Igrač koji je otvorio smije uzeti džokera iz kombinacije na stolu ako u nju stavi baš kartu koju džoker predstavlja (istu vrijednost i boju) **(odluka 5)**.
 - Uzeti džoker mora iskoristiti u istom potezu: u novoj kombinaciji ili doložen. Ne smije ga zadržati u ruci ni baciti **(odluka 5)**.
-- U grupi od 3 karte sa džokerom džoker predstavlja bilo koju od dvije boje koje nedostaju; mijenja ga prava karta bilo koje od te dvije boje. Igrač ništa ne bira, isti princip kao odluka 12 **(odluka 12, P-16)**.
+- U grupi istih vrijednosti džoker se uzima tek četvrtom pravom kartom, kada su zastupljene sve četiri boje. Na J♠ J♣ Dž dodavanje J♦ ostavlja J♠ J♣ J♦ Dž; tek J♥ zamjenjuje džokera. Zamjena u nizu ostaje tačnom kartom na njegovom mjestu. **Ispravka vlasnika 3.12.2026, zamjenjuje ranije pravilo grupe iz odluke 12 / P-16.**
 
 ### Kraj ruke
 

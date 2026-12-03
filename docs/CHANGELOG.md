@@ -3420,3 +3420,9 @@ Dopuna vlasnika: duži rok nije samo za prvi krug. Svaki čovjek ima 120 s dok s
 Server bira rok iz `seat.opened`; vučenje i ponovno slanje stanja i dalje ne resetuju već pokrenuti sat. Razvojni pregled usklađen. Nema izmjene snapshota, protokola niti mobilnog paketa: postojeći staging APK i web prikazuju serverov rok.
 
 Prošlo 26/26 serverskih Remi testova, provjera tipova svih paketa i lint izmijenjenog web fajla. Regresija pokriva 2/3/4 igrača kroz više krugova, pojedinačno otvaranje, nepromijenjen tekući sat, naredni kraći potez, novu ruku/ispadanje i nepromijenjen tempo bota. Objava samo na staging; produkcija nije dirana.
+
+## 257. Remi — džoker iz grupe tek četvrtom pravom kartom (3.12.2026)
+
+Ispravka vlasnika: JS JC Dž + JD ostavlja tri prava žandara i džokera na stolu; tek JH oslobađa džokera i ostavlja prirodnu četvorku. Zajednički motor sada odbija swap grupe dok nema tri prirodne karte, uz postojeću provjeru vrijednosti i boje. Doložavanje treće karte i zamjena u nizovima ostaju važeći. Pravilo koriste server, bot i lokalni nacrt weba/APK-a; tekst pravila osvježen.
+
+Provjera: 112 Remi testova motora (uključujući simulacije botova), 32 web Remi testa, typecheck svih paketa i ciljani lint prošli. Regresija pokriva odbijen prerani commit, treću/četvrtu kartu, očuvanje karata, završenost grupe i vraćanje koraka. Samo staging web/server i zaseban staging APK; produkcija izvan opsega.

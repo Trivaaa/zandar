@@ -132,11 +132,19 @@ describe("zamjena džokera (odluke 5 i 12)", () => {
     expect(swapMeldJoker(m, c("6H"))).toBeNull();
     expect(swapMeldJoker(m, c("8D"))).toBeNull();
   });
-  it("u grupi bilo koja boja koja nedostaje", () => {
-    const m = must("KS KH Jk");
-    expect(swapMeldJoker(m, c("KD"))).not.toBeNull();
-    expect(swapMeldJoker(m, c("KC"))).not.toBeNull();
-    expect(swapMeldJoker(m, c("KS'"))).toBeNull();
+  it("u grupi tek četvrta prava karta oslobađa džokera", () => {
+    const m = must("JS JC Jk");
+    expect(swapMeldJoker(m, c("JD"))).toBeNull();
+    expect(swapMeldJoker(m, c("JH"))).toBeNull();
+    const three = layoffMeld(m, c("JD"), R)!;
+    expect(three.slots).toHaveLength(4);
+    expect(three.slots.some((s) => s.card.joker)).toBe(true);
+    expect(swapMeldJoker(three, c("JS'"))).toBeNull();
+    expect(swapMeldJoker(three, c("QH"))).toBeNull();
+    const four = swapMeldJoker(three, c("JH"))!;
+    expect(four.joker.joker).toBe(true);
+    expect(four.shape.slots).toHaveLength(4);
+    expect(four.shape.slots.every((s) => !s.card.joker)).toBe(true);
   });
   it("bez džokera i džokerom ne", () => {
     expect(swapMeldJoker(must("5D 6D 7D"), c("6D'"))).toBeNull();

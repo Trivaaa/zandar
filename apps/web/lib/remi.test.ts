@@ -87,6 +87,20 @@ const ok = (r: ReturnType<typeof draftMeld>): RemiDraft => {
 };
 
 describe("remi: nacrt poteza", () => {
+  test("grupa: treća prava karta ostavlja džokera, četvrta ga uzima; vraćanje obnavlja grupu", () => {
+    const m: RemiMeld = { kind: "set", rank: "J", id: "m1", ownerId: "p1", slots: cs("JS JC Jk").map((card) => ({ card, pos: 0 })) };
+    const v = view("JD JH 2H 4S", { melds: [m], myOpened: true });
+    assert.deepEqual(draftSwap(v, sel(v, "JD"), m.id), { ok: false, error: "INVALID_SWAP" });
+    const third = ok(draftOnto(v, sel(v, "JD"), m.id));
+    assert.equal(viewDraft(v, third).hand.some((card) => card.joker), false);
+    assert.equal(isCompletedRemiSet(viewDraft(v, third).melds[0]!), false);
+    const fourth = ok(draftSwap(v, sel(v, "JH", third), m.id));
+    assert.equal(viewDraft(v, fourth).hand.some((card) => card.joker), true);
+    assert.equal(isCompletedRemiSet(viewDraft(v, fourth).melds[0]!), true);
+    assert.equal(checkCommit(v, sel(v, "2H", fourth)).ok, true);
+    assert.deepEqual(undoDraftStep(fourth).ops, third.ops);
+    assert.equal(viewDraft(v, undoDraftStep(fourth)).hand.some((card) => card.joker), false);
+  });
   const HAND = "QS QD QC JH JD JS 8C 2H 4S";
   test("Vrati korak vraća proširenje kombinacije, a čuva prethodno slaganje", () => {
     const v = view("5C 6C 7C 8C 2H");

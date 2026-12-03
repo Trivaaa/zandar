@@ -65,6 +65,7 @@ export function RemiRulesBody({
             Poslije otvaranja{r.layoffInOpeningTurn ? " (i u istom potezu)" : ""} možeš doložiti na sve kombinacije na stolu i
             zamijeniti džokera pravom kartom{r.swappedJokerMustUse ? "; uzet džoker mora odmah na sto" : "; džoker ide u tvoju ruku"}.
           </li>
+          <li>U grupi istih vrijednosti džokera uzimaš tek četvrtom pravom kartom. U nizu ga mijenja tačna karta na njegovom mjestu.</li>
         </ul>
       </section>
       <section>
