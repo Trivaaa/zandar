@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ActiveTable, UpcomingGameSlug } from "@zandar/shared-types";
 
 import { HomeScreen } from "@/components/funnel/HomeScreen";
@@ -69,6 +70,7 @@ const IOS: Record<string, { place: "landing" | "match_end"; preview: IosWaitlist
 };
 
 export default function DevHomePage() {
+  const router = useRouter();
   const live = Number(useQueryParam("live") ?? "1");
   const pinParam = useQueryParam("pin");
   // Kačenje iz lista igre radi i ovdje (lokalno stanje, bez localStorage-a).
@@ -149,6 +151,7 @@ export default function DevHomePage() {
           loadingSlug={err ? layout.main.slug : null}
           {...(err ? { error: sr.quickSetup.error } : {})}
           onPlay={(game) => tap(game, () => setNameGame(game))}
+          onCreate={(game) => tap(game, () => router.push(`/create?game=${game.slug}`))}
           onFriends={() => setFriends(true)}
           onFeedback={() => undefined}
           showNav

@@ -301,11 +301,11 @@ export const sr = {
     /* Ime igre kao rijec; velika slova daje CSS (text-transform), jer citac
        ekrana ume da speluje 'ZANDAR' slovo po slovo. */
     play: "Igraj",
-    playSub: "protiv drugih igrača",
+    playSub: "brzo sjedni za sto",
     playLoading: "Tražim sto...",
     friends: "S prijateljima",
     create: "Napravi sto",
-    createSub: "i pozovi prijatelje",
+    createSub: "pozovi svoje društvo",
     /** „2 ili 4 igrača · ~10 min" */
     meta: (players: string, minutes: number) => `${players} · ~${minutes} min`,
     pinned: "Zakačeno",

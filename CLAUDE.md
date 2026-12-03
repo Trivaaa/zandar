@@ -307,3 +307,7 @@ Džoker ostaje u grupi uz treću prirodnu kartu; uzima se tek četvrtom prirodno
 
 ### Remi — pomoć pri potezu, 3.12.2026
 Dozvoljene kombinacije označene su radnjom „Dodaj“ / „Uzmi džokera“, uz preciznije razloge odbijanja i manjak bodova za otvaranje. Web + zasebni staging APK; changelog 258.
+
+### Početna — objašnjenja akcija (3.12.2026)
+
+Izričito odobreno za web i aplikaciju: jednako široka dugmad Igraj/Napravi sto, objašnjenja samo na prvoj kartici; web direktno pravi sto za izabranu igru. Zajednička komponenta HomeActions. Provjera prikaza 320/390/1440 px i stvarni staging Android; changelog 259. Samo staging izdanje.

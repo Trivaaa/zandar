@@ -366,6 +366,7 @@ export default function Home() {
           loadingSlug={(playing || playError) && !sheetOpen ? playingSlug : null}
           {...(playError && !sheetOpen ? { error: playError } : {})}
           onPlay={playGame}
+          onCreate={createGame}
           onSeen={doorSeen}
           onFriends={() => newTable({ kind: "friends" })}
           resumeSlot={resumeBar}

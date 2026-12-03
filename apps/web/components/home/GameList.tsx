@@ -2,7 +2,7 @@
 
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
-import { ArrowRightIcon, FriendsIcon } from "@/components/icons";
+import { HomeActions } from "@/components/home/HomeActions";
 import type { GameBadge, GameConfig } from "@/lib/games";
 import { sr } from "@/lib/sr";
 import { useSeenOnce } from "@/lib/useSeenOnce";
@@ -47,7 +47,7 @@ export function GameList({
   const busy = loadingSlug !== null && !error;
   return (
     <ul className="home-list" data-compact={compact || undefined}>
-      {items.map(({ game, badge }) => {
+      {items.map(({ game, badge }, index) => {
         const name = sr.games[game.slug].name;
         const mine = loadingSlug === game.slug;
         return (
@@ -80,28 +80,8 @@ export function GameList({
                 </p>
               </div>
             </div>
-            <div className="home-list__actions">
-              <button
-                type="button"
-                className="home-list__play"
-                onClick={() => onPlay(game)}
-                disabled={busy}
-                aria-busy={mine && busy}
-                aria-label={sr.home.playGame(name)}
-              >
-                {mine && busy ? sr.home.playLoading : sr.home.play}
-                {mine && busy ? null : <ArrowRightIcon className="home-list__icon" />}
-              </button>
-              <button
-                type="button"
-                className="home-list__create"
-                onClick={() => onCreate(game)}
-                aria-label={sr.home.createGame(name)}
-              >
-                <FriendsIcon className="home-list__icon" />
-                {sr.home.create}
-              </button>
-            </div>
+            <HomeActions game={game} hints={index === 0} loading={mine && busy} disabled={busy}
+              onPlay={() => onPlay(game)} onCreate={() => onCreate(game)} />
           </SeenLi>
         );
       })}

@@ -3434,3 +3434,9 @@ Postojeće mete kombinacija sada razlikuju „Dodaj“ i „Uzmi džokera“, sa
 Odbijeni tap i prevlačenje sada objašnjavaju pogrešnu vrijednost, ponovljenu boju, punu grupu, pogrešnu boju niza ili nepodesno mjesto u nizu. Poruka otvaranja prikazuje tačan broj bodova koji nedostaje. Dodir džokera uz dodavanje treće prave karte objašnjava da se uzima tek četvrtom. Zabrane motora (npr. prije otvaranja) ostaju primarne.
 
 Provjera: 33 Remi web testa, typecheck svih paketa, ciljani lint i staging Android build prošli. Lokalni Playwright tok provjerio Dodaj/Uzmi džokera, manjak 19 bodova, poruku za pogrešnu boju i vraćanje zamjene; granice oznaka na 640×360, 844×390 i 940×440, snimak zamjene pregledan. Samo staging web i zasebni staging APK. Produkcija netaknuta.
+
+## 259. Početna — dvije jasne akcije na webu i u aplikaciji (3.12.2026)
+
+Po odobrenom prikazu vlasnika, kartice imaju jednako široka dugmad bez ikonica: „Igraj“ i „Napravi sto“. Samo prva kartica prikazuje objašnjenja „brzo sjedni za sto“ i „pozovi svoje društvo“. Web dobija direktno pravljenje stola za izabranu igru kroz postojeću zaštitu aktivne partije. Dodir slike i dalje otvara brzu igru; najavljeni Tablić zadržava obavještenje. Tokovi igara i pravila nisu mijenjani.
+
+Provjereno: TypeScript, ciljani ESLint, raspored weba i aplikacije na 320/390/1440 px bez horizontalnog preliva; samo dva objašnjenja, prenos igre u /create i otvaranje brzog toka. Staging APK uspješno izgrađen, instaliran na povezani Android i početni ekran vizuelno pregledan. Objavljuje se samo staging.

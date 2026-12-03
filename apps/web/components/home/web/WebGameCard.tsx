@@ -2,7 +2,7 @@
 
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
-import { ArrowRightIcon } from "@/components/icons";
+import { HomeActions } from "@/components/home/HomeActions";
 import type { GameBadge, GameConfig } from "@/lib/games";
 import { sr } from "@/lib/sr";
 import { useSeenOnce } from "@/lib/useSeenOnce";
@@ -26,11 +26,7 @@ export function GameFan({ game, className }: { game: GameConfig; className: stri
   );
 }
 
-/**
- * Kartica igre na web početnoj (W1, W1b, W2): slika u boji igre, naziv sa
- * oznakom u istom redu, podnaslov i jedno žuto „Igraj". Cijela kartica je JEDNO
- * dugme — dodir na sliku radi isto što i „Igraj" (spec). Samo prikaz.
- */
+/** Artwork opens quick play; sibling actions also offer a private table. */
 export function WebGameCard({
   game,
   badge,
@@ -38,6 +34,8 @@ export function WebGameCard({
   disabled,
   error,
   onPlay,
+  onCreate,
+  hints = false,
   onSeen,
 }: {
   game: GameConfig;
@@ -48,6 +46,8 @@ export function WebGameCard({
   /** Greška traženja za ovu igru — stoji umjesto podnaslova. */
   error?: string | undefined;
   onPlay: () => void;
+  onCreate: () => void;
+  hints?: boolean;
   /** Kartica je stvarno viđena (lažna vrata: analitika). Jednom po prikazu. */
   onSeen?: (() => void) | undefined;
 }) {
@@ -57,9 +57,10 @@ export function WebGameCard({
   const ref = useSeenOnce<HTMLLIElement>(onSeen);
   return (
     <li ref={ref} className="web-card" data-tint={game.tint}>
+      <div className="web-card__hit">
       <button
         type="button"
-        className="web-card__hit"
+        className="web-card__art-button"
         onClick={onPlay}
         disabled={disabled}
         aria-busy={loading}
@@ -82,11 +83,10 @@ export function WebGameCard({
             </span>
           </span>
         </span>
-        <span className="web-card__play">
-          {loading ? sr.home.playLoading : door ? sr.homeWeb.doorPlay : sr.home.play}
-          {loading ? null : <ArrowRightIcon className="web-card__arrow" />}
-        </span>
       </button>
+      <HomeActions game={game} hints={hints} loading={loading} disabled={disabled}
+        onPlay={onPlay} onCreate={onCreate} />
+      </div>
     </li>
   );
 }

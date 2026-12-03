@@ -18,6 +18,7 @@ export type WebHomeProps = {
   loadingSlug: string | null;
   error?: string | undefined;
   onPlay: (game: GameConfig) => void;
+  onCreate: (game: GameConfig) => void;
   /** Lažna vrata: kartica viđena (analitika). */
   onSeen?: ((game: GameConfig) => void) | undefined;
   onFriends: () => void;
@@ -37,7 +38,7 @@ export type WebHomeProps = {
 /**
  * Početna za web — novi igrači (tabla „UI · Početna za web", W1/W1b/W2). Bez
  * naziva na vrhu: posjetilac je došao zbog igre, pa ekran počinje trakom
- * aplikacije i karticama. Jedno žuto dugme po kartici; „s kim" je jedan red
+ * aplikacije i karticama. Dvije akcije po kartici; „s kim" je jedan red
  * ispod. Aplikacija NE koristi ovaj ekran (`isNative` → `HomeScreen`).
  * Samo prikaz: bez skladišta i bez rutiranja.
  */
@@ -46,6 +47,7 @@ export function WebHome({
   loadingSlug,
   error,
   onPlay,
+  onCreate,
   onSeen,
   onFriends,
   onFeedback,
@@ -64,7 +66,7 @@ export function WebHome({
         {/* Desktop (V4): uz traku naslov kaže „Ili izaberi novu igru". */}
         <h1 className="web-home__title">{resumeSlot ? sr.homeResume.orNew : sr.homeWeb.title}</h1>
         <ul className="web-home__games" data-count={items.length}>
-          {items.map(({ game, badge }) => {
+          {items.map(({ game, badge }, index) => {
             const mine = loadingSlug === game.slug;
             return (
               <WebGameCard
@@ -75,6 +77,8 @@ export function WebHome({
                 disabled={busy}
                 error={mine ? error : undefined}
                 onPlay={() => onPlay(game)}
+                onCreate={() => onCreate(game)}
+                hints={index === 0}
                 onSeen={onSeen ? () => onSeen(game) : undefined}
               />
             );
