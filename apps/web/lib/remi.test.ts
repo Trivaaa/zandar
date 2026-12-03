@@ -41,7 +41,14 @@ import {
 import { houseChanges, parseStoredHouse } from "./remiHouse";
 import { handIndexAt, remiLayout, type RemiStage } from "./remiLayout";
 import { remiEnabled } from "./remiRelease";
-import { remiReportSnapshot, signed } from "./remiView";
+import { remiReportSnapshot, remiTurnSeconds, signed } from "./remiView";
+
+test("brojač koristi puni serverski rok: prvi 120 s, obični 60 s", () => {
+  const rules = createRemiRules(4);
+  assert.equal(remiTurnSeconds({ rules, turnStartsAt: 5000, turnDeadline: 125000 }), 120);
+  assert.equal(remiTurnSeconds({ rules, turnStartsAt: 5000, turnDeadline: 65000 }), 60);
+  assert.equal(remiTurnSeconds({ rules }), rules.turnTimeoutSeconds);
+});
 
 const S: Record<string, Suit> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 const c = (t: string): RemiCard =>

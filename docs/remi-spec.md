@@ -154,7 +154,7 @@ Sve vrijednosti su parametri u `RemiRulesConfig` (`DEFAULT_REMI_RULES`), kao kod
 | P-20 | Neriješeno poslije 5 ruku | Dijeljeno mjesto | Igra se još jedna ruka | |
 | P-21 | Svi preostali ispadnu u istoj ruci | Pobjeđuje manji zbir | Nastavlja se do jednog ispod 1001 | |
 | P-22 | Telefon uspravno | Remi sto samo položeno | Oba rasporeda | |
-| P-23 | Rok poteza | 40 s (vučenje + slaganje + bacanje) | 30 s / 60 s | |
+| P-23 | Rok poteza | Čovjek: prvi potez u svakoj ruci 120 s, naredni 60 s (vučenje + slaganje + bacanje). Botovi zadržavaju postojeći tempo. | — | Potvrđeno 3.12.2026; web + server, bez mobilnog paketa |
 | P-24 | Brza igra | 4 igrača, 5 ruku | 3 igrača (kraći meč) | |
 | P-25 | Karta sa gomile koja ne može na sto | Smije se vratiti dok potez nije završen, pa vuče iz špila (ludara, onlinekazinosrbija) | Igra unaprijed ne dozvoli uzimanje | |
 | P-26 | Džoker uz drugu kartu | Druga karta na vrh gomile, džoker ispod (ne može se uzeti); kao zadnja karta džoker smije sam (forestrummy) | Džoker na vrh; zadnja karta ne smije biti sam džoker | |

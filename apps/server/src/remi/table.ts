@@ -56,6 +56,8 @@ export interface RemiSocketLike {
 export interface RemiTiming {
   /** Rok cijelog poteza (P-23). */
   turnMs: number;
+  /** Prvi potez svakog čovjeka u svakoj ruci; botovi koriste postojeći tempo. */
+  firstHumanTurnMs?: number;
   /** Trajanja prikaza; bez polja `REMI_PACE`. */
   pace?: RemiPace;
   /** Rok za povratak prije pauze (kao Žandar `GRACE_MS`). */
@@ -315,13 +317,17 @@ export class RemiTables {
       this.clearAct(room.id);
       this.armedFor.set(room.id, key);
       const now = Date.now();
+      const player = room.players.find((p) => p.id === pid);
+      const firstRound = s.turnNo <= s.seats.filter((seat) => !seat.out).length;
+      const turnMs = player && !player.isBot && firstRound
+        ? (this.deps.timing.firstHumanTurnMs ?? 120_000)
+        : this.deps.timing.turnMs;
       // Jedan sat za cijeli potez: kreće poslije priče, i vučenje ga ne vraća na početak.
       if (this.clockFor.get(room.id) !== turn) {
         this.clockFor.set(room.id, turn);
         this.turnStarts.set(room.id, now + show);
-        this.deadlines.set(room.id, now + show + this.deps.timing.turnMs);
+        this.deadlines.set(room.id, now + show + turnMs);
       }
-      const player = room.players.find((p) => p.id === pid);
       if (player?.isBot) {
         const think = this.deps.botThinkMs?.() ?? remiBotThinkMs(DEFAULT_REMI_BOT_CONFIG, this.rng);
         this.actTimers.set(room.id, setTimeout(() => this.botAct(room.id, pid), show + think));

@@ -78,6 +78,7 @@ function setup(r: LobbyRoom, sockets: RemiSocketLike[] = [], timing: Partial<Rem
     log: { info: () => {}, error: () => {} },
     timing: {
       turnMs: 60_000,
+      firstHumanTurnMs: timing.turnMs ?? 120_000,
       pace: FAST,
       graceMs: 60_000,
       handEndGraceMs: 60_000,
@@ -145,6 +146,50 @@ describe("remi: ulaz", () => {
 });
 
 describe("remi: sto", () => {
+  for (const count of [2, 3, 4]) {
+    test(`${count} igrača: svako dobija 120 s prvi put u svakoj ruci, zatim 60 s`, async () => {
+      const r = room(Array.from({ length: count }, (_, i) => human(`h${i}`, i)));
+      const { t } = setup(r);
+      t.start(r);
+      for (let deal = 1; deal <= 2; deal++) {
+        const active = r.remi!.seats.filter((s) => !s.out).length;
+        for (let turn = 1; turn <= active * 2; turn++) {
+          const pid = r.remi!.currentPlayerId!;
+          const before = t.payload(r, pid)!;
+          assert.equal(before.turnDeadline! - before.turnStartsAt!, turn <= active ? 120_000 : 60_000);
+          await t.broadcast(r.id);
+          assert.equal(t.payload(r, pid)!.turnDeadline, before.turnDeadline);
+          if (r.remi!.step === "draw") {
+            assert.deepEqual(await t.act(r.id, pid, { type: "draw" }), { ok: true });
+            assert.equal(t.payload(r, pid)!.turnDeadline, before.turnDeadline);
+          }
+          const card = r.remi!.seats.find((s) => s.playerId === pid)!.hand.find((c) => !c.joker)!;
+          assert.deepEqual(await t.act(r.id, pid, { type: "commit", takePile: false, ops: [], discard: [card.id] }), { ok: true });
+        }
+        if (deal === 1) {
+          r.remi!.phase = "hand_complete";
+          // Ispadanje mijenja broj aktivnih mjesta u narednoj ruci.
+          if (count > 2) r.remi!.seats.at(-1)!.out = true;
+          assert.deepEqual(await t.nextHand(r.id, "h0"), { ok: true });
+        }
+      }
+    });
+  }
+
+  test("bot zadržava obični sat i odigra po svom tempu u prvom krugu", async () => {
+    const r = room([human("h", 0), bot("b", 1)]);
+    const { t } = setup(r, [], {}, 5);
+    t.start(r);
+    if (r.remi!.currentPlayerId === "h") {
+      const card = r.remi!.seats.find((s) => s.playerId === "h")!.hand.find((c) => !c.joker)!;
+      await t.act(r.id, "h", { type: "commit", takePile: false, ops: [], discard: [card.id] });
+    }
+    const view = t.payload(r, "h")!;
+    assert.equal(view.currentPlayerId, "b");
+    assert.equal(view.turnDeadline! - view.turnStartsAt!, 60_000);
+    await until(() => r.remi!.currentPlayerId === "h", 2000);
+  });
+
   test("kućna pravila iz sobe, i bez njih podrazumijevana", () => {
     const a = room([human("h", 0), human("g", 1)], { remiHouse: parseRemiHouse({ hands: 3, opening: 41 }) });
     setup(a).t.start(a);

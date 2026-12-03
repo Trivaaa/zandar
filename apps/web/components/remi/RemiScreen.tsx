@@ -56,7 +56,7 @@ import {
   type RemiTokens,
   type SeatPos,
 } from "@/lib/remiLayout";
-import { remiCardShort, remiOverlayPhase, remiReportContext, remiReportSnapshot, signed } from "@/lib/remiView";
+import { remiCardShort, remiOverlayPhase, remiReportContext, remiReportSnapshot, remiTurnSeconds, signed } from "@/lib/remiView";
 import type { Origin } from "@/lib/remiBeat";
 import { arrangeSeats } from "@/lib/seating";
 import { playSfx } from "@/lib/sound";
@@ -139,7 +139,7 @@ export function RemiScreen(props: RemiScreenProps) {
   const needDraw = view.step === "draw" && !draft.takePile;
   const canCompose = canAct && !needDraw;
 
-  const total = live.rules.turnTimeoutSeconds;
+  const total = remiTurnSeconds(live);
   const turnSeconds = Math.min(total, useCountdown(live.turnDeadline, total));
   const pauseTotalMs = live.interruption ? Math.max(1, live.interruption.endsAt - live.interruption.startedAt) : 1;
   const pauseSeconds = useCountdown(live.interruption?.endsAt, pauseTotalMs / 1000);

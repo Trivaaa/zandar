@@ -5,6 +5,14 @@ import { sr } from "./sr";
 
 const SYMBOL = { spades: "♠", hearts: "♥", diamonds: "♦", clubs: "♣" } as const;
 
+/** Trajanje određuje server; prvi ljudski potez može biti duži od običnog. */
+export function remiTurnSeconds(v: Pick<RemiGamePayload, "turnDeadline" | "turnStartsAt" | "rules">): number {
+  if (v.turnDeadline !== undefined && v.turnStartsAt !== undefined && v.turnDeadline > v.turnStartsAt) {
+    return (v.turnDeadline - v.turnStartsAt) / 1000;
+  }
+  return v.rules.turnTimeoutSeconds;
+}
+
 /** „7♥", „Dž". */
 export const remiCardShort = (c: RemiCard): string => (c.joker ? sr.remi.jokerShort : `${c.rank}${SYMBOL[c.suit]}`);
 

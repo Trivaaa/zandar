@@ -3392,3 +3392,11 @@ Uz to ekran greške na našem (`app/global-error.tsx`, samo web: „Nešto je pu
 **Traka „Vrati se za sto":** Raub, Bela i Remi uz pauzu sad vraćaju `waitingForMe` i `myTurn: false` (ranije bi pisalo „IGRA SE BEZ TEBE"). Posljedica: ko tapne „Igraj" umjesto trake, do 10 minuta dobija list „Već igraš X" (ranije 30 s).
 
 **Provjereno:** server 484 testa, typecheck; E2E na pravom serveru (skraćeni rokovi) za sve četiri igre — sto stoji (`stateVersion` isti), povratak, istek, stari rok ne prekida — i restart usred pauze (Raub, Žandar); kontrola sa dva čovjeka. Zamka: `remi: revanš koristi ista kućna pravila` ponekad istekne na 30 s kad cio skup radi paralelno (sam prolazi). **Nije provjereno:** uređaj (aplikacija u pozadini), staging.
+
+## 254. Remi: prvi ljudski potez 120 sekundi (2026-12-03, `codex/remi-first-turn-120`)
+
+Po povratnoj informaciji vlasnika, slaganje početne ruke traži više od 60 sekundi. Svaki čovjek dobija 120 s za prvi potez u svakoj ruci, naredni ostaju 60 s. Prvi krug broji aktivna sjedišta, pa radi i poslije ispadanja. Botovi zadržavaju obični rok i postojeći tempo odlučivanja/animacija. Vučenje i ponovno slanje stanja ne resetuju sat. Nema novog oblika snapshota.
+
+Server određuje rok; web brojač čita trajanje iz `turnDeadline - turnStartsAt`, uz rezervu iz pravila za stara stanja. Opseg izdanja: staging web + server, bez APK/AAB-a i produkcije.
+
+Provjere: regresijski testovi za 2/3/4 igrača, narednu ruku i ispadanje, nepromijenjen sat poslije vučenja/broadcasta, botov tempo i web brojač. Prošlo: server Remi 26/26, web Remi 28/28, provjera tipova svih paketa, lint izmijenjenih web fajlova i web webpack build. Nije ručno provjereno na telefonu.
