@@ -1,3 +1,5 @@
+import { newTelemetryId } from "./raubTelemetry";
+import { readQuickPlayPrefsRaw } from "./quickPlayPrefs";
 import { CLIENT_GAMES } from "@/lib/clientGames";
 import { getGuestId } from "@/lib/guestId";
 import {
@@ -95,11 +97,12 @@ export async function createRoom(input: {
   /** Remi: kućna pravila stola. */
   remiHouse?: RemiHouse;
 }): Promise<CreateRoomResponse> {
-  track("play_requested", { mode: "private_room", game: input.game ?? "zandar" });
+  const playRequestId = input.game === "raub" ? newTelemetryId() : undefined;
+  track("play_requested", { mode: "private_room", game: input.game ?? "zandar", ...(playRequestId ? { play_request_id: playRequestId, start_score: input.targetScore } : {}) });
   const res = await fetch(`${API_BASE}/api/rooms`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ ...input, ...analyticsIdentity() }),
+    body: JSON.stringify({ ...input, ...analyticsIdentity(), ...(playRequestId ? { playRequestId, startScoreSource: "private_host" } : {}) }),
   });
   if (!res.ok) {
     const err = await res.json();
@@ -334,9 +337,20 @@ export async function quickPlay(input: {
   /** Remi: pravila brze igre iz podešavanja. */
   remiHouse?: RemiHouse;
 }, analytics: { guest?: true } = {}): Promise<QuickPlayResponse> {
-  // `guest` ide samo u analitiku, ne serveru.
+  const playRequestId = input.game === "raub" ? newTelemetryId() : undefined;
+  let startScoreSource = "unknown";
+  if (playRequestId) {
+    try {
+      const raw = readQuickPlayPrefsRaw("raub");
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved && [11, 21].includes(saved.targetScore) && saved.targetScore === input.startScore) startScoreSource = "saved_preference";
+      else if (!raw && (input.startScore === undefined || input.startScore === 21)) startScoreSource = "default";
+    } catch { /* malformed storage means unknown provenance */ }
+  }
+  // guest ide samo u analitiku, ne serveru.
   track("play_requested", {
     mode: "quick_play",
+    ...(playRequestId ? { play_request_id: playRequestId } : {}),
     game: input.game ?? "zandar",
     ...(input.game === "raub" && input.startScore !== undefined ? { start_score: input.startScore } : {}),
     ...(input.game === "bela" && input.belaTarget !== undefined ? { target_score: input.belaTarget } : {}),
@@ -347,6 +361,7 @@ export async function quickPlay(input: {
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify({
       ...input,
+      ...(playRequestId ? { playRequestId, startScoreSource } : {}),
       ...analyticsIdentity(),
     }),
   });

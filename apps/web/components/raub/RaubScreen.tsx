@@ -60,6 +60,8 @@ import { sr } from "@/lib/sr";
 import { useCountdown } from "@/lib/useCountdown";
 import { trickSnapOf } from "@/lib/trickSound";
 import { trickStageVisible } from "@/lib/trickView";
+import { useRaubTelemetry } from "@/lib/useRaubTelemetry";
+import type { RaubContinueRequest } from "@zandar/shared-types";
 import { useTrickSound } from "@/lib/useTrickSound";
 
 import {
@@ -91,7 +93,7 @@ export type RaubScreenProps = {
   /** Javni sto (Quick Play): kraj meča nudi „Igraj ponovo", ne revanš. */
   isQuickPlay: boolean;
   onAction: (action: RaubAction) => Promise<void>;
-  onNextHand: () => Promise<void>;
+  onNextHand: (request?: RaubContinueRequest) => Promise<void>;
   onRematch: () => Promise<void>;
   /** Novi javni Raub sto (Igraj ponovo). */
   onNewTable: () => Promise<void>;
@@ -474,6 +476,13 @@ export function RaubScreen({
   const hasSides = Boolean(seats.oppL || seats.oppR);
   const biddingNow = state.phase === "playing" && (state.step === "seven_choice" || state.step === "bidding" || (state.step === "swap_seven" && state.exchangeOrder === null));
   const showSummary = handOver && !holding && state.lastHand !== null;
+  const trackedNextHand = useRaubTelemetry({
+    matchId: state.matchId, roomId: state.roomId, handNo: state.dealNo, stateVersion: state.stateVersion,
+    phase: state.phase, step: state.step ?? "unknown", review: showSummary && !matchOver,
+    details: tableOpen || rulesOpen || menuOpen || leaveOpen || interrupted,
+    host: me?.isHost === true, countdown: state.nextHandAt !== undefined, offline,
+    continuationActionId: state.continuationActionId,
+  });
   const mode: "quick" | "host" | "guest" = isQuickPlay ? "quick" : me?.isHost ? "host" : "guest";
   const host = state.players.find((p) => p.isHost);
 
@@ -630,7 +639,7 @@ export function RaubScreen({
             hostName={host?.displayName ?? ""}
             nextHandAt={state.nextHandAt}
             busy={busy}
-            onNextHand={() => void run(onNextHand)}
+            onNextHand={() => void run(() => trackedNextHand(onNextHand))}
             onTable={() => setTableOpen(true)}
           />
         ) : null}

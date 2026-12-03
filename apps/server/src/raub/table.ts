@@ -1,3 +1,5 @@
+import { initRaubTelemetry, observeRaub, raubMove, type RaubCapture } from "./telemetry";
+import { telemetryId, type RaubContinueRequest, type RaubHandTrigger, type RaubEndTrigger } from "@zandar/shared-types";
 import {
   DEFAULT_RAUB_BOT_CONFIG,
   applyRaubAction,
@@ -94,6 +96,7 @@ export interface RaubDeps {
   rng?: () => number;
   /** Test: brže odluke bota. */
   botThinkMs?: () => number;
+  onTelemetry?(capture: RaubCapture): void;
   onMatchStarted?(room: LobbyRoom): void;
   onMatchEnded?(room: LobbyRoom, reason: "completed" | "abandoned", extra?: { stalled?: boolean; awaySince?: number | undefined }): void;
 }
@@ -209,6 +212,8 @@ export class RaubTables {
     });
     room.status = "playing";
     delete room.matchingUntil;
+    initRaubTelemetry(room, Date.now(), true);
+    this.telemetry(room, "match_start");
     this.deps.onMatchStarted?.(room);
     this.deps.log.info(`🂡 Raub meč ${matchId} počinje (${seated.length} igrača)`);
     void this.broadcast(room.id);
@@ -255,6 +260,8 @@ export class RaubTables {
     const nextHand = this.autoNextHandAt(room);
     return {
       ...getRaubView(s, viewerId),
+      ...(room.raubTelemetry?.continuation?.playerId === viewerId && room.raubTelemetry.continuation.handNo === s.dealNo - 1
+        ? { continuationActionId: room.raubTelemetry.continuation.actionId } : {}),
       // Bez `teamId`: Raub nema timove, a 4P soba ga nasljeđuje iz Žandar pravila.
       players: room.players.map((p) => {
         const { teamId: _team, ...pub } = toPublicPlayer(p);
@@ -298,7 +305,14 @@ export class RaubTables {
   }
 
   /** Ko je na potezu i šta server čeka; kraj meča. Pauza gasi sat poteza. */
+  private telemetry(room: LobbyRoom, trigger: RaubHandTrigger = "unknown"): void {
+    try {
+      for (const c of observeRaub(room, Date.now(), trigger)) this.deps.onTelemetry?.(c);
+    } catch (err) { this.deps.log.error(`Raub telemetry: ${err}`); }
+  }
+
   private route(room: LobbyRoom): void {
+    this.telemetry(room);
     const s = room.raub;
     if (!s) return;
 
@@ -397,7 +411,7 @@ export class RaubTables {
     if (!room || !s || s.phase !== "hand_complete" || s.interruption || s.dealNo !== dealNo) return;
     this.stalled.add(roomId);
     this.deps.log.info(`⏳ Raub sto ${roomId}: niko nije pokrenuo sljedeću ruku — prekid`);
-    await this.abandon(roomId);
+    await this.abandon(roomId, "next_hand_idle");
     this.stalled.delete(roomId);
   }
 
@@ -406,7 +420,7 @@ export class RaubTables {
     const s = room?.raub;
     if (!room || !s || s.phase !== "hand_complete" || s.interruption || s.dealNo !== dealNo) return;
     this.deps.log.info(`⏭ Raub sto ${roomId}: sljedeća ruka sama`);
-    this.dealNext(room);
+    this.dealNext(room, "multihuman_timeout");
     await this.broadcast(roomId);
   }
 
@@ -444,7 +458,10 @@ export class RaubTables {
       return;
     }
     const player = room.players.find((p) => p.id === pid);
-    if (player && !player.isBot) countMove(room, s.matchId, pid, "auto");
+    if (player && !player.isBot) {
+      countMove(room, s.matchId, pid, "auto");
+      raubMove(room, pid, "auto", s.step ?? "unknown");
+    }
     this.deps.emitToRoom?.(roomId, "game:autoPlay", { playerId: pid, displayName: player?.displayName ?? "" });
     void this.broadcast(roomId);
   }
@@ -458,6 +475,7 @@ export class RaubTables {
     if (room.raub.interruption) return { ok: false, error: "GAME_PAUSED" };
     const req = parseRaubAction(raw);
     if (!req) return { ok: false, error: "INVALID_PAYLOAD" };
+    const step = room.raub.step ?? "unknown";
     try {
       room.raub = applyRaubAction(room.raub, playerId, req);
     } catch (err) {
@@ -465,23 +483,32 @@ export class RaubTables {
     }
     // Prije broadcast-a: kraj meča mora vidjeti i ovaj potez (`afk.ts`).
     countMove(room, room.raub.matchId, playerId, "manual");
+    raubMove(room, playerId, "manual", step);
     await this.broadcast(roomId);
     return { ok: true };
   }
 
   /** `game:nextHand` — samo host, poslije pregleda ruke (odluka 2). */
-  async nextHand(roomId: string, playerId: string): Promise<Ack> {
+  async nextHand(roomId: string, playerId: string, raw?: unknown): Promise<Ack> {
     const room = this.deps.getRoom(roomId);
     const s = room?.raub;
     if (!room || !s) return { ok: false, error: "GAME_NOT_STARTED" };
     if (playerId !== room.hostPlayerId) return { ok: false, error: "NOT_HOST" };
+    const req = raw && typeof raw === "object" ? raw as Partial<RaubContinueRequest> : undefined;
+    if (req?.actionId !== undefined) {
+      if (!telemetryId(req.actionId) || !Number.isInteger(req.handNo) || req.matchId !== s.matchId) return { ok: false, error: "INVALID_PAYLOAD" };
+      const prior = room.raubTelemetry?.continuation;
+      if (prior?.actionId === req.actionId && prior.playerId === playerId && prior.handNo === req.handNo && s.dealNo === req.handNo! + 1) return { ok: true };
+      if (req.handNo !== s.dealNo) return { ok: false, error: "STALE_STATE" };
+    }
     if (s.phase !== "hand_complete" || s.interruption) return { ok: false, error: "INVALID_PHASE" };
-    this.dealNext(room);
+    if (req?.actionId && room.raubTelemetry) room.raubTelemetry.continuation = { playerId, actionId: req.actionId, handNo: s.dealNo };
+    this.dealNext(room, "host_click");
     await this.broadcast(roomId);
     return { ok: true };
   }
 
-  private dealNext(room: LobbyRoom): void {
+  private dealNext(room: LobbyRoom, trigger: RaubHandTrigger = "leave_transition"): void {
     const s = room.raub!;
     this.clearStall(room.id);
     delete room.handEndedAt;
@@ -490,11 +517,14 @@ export class RaubTables {
       (p) => !p.isBot && p.left !== true && p.connectionStatus !== "abandoned",
     );
     try {
+      if (!humanHere && room.raubTelemetry) room.raubTelemetry.endTrigger = "no_humans";
       room.raub = humanHere ? startRaubHand(s, this.rng) : finishRaubMatchEarly(s);
     } catch (err) {
+      if (room.raubTelemetry) room.raubTelemetry.endTrigger = "internal_error";
       this.deps.log.error(`Raub nextHand ${room.id}: ${err}`);
       room.raub = finishRaubMatchEarly(s);
     }
+    this.telemetry(room, trigger);
   }
 
   /** Revanš: isto društvo (bez onih koji su otišli), svi ponovo od 21. */
@@ -538,7 +568,7 @@ export class RaubTables {
     player.left = true;
     this.deps.log.info(`🚪 Raub: ${playerId} napustio ${roomId} (${outcome})`);
 
-    if (outcome === "abandon") await this.abandon(roomId);
+    if (outcome === "abandon") await this.abandon(roomId, "explicit_leave");
     else if (outcome === "vote") await this.vote(roomId);
     else if (outcome === "next_hand_then_vote") {
       // Sljedeću ruku pokreće samo host; ako je otišao host, sto bi stao na rezultatu.
@@ -589,7 +619,7 @@ export class RaubTables {
     const player = room?.players.find((p) => p.id === playerId);
     if (!room || !s || player?.connectionStatus !== "reconnecting") return;
     const outcome = afterGrace({ phase: raubPausePhase(s), players: room.players }, handEndWaited);
-    if (outcome === "abandon") await this.abandon(roomId);
+    if (outcome === "abandon") await this.abandon(roomId, "disconnect_expired");
     else if (outcome === "pause_solo") await this.pauseSolo(roomId);
     else if (outcome === "pause") await this.pause(roomId);
     else if (outcome === "wait_hand_end") {
@@ -663,14 +693,14 @@ export class RaubTables {
     if (it.kind === "paused") {
       if (afterPauseDeadline(room) === "abandon") {
         this.awaySince.set(roomId, it.startedAt);
-        await this.abandon(roomId);
+        await this.abandon(roomId, "disconnect_expired");
         this.awaySince.delete(roomId);
       } else await this.vote(roomId);
       return;
     }
     const voterIds = connectedHumans(room.players).map((p) => p.id);
     if (resolveVoteTimeout(it.votes, voterIds) === "extend") await this.pause(roomId, this.deps.timing.waitExtensionMs);
-    else await this.abandon(roomId);
+    else await this.abandon(roomId, "vote_end");
   }
 
   private async pause(roomId: string, durationMs: number = this.deps.timing.pauseMs): Promise<void> {
@@ -700,13 +730,15 @@ export class RaubTables {
     this.armPause(roomId);
   }
 
-  private async abandon(roomId: string): Promise<void> {
+  private async abandon(roomId: string, trigger: RaubEndTrigger = "unknown"): Promise<void> {
     const room = this.deps.getRoom(roomId);
     if (!room?.raub) return;
     this.clearPause(roomId);
     for (const p of room.players) {
       if (p.connectionStatus === "reconnecting") p.connectionStatus = "abandoned";
     }
+    this.telemetry(room);
+    if (room.raubTelemetry) room.raubTelemetry.endTrigger = trigger;
     room.raub = { ...finishRaubMatchEarly(room.raub), interruption: null };
     this.deps.log.info(`⚠ Raub meč prekinut u ${roomId}`);
     await this.broadcast(roomId); // route: status finished + match_ended
@@ -731,7 +763,7 @@ export class RaubTables {
     room.raub = { ...room.raub, interruption: { ...it, votes } };
     const outcome = resolveVote(votes, connectedHumans(room.players).map((p) => p.id));
     if (outcome === "extend") await this.pause(roomId, this.deps.timing.waitExtensionMs);
-    else if (outcome === "end") await this.abandon(roomId);
+    else if (outcome === "end") await this.abandon(roomId, "vote_end");
     else await this.broadcast(roomId);
     return { ok: true };
   }
@@ -749,6 +781,9 @@ export class RaubTables {
     if (!room.raub || room.status !== "playing") return;
     // Snapshot prije odluke 13 može stati u `await_open` (raub naslijepo).
     room.raub = upgradeRaubState(room.raub);
+    const telemetry = initRaubTelemetry(room, Date.now(), false);
+    telemetry.complete = false;
+    telemetry.observedAt = Date.now();
     const s = room.raub;
     for (const p of room.players) {
       if (p.isBot || p.left === true || p.connectionStatus === "abandoned") continue;

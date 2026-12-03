@@ -64,8 +64,11 @@ export function GameSettingsSheet({
   const [rulesOpen, setRulesOpen] = useState(false);
   useBackHandler(rulesOpen, () => setRulesOpen(false));
 
-  const changed = (setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${keyof RemiHouse}`, value: string | number) =>
-    track("game_setting_changed", { game: game as TrackedGame, setting, value });
+  const changed = (setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${keyof RemiHouse}`, value: string | number, previous?: string | number) =>
+    track("game_setting_changed", { game: game as TrackedGame, setting, value, from: "profile",
+      ...(previous !== undefined ? { previous_value: previous } : {}),
+      ...(game === "raub" ? { copy_version: "raub-settings-existing-v1" } : {}),
+    });
 
   return (
     <>
@@ -97,7 +100,7 @@ export function GameSettingsSheet({
               onSelect={(targetScore) => {
                 if (targetScore === prefs.targetScore) return;
                 saveQuickPlayPrefs({ ...readQuickPlayPrefs(game), targetScore }, game);
-                changed(shape.target === "from" ? "start_score" : "target", targetScore);
+                changed(shape.target === "from" ? "start_score" : "target", targetScore, prefs.targetScore);
               }}
             />
           ) : null}

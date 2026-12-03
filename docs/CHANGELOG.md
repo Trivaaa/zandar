@@ -3440,3 +3440,7 @@ Provjera: 33 Remi web testa, typecheck svih paketa, ciljani lint i staging Andro
 Po odobrenom prikazu vlasnika, kartice imaju jednako široka dugmad bez ikonica: „Igraj“ i „Napravi sto“. Samo prva kartica prikazuje objašnjenja „brzo sjedni za sto“ i „pozovi svoje društvo“. Web dobija direktno pravljenje stola za izabranu igru kroz postojeću zaštitu aktivne partije. Dodir slike i dalje otvara brzu igru; najavljeni Tablić zadržava obavještenje. Tokovi igara i pravila nisu mijenjani.
 
 Provjereno: TypeScript, ciljani ESLint, raspored weba i aplikacije na 320/390/1440 px bez horizontalnog preliva; samo dva objašnjenja, prenos igre u /create i otvaranje brzog toka. Staging APK uspješno izgrađen, instaliran na povezani Android i početni ekran vizuelno pregledan. Objavljuje se samo staging.
+
+## 260. Raub — analitika završavanja i nastavka, samo staging (3.12.2026)
+
+Dodani hand/review/continue/presence događaji, stvarni početni bodovi i izvor izbora, okidač kraja i potpuni/nepotpuni tajming. Nastavak veže klik, ACK i server echo; ponovljeni isti zahtjev ne pokreće novu ruku. Guardovi i serverski UUID-evi preživljavaju snapshot, uz dokumentovane granice best-effort dostave. Staging lokalni QA izlaz ne šalje događaje u produkcijski PostHog. Pravila i UI ostaju postojeći; UX prijedlozi i produkcija nisu dio ove objave. Testovi i postupak provjere opisani u SPEC_RAUB_ZAVRSAVANJE_ANALITIKA.md.

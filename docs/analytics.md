@@ -332,3 +332,8 @@ Igre koje ne postoje stoje na početnoj kao prave (`status: "door"` u `apps/web/
 3. **ostavio e-mail**: `fake_door_signup` (osobe), a jedinstvene adrese iz `signup_succeeded` sa istim `game`.
 
 Poređenje: udio tapnutih među onima koji su vidjeli karticu, naspram istog udjela za žive igre na istom ekranu (prvi `play_requested` sa te igre). Kartica je ista kao kod pravih igara, pa dodir mjeri želju da se igra, ne radoznalost.
+
+
+## Raub telemetry v2 — staging implementacija (3.12.2026)
+
+Novi hand/review/continue/presence događaji i dopune match događaja opisani su u [specifikaciji, §13](Specs/SPEC_RAUB_ZAVRSAVANJE_ANALITIKA.md#13-implementacija-analitike--staging-3122026). Ugovor je u `packages/shared-types/src/raubAnalytics.ts`. Produkcijska dostupnost još nije objavljena. Staging koristi lokalni QA kanal; fail-closed PostHog gate ostaje. Ne porediti istorijske kohorte kao da su nova polja već postojala.

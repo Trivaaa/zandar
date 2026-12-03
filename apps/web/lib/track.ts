@@ -44,7 +44,12 @@ type PropsArg<E extends ClientAnalyticsEvent> =
   AnalyticsEvents[E] extends Record<string, never> ? [] : [properties: AnalyticsEvents[E]];
 
 export function track<E extends ClientAnalyticsEvent>(event: E, ...args: PropsArg<E>): void {
-  if (!isAnalyticsEnabled() || typeof window === "undefined") return;
+  if (typeof window === "undefined") return;
+  if (process.env.NEXT_PUBLIC_APP_ENV === "staging") {
+    // Local QA observation only: no SDK init, storage or analytics network.
+    try { window.dispatchEvent(new CustomEvent("kartaonica:analytics", { detail: { event, properties: args[0] } })); } catch { /* no-op */ }
+  }
+  if (!isAnalyticsEnabled()) return;
   try {
     posthog.capture(event, args[0]);
   } catch {

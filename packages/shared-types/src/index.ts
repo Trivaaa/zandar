@@ -1,3 +1,5 @@
+import type { RaubAnalyticsEvents, RaubMatchTelemetry, RaubEndTelemetry, RaubScoreSource } from "./raubAnalytics";
+export * from "./raubAnalytics";
 // Tipovi dijeljeni između web, server i game-core
 
 // ====================================================
@@ -77,6 +79,9 @@ export type PublicPlayer = {
  * isBot i botProfile su SAMO server-side — nikad se ne šalju klijentu (vidi PublicPlayer).
  */
 export type Player = {
+  /** Server-only telemetry request provenance; never public. */
+  playRequestId?: string;
+  startScoreSource?: RaubScoreSource;
   id: string;
   displayName: string;
   seatIndex: number;
@@ -681,7 +686,7 @@ export type InstallCampaign = {
 /** Mjesto ponude aplikacije na webu. `home_open` je traka „Otvori", kad je aplikacija već na telefonu; `home_strip` je stalna traka „Igraj u aplikaciji" na web početnoj (15.11.2026). */
 export type AppOfferPlace = "home_top" | "home_open" | "match_end" | "home_strip";
 
-export type AnalyticsEvents = {
+export type AnalyticsEvents = RaubAnalyticsEvents & {
   // — klijent —
   first_open: NoProps;
   /** Čovjek je vidio stranicu: prvi dodir ili 5 s vidljivosti. Jednom po guest ID-u. */
@@ -702,6 +707,7 @@ export type AnalyticsEvents = {
     mode: MatchMode;
     game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     guest?: true;
+    play_request_id?: string;
     start_score?: number;
     target_score?: number;
   };
@@ -712,11 +718,14 @@ export type AnalyticsEvents = {
   stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi"; to: "zandar" | "poker" | "raub" | "bela" | "remi" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
   match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; outcome: "win" | "loss"; streak: number };
-  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" };
+  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" | "home_raub" | "match_end" };
   game_setting_changed: {
     game: "zandar" | "poker" | "raub" | "bela" | "remi";
     setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${string}`;
     value: string | number;
+    previous_value?: string | number;
+    from?: "profile" | "home_raub" | "match_end";
+    copy_version?: string;
   };
   /** Dodir na „Napravi nalog" / „Prijavi se" u kartici „Sačuvaj napredak" (D14). */
   account_cta_tapped: { action: "register" | "login"; from: "profile_card" };
@@ -820,7 +829,7 @@ export type AnalyticsEvents = {
     wait_ms: number;
     platform?: AnalyticsPlatform;
   };
-  match_started: {
+  match_started: Partial<RaubMatchTelemetry> & {
     mode: MatchMode;
     match_id: string;
     /** Igra (od pokera). Događaji bez polja su Žandar. */
@@ -833,7 +842,7 @@ export type AnalyticsEvents = {
     is_rematch: boolean;
     platform?: AnalyticsPlatform;
   };
-  match_ended: {
+  match_ended: Partial<RaubMatchTelemetry & RaubEndTelemetry> & {
     mode: MatchMode;
     match_id: string;
     game?: "zandar" | "poker" | "raub" | "bela" | "remi";
@@ -922,6 +931,10 @@ export type AnalyticsEvents = {
 };
 
 export type ClientAnalyticsEvent =
+  | "raub_hand_review"
+  | "raub_continue_requested"
+  | "raub_continue_result"
+  | "raub_presence_changed"
   | "first_open"
   | "landing_engaged"
   | "app_offer_shown"

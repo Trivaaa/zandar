@@ -1,3 +1,5 @@
+import { enrichRaubCaptures, initRaubTelemetry, observeRaub } from "./raub/telemetry";
+import { telemetryId, raubScoreSource, type RaubEndTrigger } from "@zandar/shared-types";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { Server as SocketIOServer } from "socket.io";
@@ -400,6 +402,8 @@ type CreateRoomBody = {
   startScore?: unknown;
   tableTheme?: unknown; // podloga stola; stari klijenti je ne šalju
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
   game?: unknown; // "poker" | "raub"; bez polja = Žandar
 };
@@ -462,7 +466,7 @@ async function createPrivateRoom(opts: {
   playerCount: 2 | 3 | 4;
   targetScore: number;
   tableTheme: unknown;
-  identity: Pick<Player, "guestId" | "platform" | "uid">;
+  identity: Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">;
   game?: GameId;
   remiHouse?: unknown;
 }): Promise<{ room: LobbyRoom; playerId: string; sessionToken: string }> {
@@ -551,6 +555,8 @@ type JoinRequestBody = {
   games?: unknown; // igre koje klijent zna (poker); stari klijenti ne šalju
   pushId?: unknown;
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
 };
 
@@ -886,6 +892,8 @@ type InviteBody = {
   targetScore?: unknown;
   tableTheme?: unknown;
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
   game?: unknown;
 };
@@ -1015,7 +1023,7 @@ fastify.post<{
  */
 async function admitPlayer(
   room: LobbyRoom,
-  who: { displayName: string } & Pick<Player, "guestId" | "platform" | "uid">,
+  who: { displayName: string } & Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">,
 ): Promise<{ playerId: string; sessionToken: string } | null> {
   // Ljudi imaju prioritet nad botovima: kad je bot-fill uključen, oslobodi
   // bot-sjedišta da bi novi čovjek mogao da uđe (kasnije se opet popuni).
@@ -1214,6 +1222,8 @@ type QuickPlayBody = {
   startScore?: unknown;
   tableTheme?: unknown; // podloga stola; stari klijenti je ne šalju
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
 };
 
@@ -1338,7 +1348,7 @@ async function seatGameQuickPlay(
   game: "poker" | "raub" | "bela" | "remi",
   displayName: string,
   tableTheme: unknown,
-  identity: Pick<Player, "guestId" | "platform" | "uid">,
+  identity: Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">,
   /** Raub: od koliko se kreće (11 ili 21); spajaju se samo igrači istog izbora. */
   raubStart: number = RAUB_QUICK_START_SCORE,
   /** Bela: do koliko se igra (501 ili 1001); spajaju se samo igrači istog izbora. */
@@ -1565,6 +1575,8 @@ type SignupBody = {
   email?: unknown;
   consentTextId?: unknown;
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
   source?: unknown;
 };
@@ -1787,6 +1799,7 @@ const raubTables = new RaubTables({
     waitExtensionMs: WAIT_EXTENSION_MS,
     matchWindowMs: ms("RAUB_MATCH_WINDOW_MS", 2000),
   },
+  onTelemetry: (capture) => sendCaptures([capture]),
   onMatchStarted: (room) => emitMatchStarted(room),
   onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
 });
@@ -2297,20 +2310,24 @@ async function handleTurnTimeout(roomId: string): Promise<void> {
 
 // ---- ANALITIKA (docs/analytics.md) ----
 // Odluke (ko, šta, sa kojim parametrima) žive u `analytics.ts`; ovdje su samo
-// guard-ovi i slanje. Guard je in-memory: restart ga briše, ali hidrirana soba
-// ne ponavlja prelaz faze koji okida događaj, pa duplikat traži rijedak slučaj.
+// guard-ovi i slanje. Raub dodatno čuva guard u snapshotu; ostali su in-memory.
 const analyticsEmitted = new Set<string>();
-/** Kad je meč počeo — za `duration_ms`. Restart ga briše; tad trajanje izostaje. */
+/** Kad je meč počeo — Raub dodatno čuva vrijeme u snapshotu sobe. */
 const matchStartTimes = new Map<string, number>();
 
 /** guestId + platforma iz tijela zahtjeva, samo ako su ispravni. */
 function analyticsIdentity(body: {
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
-}): Pick<Player, "guestId" | "platform"> {
+}): Pick<Player, "guestId" | "platform" | "playRequestId" | "startScoreSource"> {
   const guestId = parseGuestId(body.guestId);
   const platform = parsePlatform(body.platform);
-  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}) };
+  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}),
+    ...(telemetryId(body.playRequestId) ? { playRequestId: telemetryId(body.playRequestId)! } : {}),
+    startScoreSource: raubScoreSource(body.startScoreSource),
+  };
 }
 
 function roomMode(room: LobbyRoom): MatchMode {
@@ -2335,11 +2352,15 @@ function emitMatchStarted(room: LobbyRoom): void {
     return;
   }
   if (room.raub) {
+    const telemetry = initRaubTelemetry(room, Date.now(), false);
+    if (telemetry.startSent) return;
+    telemetry.startSent = true;
+    persistRoom(room);
     const key = `start:${room.raub.matchId}`;
     if (analyticsEmitted.has(key)) return;
     analyticsEmitted.add(key);
     matchStartTimes.set(room.raub.matchId, Date.now());
-    sendCaptures(pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub"));
+    sendCaptures(enrichRaubCaptures(room, pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub")));
     return;
   }
   if (room.remi) {
@@ -2405,7 +2426,7 @@ function endMatchCaptures(
 function emitMatchEnded(
   room: LobbyRoom,
   reason: MatchEndReason,
-  extra: { stalled?: boolean; awaySince?: number | undefined } = {},
+  extra: { stalled?: boolean; awaySince?: number | undefined; endTrigger?: RaubEndTrigger } = {},
 ): void {
   const seat = room.poker
     ? { game: "poker" as const, like: room.poker, seats: room.poker.seats }
@@ -2418,10 +2439,17 @@ function emitMatchEnded(
           : null;
   const matchId = seat ? seat.like.matchId : room.gameState?.matchId;
   if (!matchId) return;
+  const rt = room.raub ? initRaubTelemetry(room, Date.now(), false) : undefined;
+  if (rt?.endSent) return;
+  if (room.raub) {
+    sendCaptures(observeRaub(room));
+    rt!.endSent = true;
+    persistRoom(room);
+  }
   const key = `end:${matchId}`;
   if (analyticsEmitted.has(key)) return;
   analyticsEmitted.add(key);
-  const startedAt = matchStartTimes.get(matchId);
+  const startedAt = rt?.startedAt ?? matchStartTimes.get(matchId);
   matchStartTimes.delete(matchId);
 
   const stalled = extra.stalled === true;
@@ -2441,7 +2469,9 @@ function emitMatchEnded(
   const outcomeBase = { reason, counts: opts.counts, mode: opts.mode, startedAt, now: opts.now };
 
   if (seat) {
-    endMatchCaptures(room, pokerMatchEndedEvents(seat.like, room.players, opts, seat.game), seat.game, startedAt);
+    const captures = pokerMatchEndedEvents(seat.like, room.players, opts, seat.game);
+    const trigger = extra.endTrigger ?? rt?.endTrigger ?? (reason === "completed" ? "target_reached" : "unknown");
+    endMatchCaptures(room, seat.game === "raub" ? enrichRaubCaptures(room, captures, trigger) : captures, seat.game, startedAt);
     const seatNo = new Map(seat.seats.map((x, i) => [x.playerId, "seatNo" in x ? x.seatNo : i]));
     const placeById = new Map(seat.like.seats.map((x) => [x.playerId, x.place]));
     const outcomes = matchOutcomes({
@@ -3210,7 +3240,7 @@ io.on("connection", (socket) => {
 
       const room = getRoom(roomId);
       if (room?.game === "raub") {
-        ack?.(await raubTables.nextHand(roomId, playerId));
+        ack?.(await raubTables.nextHand(roomId, playerId, _payload));
         return;
       }
       if (room?.game === "remi") {
@@ -3542,7 +3572,7 @@ const closeSweptMatch = (room: LobbyRoom) => {
   if (pokerPhase === "betting" || pokerPhase === "hand_complete") emitMatchEnded(room, "abandoned");
   const raubPhase = room.raub?.phase;
   if (raubPhase === "playing" || raubPhase === "hand_complete") {
-    emitMatchEnded(room, "abandoned", { stalled: raubPhase === "hand_complete" });
+    emitMatchEnded(room, "abandoned", { stalled: raubPhase === "hand_complete", endTrigger: "sweeper" });
   }
   const remiPhase = room.remi?.phase;
   if (remiPhase === "playing" || remiPhase === "hand_complete") {

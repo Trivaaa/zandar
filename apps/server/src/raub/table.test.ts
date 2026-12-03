@@ -71,6 +71,7 @@ function setup(
   botThink = 1,
 ) {
   const rooms = new Map([[r.id, r]]);
+  const telemetry: import("./telemetry").RaubCapture[] = [];
   const ended: string[] = [];
   const stalledEnds: boolean[] = [];
   const awayEnds: (number | undefined)[] = [];
@@ -99,6 +100,7 @@ function setup(
       ...timing,
     },
     botThinkMs: () => botThink,
+    onTelemetry: (capture) => telemetry.push(capture),
     onMatchStarted: (room) => started.push(room.raub!.matchId),
     onMatchEnded: (_room, reason, extra) => {
       ended.push(reason);
@@ -107,7 +109,7 @@ function setup(
     },
   });
   tables.push(t);
-  return { t, ended, stalledEnds, awayEnds, started, roomEvents };
+  return { t, ended, stalledEnds, awayEnds, started, roomEvents, telemetry };
 }
 
 const lastState = (s: { log: Emitted[] }) =>
@@ -574,4 +576,49 @@ describe("raub: revanš i analitika", () => {
     assert.equal(endedEv[0]!.properties.is_winner, true);
     assert.equal(endedEv[0]!.properties.placement, 1);
   });
+});
+
+
+test("telemetry: human-only, persisted dedup, correlated next hand and private echo", async () => {
+  const r = room([human("h", 0), human("g", 1)]);
+  const socks = [fakeSocket("h"), fakeSocket("g")];
+  const { t, telemetry } = setup(r, socks, { turnMs: 5 });
+  t.start(r);
+  assert.equal(telemetry.filter(e => e.event === "raub_hand_started").length, 2);
+  await until(() => r.raub!.phase === "hand_complete");
+  const ends = telemetry.filter(e => e.event === "raub_hand_ended");
+  assert.equal(ends.length, 2);
+  assert.ok(ends.every(e => e.properties.timing_complete));
+  const serialized = JSON.stringify(r.raubTelemetry);
+  r.raubTelemetry = JSON.parse(serialized);
+  await t.broadcast(r.id);
+  assert.equal(telemetry.filter(e => e.event === "raub_hand_ended").length, 2);
+  const req = { actionId: "qa-action-1234", matchId: r.raub!.matchId, handNo: r.raub!.dealNo };
+  assert.deepEqual(await t.nextHand(r.id, "h", { ...req, handNo: req.handNo - 1 }), { ok: false, error: "STALE_STATE" });
+  assert.deepEqual(await t.nextHand(r.id, "h", req), { ok: true });
+  assert.deepEqual(await t.nextHand(r.id, "h", req), { ok: true });
+  assert.equal(r.raub!.dealNo, req.handNo + 1);
+  assert.equal(lastState(socks[0]!)!.continuationActionId, req.actionId);
+  assert.equal(lastState(socks[1]!)!.continuationActionId, undefined);
+  const starts = telemetry.filter(e => e.event === "raub_hand_started");
+  assert.equal(starts.length, 4);
+  assert.equal(starts[2]!.properties.trigger, "host_click");
+  assert.equal(starts[2]!.properties.action_id, req.actionId);
+  assert.equal(starts[3]!.properties.action_id, undefined);
+});
+
+test("telemetry: bots excluded; hydration marks timing incomplete; rematch resets", async () => {
+  const r = room([human("h", 0), bot("b", 1)]);
+  const { t, telemetry } = setup(r);
+  t.start(r, "first-match");
+  assert.equal(telemetry.length, 1);
+  assert.equal(telemetry[0]!.distinctId, "g-h");
+  t.rearm(r);
+  assert.equal(r.raubTelemetry!.complete, false);
+  t.start(r, "second-match");
+  assert.equal(r.raubTelemetry!.complete, true);
+  assert.equal(r.raubTelemetry!.matchId, "second-match");
+  assert.equal(telemetry.length, 2);
+  const props = JSON.stringify(telemetry.map(e => e.properties));
+  for (const forbidden of ["displayName", "guestId", "cardId", "deck", "sessionToken"]) assert.ok(!props.includes(forbidden));
 });

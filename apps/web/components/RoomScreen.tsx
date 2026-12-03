@@ -504,8 +504,8 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     });
   }
 
-  async function handleNextHand(): Promise<void> {
-    await emitAction("game:nextHand", {});
+  async function handleNextHand(request?: import("@zandar/shared-types").RaubContinueRequest): Promise<void> {
+    await emitAction("game:nextHand", request ?? {});
   }
 
   async function handleRematch(): Promise<void> {

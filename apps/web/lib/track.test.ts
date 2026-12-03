@@ -162,3 +162,16 @@ describe("recordFirstOpen van produkcije", () => {
     });
   }
 });
+
+
+test("staging exposes local QA events without sending to PostHog", () => {
+  setAppEnv("staging");
+  const capture = mock.method(posthog, "capture", () => undefined);
+  const observed: CustomEvent[] = [];
+  Object.assign(window, { dispatchEvent: (e: CustomEvent) => { observed.push(e); return true; } });
+  track("play_requested", { mode: "quick_play", game: "raub", play_request_id: "request-123" });
+  assert.equal(capture.mock.callCount(), 0);
+  assert.equal(observed.length, 1);
+  assert.equal(observed[0]!.type, "kartaonica:analytics");
+  assert.equal(observed[0]!.detail.properties.play_request_id, "request-123");
+});

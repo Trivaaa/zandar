@@ -1,3 +1,4 @@
+import type { RaubTelemetry } from "./raub/telemetry";
 import { randomBytes, createHash } from "node:crypto";
 import type {
   AnalyticsPlatform,
@@ -40,6 +41,8 @@ export type JoinRequest = {
 };
 
 export type LobbyRoom = {
+  /** Persisted Raub analytics guards/counters; never public. */
+  raubTelemetry?: RaubTelemetry;
   id: string;
   status: "waiting" | "playing" | "finished";
   hostPlayerId: string;
