@@ -56,8 +56,8 @@ export interface RemiSocketLike {
 export interface RemiTiming {
   /** Rok cijelog poteza (P-23). */
   turnMs: number;
-  /** Prvi potez svakog čovjeka u svakoj ruci; botovi koriste postojeći tempo. */
-  firstHumanTurnMs?: number;
+  /** Svaki potez čovjeka dok ne otvori; botovi koriste postojeći tempo. */
+  unopenedHumanTurnMs?: number;
   /** Trajanja prikaza; bez polja `REMI_PACE`. */
   pace?: RemiPace;
   /** Rok za povratak prije pauze (kao Žandar `GRACE_MS`). */
@@ -318,9 +318,9 @@ export class RemiTables {
       this.armedFor.set(room.id, key);
       const now = Date.now();
       const player = room.players.find((p) => p.id === pid);
-      const firstRound = s.turnNo <= s.seats.filter((seat) => !seat.out).length;
-      const turnMs = player && !player.isBot && firstRound
-        ? (this.deps.timing.firstHumanTurnMs ?? 120_000)
+      const seat = s.seats.find((seat) => seat.playerId === pid);
+      const turnMs = player && !player.isBot && seat && !seat.opened
+        ? (this.deps.timing.unopenedHumanTurnMs ?? 120_000)
         : this.deps.timing.turnMs;
       // Jedan sat za cijeli potez: kreće poslije priče, i vučenje ga ne vraća na početak.
       if (this.clockFor.get(room.id) !== turn) {

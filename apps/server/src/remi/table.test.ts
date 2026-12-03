@@ -78,7 +78,7 @@ function setup(r: LobbyRoom, sockets: RemiSocketLike[] = [], timing: Partial<Rem
     log: { info: () => {}, error: () => {} },
     timing: {
       turnMs: 60_000,
-      firstHumanTurnMs: timing.turnMs ?? 120_000,
+      unopenedHumanTurnMs: timing.turnMs ?? 120_000,
       pace: FAST,
       graceMs: 60_000,
       handEndGraceMs: 60_000,
@@ -147,16 +147,19 @@ describe("remi: ulaz", () => {
 
 describe("remi: sto", () => {
   for (const count of [2, 3, 4]) {
-    test(`${count} igrača: svako dobija 120 s prvi put u svakoj ruci, zatim 60 s`, async () => {
+    test(`${count} igrača: 120 s do svog otvaranja, zatim 60 s; nova ruka ponovo 120 s`, async () => {
       const r = room(Array.from({ length: count }, (_, i) => human(`h${i}`, i)));
       const { t } = setup(r);
       t.start(r);
       for (let deal = 1; deal <= 2; deal++) {
         const active = r.remi!.seats.filter((s) => !s.out).length;
-        for (let turn = 1; turn <= active * 2; turn++) {
+        for (let turn = 1; turn <= active * 3; turn++) {
           const pid = r.remi!.currentPlayerId!;
           const before = t.payload(r, pid)!;
-          assert.equal(before.turnDeadline! - before.turnStartsAt!, turn <= active ? 120_000 : 60_000);
+          const seat = r.remi!.seats.find((s) => s.playerId === pid)!;
+          assert.equal(before.turnDeadline! - before.turnStartsAt!, seat.opened ? 60_000 : 120_000);
+          // Samo ovaj igrač je otvorio. Tek njegov naredni potez dobija kraći sat.
+          if (turn === active + 1) seat.opened = true;
           await t.broadcast(r.id);
           assert.equal(t.payload(r, pid)!.turnDeadline, before.turnDeadline);
           if (r.remi!.step === "draw") {

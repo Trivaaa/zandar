@@ -146,7 +146,7 @@ function Game({
         players: players(n, kind !== null),
         pace: paceRef.current,
         interruption: kind ? { kind, startedAt: now, endsAt: now + 60_000, votes: {} } : null,
-        ...(s.phase === "playing" ? { turnStartsAt: now + show, turnDeadline: now + show + (s.currentPlayerId === ME && s.turnNo <= s.seats.filter((seat) => !seat.out).length ? 120_000 : 60_000) } : {}),
+        ...(s.phase === "playing" ? { turnStartsAt: now + show, turnDeadline: now + show + (s.currentPlayerId === ME && !s.seats.find((seat) => seat.playerId === ME)?.opened ? 120_000 : 60_000) } : {}),
       };
     },
     [n, scenario],

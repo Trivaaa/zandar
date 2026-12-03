@@ -3412,3 +3412,11 @@ Razvojni scenario `?s=clarity` koristi pravi motor i 108 jedinstvenih karata za 
 Provjereno: svih 458 web testova; tipovi i lint izmijenjenih TS/TSX fajlova; web webpack build i staging APK build. Headless pregledač: redoslijed sklanjanja, zadržavanje džokera/niza, vraćanje karte sa gomile, otvaranje 62, vraćanje zamjene džokera, vraćanje koraka/poteza, grupa ostaje u nacrtu i nestaje tek nakon bacanja, sačuvana u pregledu; prikazi 640×360, 844×390 i 940×440. Stvarni Android: instaliran zasebni staging paket, nova staging Remi partija, položen prikaz 760×360, svih 15 karata, slaganje i prvi sat preko 100 s; probna partija napuštena nakon provjere. Složeni scenariji džokera i punog stola provjereni su lokalno u pregledaču, ne ručno na telefonu.
 
 Izdanje isključivo staging web i APK, po izričitoj uputi vlasnika. Nema produkcijskog deploya, paketa, promjene postavki niti Play objave.
+
+## 256. Remi: 120 sekundi za svaki potez do otvaranja (2026-12-03, `codex/remi-until-open-time`)
+
+Dopuna vlasnika: duži rok nije samo za prvi krug. Svaki čovjek ima 120 s dok sam ne otvori, a naredni potezi nakon otvaranja 60 s. Otvaranje drugog igrača ne skraćuje njegov rok; nova ruka vraća 120 s jer se otvaranje resetuje. Botovi zadržavaju postojeći rok i tempo.
+
+Server bira rok iz `seat.opened`; vučenje i ponovno slanje stanja i dalje ne resetuju već pokrenuti sat. Razvojni pregled usklađen. Nema izmjene snapshota, protokola niti mobilnog paketa: postojeći staging APK i web prikazuju serverov rok.
+
+Prošlo 26/26 serverskih Remi testova, provjera tipova svih paketa i lint izmijenjenog web fajla. Regresija pokriva 2/3/4 igrača kroz više krugova, pojedinačno otvaranje, nepromijenjen tekući sat, naredni kraći potez, novu ruku/ispadanje i nepromijenjen tempo bota. Objava samo na staging; produkcija nije dirana.
