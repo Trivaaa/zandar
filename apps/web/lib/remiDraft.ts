@@ -144,12 +144,41 @@ export function draftUnmeld(v: RemiPlayerView, d: RemiDraft, meldId: string): Re
 
 /** Koje kombinacije primaju SVE izabrane karte (osvjetljavaju se). */
 export function draftTargets(v: RemiPlayerView, d: RemiDraft, melds: readonly RemiMeld[]): Set<string> {
-  const out = new Set<string>();
+  return new Set(draftTargetActions(v, d, melds).keys());
+}
+
+export type RemiTargetAction = "add" | "swap" | "both";
+
+/** Oznake koriste iste provjere kao potez, uključujući privremene kombinacije. */
+export function draftTargetActions(v: RemiPlayerView, d: RemiDraft, melds: readonly RemiMeld[]): Map<string, RemiTargetAction> {
+  const out = new Map<string, RemiTargetAction>();
   if (d.selected.length === 0) return out;
   for (const m of melds) {
-    if (draftOnto(v, d, m.id).ok || draftSwap(v, d, m.id).ok) out.add(m.id);
+    const add = draftOnto(v, d, m.id).ok;
+    const swap = draftSwap(v, d, m.id).ok;
+    if (add || swap) out.set(m.id, add && swap ? "both" : swap ? "swap" : "add");
   }
   return out;
+}
+
+/** Precizniji razlog samo nakon što motor odbije potez; zabrane otvaranja imaju prednost. */
+export function draftTargetError(v: RemiPlayerView, d: RemiDraft, m: RemiMeld, fallback: string): string {
+  if (fallback !== "INVALID_LAYOFF" && fallback !== "INVALID_SWAP") return fallback;
+  const hand = viewDraft(v, d).hand;
+  const cards = d.selected.map((id) => hand.find((c) => c.id === id));
+  if (cards.length !== 1 || !cards[0] || cards[0].joker) return fallback;
+  const card = cards[0];
+  if (m.kind === "set") {
+    if (m.slots.length === 4 && m.slots.every((s) => !s.card.joker)) return "SET_FULL";
+    if (card.rank !== m.rank) return "SET_WRONG_RANK";
+    if (m.slots.some((s) => !s.card.joker && s.card.suit === card.suit)) return "SET_DUPLICATE_SUIT";
+    if (m.slots.some((s) => s.card.joker) && m.slots.filter((s) => !s.card.joker).length < 3) return "SET_JOKER_FOURTH";
+    if (m.slots.length === 4) return "SET_FULL";
+  } else {
+    if (card.suit !== m.suit) return "RUN_WRONG_SUIT";
+    return "RUN_POSITION";
+  }
+  return fallback;
 }
 
 /** Izbor za bacanje: jedna karta, ili džoker + jedna (džoker ide ispod, odluka 10). */

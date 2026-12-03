@@ -304,3 +304,6 @@ Svaki potez čovjeka dok sam ne otvori traje 120 s, nakon otvaranja 60 s; nova r
 
 ### Remi — džoker u grupi, 3.12.2026
 Džoker ostaje u grupi uz treću prirodnu kartu; uzima se tek četvrtom prirodnom kartom različite boje. Nizovi nepromijenjeni. Zajednički motor, server i staging web/APK; changelog 257.
+
+### Remi — pomoć pri potezu, 3.12.2026
+Dozvoljene kombinacije označene su radnjom „Dodaj“ / „Uzmi džokera“, uz preciznije razloge odbijanja i manjak bodova za otvaranje. Web + zasebni staging APK; changelog 258.

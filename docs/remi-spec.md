@@ -321,3 +321,6 @@ Saglasni sa specom (bar dva izvora, bez suprotnog): 108 karata, 14/15, prvi ne v
 ## Nalaz simulacije (29.11.2026, samo botovi)
 
 Ispadanje na 1001 se praktično ne završava. Prosjek bodova po ruci po igraču je −8,3 (2 igrača), +5,8 (3) i +17,3 (4), jer zatvaranje nosi −40, a otvoren gubitnik u prosjeku piše samo 10–13. U dvoje zbir opada, pa zadnja dvojica nikad ne pređu granicu. Motor zato ima osigurač `maxHands` (30) i varijantu `first_over` (meč se završava čim iko pređe granicu; tako rade ludara i onlinekazinosrbija). Zato odluka 13.
+
+### Pomoć pri izboru poteza — staging, 3.12.2026
+Dozvoljene mete nose oznaku „Dodaj“ ili „Uzmi džokera“, zasnovanu na provjeri cijelog nacrta. Tekstualni razlog odbijanja razlikuje vrijednost, boju i mjesto u kombinaciji; otvaranje navodi broj nedostajućih bodova. Isto ponašanje za web i staging aplikaciju.

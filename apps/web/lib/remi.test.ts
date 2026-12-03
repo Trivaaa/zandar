@@ -30,6 +30,8 @@ import {
   draftOnto,
   draftSwap,
   draftTargets,
+  draftTargetActions,
+  draftTargetError,
   draftUnmeld,
   emptyDraft,
   moveInHand,
@@ -91,7 +93,11 @@ describe("remi: nacrt poteza", () => {
     const m: RemiMeld = { kind: "set", rank: "J", id: "m1", ownerId: "p1", slots: cs("JS JC Jk").map((card) => ({ card, pos: 0 })) };
     const v = view("JD JH 2H 4S", { melds: [m], myOpened: true });
     assert.deepEqual(draftSwap(v, sel(v, "JD"), m.id), { ok: false, error: "INVALID_SWAP" });
+    assert.equal(draftTargetActions(v, sel(v, "JD"), [m]).get(m.id), "add");
+    assert.equal(draftTargetError(v, sel(v, "JD"), m, "INVALID_SWAP"), "SET_JOKER_FOURTH");
+    assert.equal(draftTargetError(v, sel(v, "JD"), m, "NOT_OPENED"), "NOT_OPENED");
     const third = ok(draftOnto(v, sel(v, "JD"), m.id));
+    assert.equal(draftTargetActions(v, sel(v, "JH", third), viewDraft(v, third).melds).get(m.id), "swap");
     assert.equal(viewDraft(v, third).hand.some((card) => card.joker), false);
     assert.equal(isCompletedRemiSet(viewDraft(v, third).melds[0]!), false);
     const fourth = ok(draftSwap(v, sel(v, "JH", third), m.id));
@@ -102,6 +108,19 @@ describe("remi: nacrt poteza", () => {
     assert.equal(viewDraft(v, undoDraftStep(fourth)).hand.some((card) => card.joker), false);
   });
   const HAND = "QS QD QC JH JD JS 8C 2H 4S";
+  test("oznake i razlozi prate dozvoljene poteze i zabranu prije otvaranja", () => {
+    const m: RemiMeld = { kind: "run", suit: "clubs", id: "m1", ownerId: "p1", slots: cs("6C Jk 8C").map((card, i) => ({ card, pos: i + 6 })) };
+    const v = view("7C 9C 9H 2C", { melds: [m], myOpened: true });
+    assert.equal(draftTargetActions(v, sel(v, "7C"), [m]).get(m.id), "swap");
+    assert.equal(draftTargetActions(v, sel(v, "9C"), [m]).get(m.id), "add");
+    assert.equal(draftTargetActions(v, sel(v, "9H"), [m]).size, 0);
+    assert.equal(draftTargetActions({ ...v, myOpened: false }, sel(v, "9C"), [m]).size, 0);
+    assert.equal(draftTargetError(v, sel(v, "9H"), m, "INVALID_LAYOFF"), "RUN_WRONG_SUIT");
+    assert.equal(draftTargetError(v, sel(v, "2C"), m, "INVALID_LAYOFF"), "RUN_POSITION");
+    const set: RemiMeld = { kind: "set", rank: "9", id: "m2", ownerId: "p1", slots: cs("9S 9H 9D").map((card) => ({ card, pos: 0 })) };
+    assert.equal(draftTargetError(v, sel(v, "9H"), set, "INVALID_LAYOFF"), "SET_DUPLICATE_SUIT");
+    assert.equal(draftTargetError(v, sel(v, "2C"), set, "INVALID_LAYOFF"), "SET_WRONG_RANK");
+  });
   test("Vrati korak vraća proširenje kombinacije, a čuva prethodno slaganje", () => {
     const v = view("5C 6C 7C 8C 2H");
     const first = ok(draftMeld(v, sel(v, "5C 6C 7C")));

@@ -34,7 +34,8 @@ import {
   draftMeld,
   draftOnto,
   draftSwap,
-  draftTargets,
+  draftTargetActions,
+  draftTargetError,
   draftUnmeld,
   emptyDraft,
   moveInHand,
@@ -45,6 +46,7 @@ import {
   viewDraft,
   type DraftStep,
   type RemiDraft,
+  type RemiTargetAction,
   type SortMode,
 } from "@/lib/remiDraft";
 import {
@@ -240,7 +242,7 @@ export function RemiScreen(props: RemiScreenProps) {
   cards.sort((a, b) => (a.id < b.id ? -1 : 1));
 
   const targets = useMemo(
-    () => (canCompose ? draftTargets(view, draft, [...melds, ...staged]) : new Set<string>()),
+    () => (canCompose ? draftTargetActions(view, draft, [...melds, ...staged]) : new Map<string, RemiTargetAction>()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [canCompose, view, draft.selected, draft.ops, draft.takePile, melds, staged],
   );
@@ -347,7 +349,10 @@ export function RemiScreen(props: RemiScreenProps) {
       setTableOpen(true);
       return;
     }
-    if (!canCompose) return;
+    if (!canCompose) {
+      if (canAct && needDraw && draft.selected.length > 0) deny("MUST_DRAW");
+      return;
+    }
     const isStaged = staged.some((x) => x.id === m.id);
     if (draft.selected.length === 0) {
       if (isStaged) setDraft(draftUnmeld(view, draft, m.id));
@@ -363,7 +368,10 @@ export function RemiScreen(props: RemiScreenProps) {
       onJoker = m.slots[i]!.card.joker;
     }
     if (swap.ok && (onJoker || !onto.ok)) step(swap);
-    else step(onto);
+    else if (onto.ok) {
+      step(onto);
+      if (onJoker && m.kind === "set" && m.slots.some((s) => s.card.joker)) say("SET_JOKER_FOURTH");
+    } else deny(draftTargetError(view, draft, m, onto.error));
   }
 
   const resort = () => {
@@ -449,7 +457,10 @@ export function RemiScreen(props: RemiScreenProps) {
     if (hit) {
       const d = { ...draft, selected: picked };
       const onto = draftOnto(view, d, hit.id);
-      step(onto.ok ? onto : draftSwap(view, d, hit.id).ok ? draftSwap(view, d, hit.id) : onto);
+      const swap = draftSwap(view, d, hit.id);
+      if (onto.ok) step(onto);
+      else if (swap.ok) step(swap);
+      else deny(draftTargetError(view, d, hit, onto.error));
       return;
     }
     // Na prazan dio stola (ili traku): izabrane karte postaju kombinacija.
@@ -496,6 +507,10 @@ export function RemiScreen(props: RemiScreenProps) {
           ? sr.remi.hint.draw
           : view.turnNo === 1 && view.step === "commit" && draft.ops.length === 0 && draft.selected.length === 0
             ? sr.remi.hint.first
+            : targets.size > 0
+              ? sr.remi.targetHint
+            : check && !check.ok && check.error === "OPENING_BELOW_MIN"
+              ? sr.remi.errorOpening(view.rules.openingMin, dv?.openingSum ?? 0)
             : check?.ok
               ? sr.remi.hint.finish
               : meldable || targets.size > 0
@@ -656,20 +671,23 @@ export function RemiScreen(props: RemiScreenProps) {
         {[...melds, ...staged].map((m) => {
           const b = layout.staged.get(m.id) ?? layout.melds.get(m.id);
           if (!b) return null;
+          const action = targets.get(m.id);
+          const actionLabel = action ? sr.remi.targetAction[action] : null;
           return (
             <button
               key={m.id}
               type="button"
               className="rm-meld"
               style={boxStyle(b)}
-              data-target={targets.has(m.id) ? "" : undefined}
+              data-target={action}
               data-fresh={scene.fresh.includes(m.id) ? "" : undefined}
               data-staged={layout.staged.has(m.id) || draft.ops.some((op) => op.type !== "meld" && op.meldId === m.id) ? "" : undefined}
               data-completed={isCompletedRemiSet(m) && !layout.staged.has(m.id) ? "" : undefined}
               tabIndex={0}
-              aria-label={sr.remi.meldAria(m.slots.map((x) => remiCardShort(x.card)).join(" "))}
+              aria-label={[actionLabel, sr.remi.meldAria(m.slots.map((x) => remiCardShort(x.card)).join(" "))].filter(Boolean).join(": ")}
               onClick={(e) => onMeld(m, e.detail > 0 ? e : null, b)}
             >
+              {actionLabel ? <span className="rm-target-tag">{actionLabel}</span> : null}
               {layout.staged.has(m.id) || draft.ops.some((op) => op.type !== "meld" && op.meldId === m.id) ? <span className="rm-draft-tag">{sr.remi.draftLabel}</span> : null}
             </button>
           );

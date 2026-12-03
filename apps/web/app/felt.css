@@ -5807,3 +5807,27 @@
   color: var(--accent);
   font: 600 1rem/1 var(--font-sans);
 }
+
+/* Oznaka radnje ostaje čitljiva i bez razlikovanja boja. */
+.rm-meld[data-target]::after {
+  opacity: 1;
+  border: 2px solid #a8efb4;
+  box-shadow: 0 0 0 2px #143f2c;
+}
+.rm-meld[data-target="swap"]::after { border-color: #d8baff; }
+.rm-target-tag {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  max-width: calc(100% - 4px);
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: #173e2b;
+  color: #d9ffe2;
+  font: 700 11px/1.15 var(--font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+.rm-meld[data-target="swap"] .rm-target-tag { background: #422965; color: #f3eaff; }

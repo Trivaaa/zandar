@@ -3426,3 +3426,11 @@ Prošlo 26/26 serverskih Remi testova, provjera tipova svih paketa i lint izmije
 Ispravka vlasnika: JS JC Dž + JD ostavlja tri prava žandara i džokera na stolu; tek JH oslobađa džokera i ostavlja prirodnu četvorku. Zajednički motor sada odbija swap grupe dok nema tri prirodne karte, uz postojeću provjeru vrijednosti i boje. Doložavanje treće karte i zamjena u nizovima ostaju važeći. Pravilo koriste server, bot i lokalni nacrt weba/APK-a; tekst pravila osvježen.
 
 Provjera: 112 Remi testova motora (uključujući simulacije botova), 32 web Remi testa, typecheck svih paketa i ciljani lint prošli. Regresija pokriva odbijen prerani commit, treću/četvrtu kartu, očuvanje karata, završenost grupe i vraćanje koraka. Samo staging web/server i zaseban staging APK; produkcija izvan opsega.
+
+## 258. Remi — oznake dozvoljenih poteza i jasniji razlozi (3.12.2026)
+
+Postojeće mete kombinacija sada razlikuju „Dodaj“ i „Uzmi džokera“, sa tekstom, okvirom i pristupačnim nazivom. Provjere dolaze iz istog motora kao i stvarni nacrt poteza; privremene kombinacije i otvaranje su uračunati. Oznaka radnje ima prednost nad oznakom svježe/privremene kombinacije. Uputa daje prednost dozvoljenom mjestu nad bacanjem.
+
+Odbijeni tap i prevlačenje sada objašnjavaju pogrešnu vrijednost, ponovljenu boju, punu grupu, pogrešnu boju niza ili nepodesno mjesto u nizu. Poruka otvaranja prikazuje tačan broj bodova koji nedostaje. Dodir džokera uz dodavanje treće prave karte objašnjava da se uzima tek četvrtom. Zabrane motora (npr. prije otvaranja) ostaju primarne.
+
+Provjera: 33 Remi web testa, typecheck svih paketa, ciljani lint i staging Android build prošli. Lokalni Playwright tok provjerio Dodaj/Uzmi džokera, manjak 19 bodova, poruku za pogrešnu boju i vraćanje zamjene; granice oznaka na 640×360, 844×390 i 940×440, snimak zamjene pregledan. Samo staging web i zasebni staging APK. Produkcija netaknuta.
