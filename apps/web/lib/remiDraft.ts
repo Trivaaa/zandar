@@ -14,6 +14,17 @@ export interface RemiDraft {
   selected: string[];
   /** Karte poslate na bacanje, dok server ne odgovori. */
   discarding: string[];
+  history?: Pick<RemiDraft, "takePile" | "ops">[];
+}
+
+/** Jedna radnja korisnika = jedan korak, čak i kad doloži više karata. */
+export function rememberDraft(before: RemiDraft, after: RemiDraft): RemiDraft {
+  return { ...after, history: [...(before.history ?? []), { takePile: before.takePile, ops: before.ops }] };
+}
+
+export function undoDraftStep(d: RemiDraft): RemiDraft {
+  const previous = d.history?.at(-1);
+  return previous ? { ...d, ...previous, selected: [], discarding: [], history: d.history!.slice(0, -1) } : d;
 }
 
 export const draftKey = (v: Pick<RemiPlayerView, "matchId" | "dealNo" | "turnNo">) =>
@@ -68,7 +79,7 @@ export type DraftStep = { ok: true; draft: RemiDraft } | { ok: false; error: Rem
 
 function tryOps(v: RemiPlayerView, d: RemiDraft, ops: RemiOp[]): DraftStep {
   const r = applyRemiOps(remiViewContext(v), d.takePile, ops);
-  return r.ok ? { ok: true, draft: { ...d, ops, selected: [] } } : { ok: false, error: r.error };
+  return r.ok ? { ok: true, draft: rememberDraft(d, { ...d, ops, selected: [] }) } : { ok: false, error: r.error };
 }
 
 /** „Spusti": izabrane karte kao nova kombinacija. */
@@ -109,7 +120,7 @@ export function draftOnto(v: RemiPlayerView, d: RemiDraft, meldId: string): Draf
     }
     if (!moved) return { ok: false, error: last };
   }
-  return { ok: true, draft: cur };
+  return { ok: true, draft: rememberDraft(d, cur) };
 }
 
 /** Jedna izabrana karta na džokera u kombinaciji: zamjena. */
@@ -128,7 +139,7 @@ export function draftUnmeld(v: RemiPlayerView, d: RemiDraft, meldId: string): Re
     if (i === at) return;
     if (applyRemiOps(remiViewContext(v), d.takePile, [...ops, op]).ok) ops.push(op);
   });
-  return { ...d, ops, selected: [] };
+  return rememberDraft(d, { ...d, ops, selected: [] });
 }
 
 /** Koje kombinacije primaju SVE izabrane karte (osvjetljavaju se). */

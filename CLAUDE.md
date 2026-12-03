@@ -275,6 +275,8 @@ Sažetak iz changeloga — pravila koja su već koštala; detalji i mjerenja su 
 
 ## Sljedeće
 
+**Stanje 2026-12-03 — Remi staging:** jasnoća poteza, stalno slaganje, „Vrati korak“, privremene kombinacije i postepeno sklanjanje završenih grupa; web + zasebni staging APK. Web testovi 458/458, lokalni tokovi na 640/844/940 px, osnovni prikaz i sat na Android uređaju. Sljedeće: vlasnikovo isprobavanje punog stola i tempa sklanjanja. Produkcija izričito izvan opsega. Changelog 255.
+
 **Stanje 2026-11-29:** produkcijski server = `968badc` (sljedeća ruka sama + botovi, Bela zvanja prije prve karte, iOS lista, prekidač ocjena, popravka restarta). Produkcijski web: prvi deploy `968badc` pao na Vercelu (uzrok nepoznat, lokalni build prolazi), ponovljen ovim commitom — provjeriti da kartaonica.com ne servira `c390774`. **Preostaje:** `REVIEW_PROMPT=1` na Railwayu i datum uključenja u `PMF_PLAN.md`; kartica na uređaju (nalog bez ocjene); pravni pregled saglasnosti iOS liste (HR/SI).
 
 **Stanje 2026-11-24:** `production` = `10c007f` (web i server živi, kartaonica.com servira novi CSS): Profil i Postavke v0.3 + pravila u listu igre, push dijalog poslije prve partije, praćenje stola koji se ne učitava, Raub odluka 36 i zvuk, Bela vidljivost bele/zvanja i prijava sa stanjem partije (changelog 222–226). AAB 1.5.1 (`versionCode 15`) **odobren i živ na Play-u** (24.11.2026). **Preostaje:** `♻ Restored` u Railway logu produkcije; Data safety za stanje partije u prijavi; uređaj (Bela trake, Android nazad iz pravila).

@@ -9,6 +9,7 @@ import { PushPrompt } from "@/components/push/PushPrompt";
 import { nextHandText } from "@/lib/nextHand";
 import type { SeatPos } from "@/lib/remiLayout";
 import { remiCardShort, signed } from "@/lib/remiView";
+import { isCompletedRemiSet } from "@/lib/remiCompleted";
 import { sr } from "@/lib/sr";
 import { useCountdown } from "@/lib/useCountdown";
 
@@ -247,6 +248,20 @@ export function RemiTableSheet({
         <h3>{sr.remi.table.title}</h3>
         {state.history.length === 0 ? <p>{sr.remi.table.empty}</p> : <RemiGrid state={state} playerOf={playerOf} />}
         <p className="rm-note">{sr.remi.table.note}</p>
+        {state.melds.length > 0 ? (
+          <section className="rm-review" aria-label={sr.remi.confirmedMelds}>
+            <h4>{sr.remi.confirmedMelds}</h4>
+            <p>{sr.remi.meldReviewNote}</p>
+            {state.melds.map((m) => (
+              <div key={m.id} className="rm-review__meld">
+                <b>{nameFor(state, playerOf, m.ownerId)}{isCompletedRemiSet(m) ? ` · ${sr.remi.completedSet}` : ""}</b>
+                <div className="rm-review__cards">
+                  {m.slots.map(({ card }) => <span key={card.id} data-red={!card.joker && (card.suit === "hearts" || card.suit === "diamonds") ? "" : undefined}>{remiCardShort(card)}</span>)}
+                </div>
+              </div>
+            ))}
+          </section>
+        ) : null}
         <div className="pk-card__actions rm-actions">
           <button type="button" className="pk-card__secondary" onClick={onClose}>
             {sr.remi.table.close}

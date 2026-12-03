@@ -38,7 +38,7 @@ export const REMI_TOKENS: Readonly<RemiTokens> = {
   handGap: 3,
   lift: 8,
   buttonsW: 118,
-  stripH: 26,
+  stripH: 40,
   topH: 52,
   pillW: 88,
   deckW: 52,
@@ -47,8 +47,8 @@ export const REMI_TOKENS: Readonly<RemiTokens> = {
   meldStep: 0.52,
   meldStepMin: 0.4,
   meldGap: 10,
-  rowGap: 8,
-  ownerW: 24,
+  rowGap: 4,
+  ownerW: 60,
 };
 
 /** Odnos visine i širine lica (`/cards/*.webp`). */
@@ -205,7 +205,7 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
     w: R - L,
     h: strip.y - s(4) - s(t.topH),
   };
-  const dW = s(t.deckW);
+  const dW = Math.min(s(t.deckW), (zone.h - s(12)) / (2 * REMI_CARD_RATIO));
   const dH = dW * REMI_CARD_RATIO;
   const colGap = Math.max(s(4), (zone.h - 2 * dH) / 3);
   const deck: Box = { x: Math.max(zone.x + s(10), stage.safeL + s(t.pad)), y: zone.y + colGap, w: dW, h: dH };
@@ -216,9 +216,9 @@ export function remiLayout(input: RemiLayoutInput, stage: RemiStage, t: RemiToke
 
   const area: Box = {
     x: deck.x + dW + s(16),
-    y: zone.y + s(6),
+    y: zone.y + s(1),
     w: Math.min(zone.x + zone.w - s(10), stage.w - stage.safeR - s(t.pad)) - (deck.x + dW + s(16)),
-    h: zone.h - s(12),
+    h: zone.h - s(2),
   };
   const onTable = [...input.melds, ...input.staged];
   const newIds = new Set(input.staged.map((m) => m.id));

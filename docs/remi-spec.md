@@ -171,6 +171,16 @@ Prijedlog za potvrdu: prije faze 1 pravila provjeriti sa 2–3 igrača koji Remi
 
 ## UI
 
+### Dopuna 3.12.2026 — jasnoća poteza (web i staging aplikacija)
+
+- „Složi · Po boji/Po broju“ ostaje dostupno i prije vučenja; ivice karata jasnije razdvajaju duplikate.
+- Odvojene oznake „Bodovi“, broj karata u špilu i „Otvaranje: zbir / prag“. Uputa prati vučenje, slaganje, obaveznu upotrebu karte/džokera i bacanje.
+- Privremene kombinacije i izmjene na stolu nose isprekidan okvir i „Ovaj potez“. „Vrati korak“ vraća posljednju korisničku radnju (i višestruko doložavanje), „Vrati potez“ cijeli nacrt.
+- Potvrđena grupa od četiri prave karte ostaje kratko vidljiva, pa se skupi i skloni; više grupa se sklanja redom. Nizovi i grupe s džokerom ostaju dostupni. Server i bodovanje zadržavaju sve kombinacije.
+- Dodir potvrđene kombinacije bez označenih karata, oznaka ruke ili meni otvaraju pregled; u njemu su i sklonjene grupe te rezultat.
+- Razvojni scenario `/dev/remi?s=clarity` sadrži duplikate, dvije završene grupe, zamjenjivog džokera i otvaranje. Razvojni sat prati 120/60 i ne resetuje se vučenjem.
+- Opseg ovog izdanja je samo staging web i zasebni APK `com.kartaonica.zandar.staging`. Produkcija nije predmet ove promjene.
+
 Izvor dizajna će biti tabla `UI_Remi`. Ovdje su samo zahtjevi, ne raspored.
 
 ### Položeni sto (P-22)

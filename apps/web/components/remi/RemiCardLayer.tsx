@@ -31,6 +31,7 @@ export interface LayerCard {
   /** Dio moje ruke — prima dodir. */
   mine?: boolean | undefined;
   selected?: boolean | undefined;
+  collecting?: boolean | undefined;
 }
 
 const transformOf = (p: Pose) =>
@@ -116,6 +117,7 @@ const CardEl = memo(function CardEl(props: Props) {
       data-mine={mine ? "" : undefined}
       data-selected={selected ? "" : undefined}
       data-dragging={dragging ? "" : undefined}
+      data-collecting={props.collecting ? "" : undefined}
       {...(mine && card
         ? { role: "button", tabIndex: 0, "aria-pressed": selected === true, "aria-label": remiCardLabel(card) }
         : { "aria-hidden": true })}

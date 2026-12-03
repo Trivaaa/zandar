@@ -39,6 +39,8 @@ import {
   emptyDraft,
   moveInHand,
   orderHand,
+  rememberDraft,
+  undoDraftStep,
   sortRemiHand,
   viewDraft,
   type DraftStep,
@@ -65,6 +67,8 @@ import { uiTrail, uiTrailLastError, uiTrailSnapshot, viewportInfo } from "@/lib/
 import { useCountdown } from "@/lib/useCountdown";
 import { useRemiBeat } from "@/lib/useRemiBeat";
 import { useRemiStage } from "@/lib/useRemiStage";
+import { useRemiCompleted } from "@/lib/useRemiCompleted";
+import { isCompletedRemiSet } from "@/lib/remiCompleted";
 
 import { RemiCardLayer, type LayerCard } from "./RemiCardLayer";
 import { RemiHandSummary, RemiMatchEnd, RemiSeat, RemiTableSheet, RotatePhone, usePreloadCards } from "./RemiParts";
@@ -167,7 +171,8 @@ export function RemiScreen(props: RemiScreenProps) {
     [drafting, view, draft.key, draft.ops, draft.takePile, draft.discarding],
   );
   const handCards = useMemo(() => orderHand(dv?.hand ?? scene.myCards, order), [dv, scene.myCards, order]);
-  const melds = dv?.melds ?? scene.melds;
+  const completed = useRemiCompleted(`${view.matchId}:${view.dealNo}`, scene.melds, beat.busy);
+  const melds = useMemo(() => (dv?.melds ?? scene.melds).filter((m) => !completed.hidden.includes(m.id)), [dv, scene.melds, completed.hidden]);
   const staged: RemiMeld[] = useMemo(() => dv?.staged ?? [], [dv]);
   const selected = useMemo(
     () => new Set(drafting ? draft.selected : []),
@@ -223,7 +228,7 @@ export function RemiScreen(props: RemiScreenProps) {
     });
   }
   for (const m of staged) for (const s of m.slots) add(s.card);
-  for (const m of melds) for (const s of m.slots) add(s.card);
+  for (const m of melds) for (const s of m.slots) add(s.card, { collecting: completed.retiring === m.id });
   for (const c of pile) add(c);
   for (const f of scene.flyers) {
     const to = originPose(f.to);
@@ -311,7 +316,7 @@ export function RemiScreen(props: RemiScreenProps) {
   const takePile = () => {
     if (!canAct || view.step !== "draw" || !view.pileTop) return;
     playSfx("lift");
-    setDraft({ ...draft, takePile: true, selected: [view.pileTop.id] });
+    setDraft(rememberDraft(draft, { ...draft, takePile: true, selected: [view.pileTop.id] }));
   };
   const undo = () => setDraft(emptyDraft(view));
   const toggle = (id: string) => {
@@ -338,6 +343,10 @@ export function RemiScreen(props: RemiScreenProps) {
 
   /** Dodir na kombinaciju: sa izabranim kartama doloži (na džokera: zamijeni); bez izbora vrati svoju iz trake. */
   function onMeld(m: RemiMeld, e: MouseEvent<HTMLElement> | null, box: Box) {
+    if (draft.selected.length === 0 && !staged.some((x) => x.id === m.id)) {
+      setTableOpen(true);
+      return;
+    }
     if (!canCompose) return;
     const isStaged = staged.some((x) => x.id === m.id);
     if (draft.selected.length === 0) {
@@ -464,6 +473,8 @@ export function RemiScreen(props: RemiScreenProps) {
   const meldable = canCompose && pickedCards.length >= 3 && classifyRemiMeld(pickedCards, view.rules) !== null;
   const dirty = draft.ops.length > 0 || draft.takePile;
   const canUndo = canAct && dirty && (view.rules.pileReturnAllowed || !draft.takePile);
+  const previous = draft.history?.at(-1);
+  const canUndoStep = canAct && !!previous && (view.rules.pileReturnAllowed || !draft.takePile || previous.takePile);
   const discardLabel =
     check?.ok && check.closes
       ? sr.remi.close
@@ -471,7 +482,7 @@ export function RemiScreen(props: RemiScreenProps) {
         ? sr.remi.discardCards(pickedCards.map(remiCardShort).join(" + "))
         : sr.remi.discard;
 
-  const sumShown = !view.myOpened && staged.length > 0 && drafting;
+  const sumShown = !view.myOpened;
   const openOk = (dv?.openingSum ?? 0) >= view.rules.openingMin;
   const hint = offline
     ? sr.remi.hint.offline
@@ -479,11 +490,17 @@ export function RemiScreen(props: RemiScreenProps) {
       ? null
       : dv?.pileMustUse
         ? sr.remi.hint.pileMustUse
+        : view.rules.swappedJokerMustUse && (dv?.swappedJokers.length ?? 0) > 0
+          ? sr.remi.hint.jokerMustUse
         : needDraw
           ? sr.remi.hint.draw
           : view.turnNo === 1 && view.step === "commit" && draft.ops.length === 0 && draft.selected.length === 0
             ? sr.remi.hint.first
-            : null;
+            : check?.ok
+              ? sr.remi.hint.finish
+              : meldable || targets.size > 0
+                ? sr.remi.hint.meld
+                : sr.remi.hint.compose;
 
   const handOver = (live.phase === "hand_complete" || live.phase === "match_finished") && !beat.busy && live.lastHand !== null;
   const [seenSummary, setSeenSummary] = useState<number | null>(null);
@@ -579,7 +596,7 @@ export function RemiScreen(props: RemiScreenProps) {
           onClick={drawDeck}
         >
           {scene.deckCount > 0 ? <span className="rm-card__back rm-deck__back" /> : null}
-          <span className="rm-deck__n">{scene.deckCount}</span>
+          <span className="rm-deck__n">{sr.remi.deckCount(scene.deckCount)}</span>
         </button>
         <button
           type="button"
@@ -599,13 +616,13 @@ export function RemiScreen(props: RemiScreenProps) {
 
         {layout.owners.map((o) => (
           <span key={o.id} className="rm-owner" style={{ left: o.x, top: o.y }} data-me={o.id === live.myPlayerId ? "" : undefined}>
-            {o.id === live.myPlayerId ? sr.remi.you : (playerOf(o.id)?.displayName ?? "?").slice(0, 2)}
+            {o.id === live.myPlayerId ? sr.remi.you : (playerOf(o.id)?.displayName ?? "?")}
           </span>
         ))}
 
         <div className="rm-strip" style={boxStyle(layout.strip)}>
           <span className="rm-me" data-active={activeId === live.myPlayerId ? "" : undefined}>
-            <b>{signed(live.seats.find((s) => s.playerId === live.myPlayerId)?.score ?? 0)}</b>
+            <span className="rm-score"><small>{sr.remi.scoreLabel}</small> <b>{signed(live.seats.find((s) => s.playerId === live.myPlayerId)?.score ?? 0)}</b></span>
             <span>
               {activeId === live.myPlayerId && !beat.busy ? (
                 <em data-low={turnSeconds <= 10 ? "" : undefined}>{sr.remi.myTurn(Math.ceil(turnSeconds))}</em>
@@ -614,12 +631,16 @@ export function RemiScreen(props: RemiScreenProps) {
               )}
             </span>
           </span>
-          {hint && !sumShown ? <span className="rm-hint">{hint}</span> : null}
           {sumShown ? (
             <span className="rm-sum" data-ok={openOk ? "" : undefined}>
-              <b>{dv?.openingSum ?? 0}</b> / {view.rules.openingMin}
+              {sr.remi.openingLabel}: <b>{dv?.openingSum ?? 0}</b> / {view.rules.openingMin}
             </span>
           ) : null}
+          <div className="rm-guidance">
+            <span className="rm-hint" aria-live="polite">{hint}</span>
+            {canUndoStep ? <button type="button" className="rm-undo" onClick={() => setDraft(undoDraftStep(draft))}>{sr.remi.undoStep}</button> : null}
+            {canUndo ? <button type="button" className="rm-undo" onClick={undo}>{sr.remi.undo}</button> : null}
+          </div>
         </div>
 
         {/* Tek poslije mjerenja: karta pamti polazak kad se pojavi. */}
@@ -643,15 +664,21 @@ export function RemiScreen(props: RemiScreenProps) {
               style={boxStyle(b)}
               data-target={targets.has(m.id) ? "" : undefined}
               data-fresh={scene.fresh.includes(m.id) ? "" : undefined}
-              data-staged={layout.staged.has(m.id) ? "" : undefined}
-              tabIndex={canCompose ? 0 : -1}
+              data-staged={layout.staged.has(m.id) || draft.ops.some((op) => op.type !== "meld" && op.meldId === m.id) ? "" : undefined}
+              data-completed={isCompletedRemiSet(m) && !layout.staged.has(m.id) ? "" : undefined}
+              tabIndex={0}
               aria-label={sr.remi.meldAria(m.slots.map((x) => remiCardShort(x.card)).join(" "))}
               onClick={(e) => onMeld(m, e.detail > 0 ? e : null, b)}
-            />
+            >
+              {layout.staged.has(m.id) || draft.ops.some((op) => op.type !== "meld" && op.meldId === m.id) ? <span className="rm-draft-tag">{sr.remi.draftLabel}</span> : null}
+            </button>
           );
         })}
 
         <div className="rm-buttons" style={boxStyle(layout.buttons)}>
+          <button type="button" className="rm-btn rm-btn--thin" onClick={resort} aria-label={`${sr.remi.sort}: ${sortMode === "suit" ? sr.remi.sortRank : sr.remi.sortSuit}`}>
+            {sr.remi.sort} · {sortMode === "suit" ? sr.remi.sortRank : sr.remi.sortSuit}
+          </button>
           {canAct && needDraw ? (
             <>
               {view.pileTop ? (
@@ -665,16 +692,6 @@ export function RemiScreen(props: RemiScreenProps) {
             </>
           ) : (
             <>
-              <div className="rm-btn-pair">
-                <button type="button" className="rm-btn rm-btn--thin" onClick={resort}>
-                  {sortMode === "suit" ? sr.remi.sortRank : sr.remi.sortSuit}
-                </button>
-                {canUndo ? (
-                  <button type="button" className="rm-btn rm-btn--thin" onClick={undo}>
-                    {draft.takePile && draft.ops.length === 0 ? sr.remi.returnPile : sr.remi.undo}
-                  </button>
-                ) : null}
-              </div>
               {iAmOnTurn && !beat.busy ? (
                 <div className="rm-btn-row">
                   <button type="button" className="rm-btn" aria-disabled={!meldable} onClick={meld}>
@@ -735,12 +752,15 @@ export function RemiScreen(props: RemiScreenProps) {
                 title={sr.remi.name}
                 subtitle={sr.remi.menuLine(live.players.length, live.rules)}
                 extra={
+                  <>
+                  <button type="button" className="rm-btn" onClick={() => { setMenuOpen(false); setTableOpen(true); }}>{sr.remi.confirmedMelds}</button>
                   <ReportMenuRow
                     onClick={() => {
                       setMenuOpen(false);
                       openReport();
                     }}
                   />
+                  </>
                 }
                 onRules={() => {
                   setMenuOpen(false);

@@ -3400,3 +3400,15 @@ Po povratnoj informaciji vlasnika, slaganje početne ruke traži više od 60 sek
 Server određuje rok; web brojač čita trajanje iz `turnDeadline - turnStartsAt`, uz rezervu iz pravila za stara stanja. Opseg izdanja: staging web + server, bez APK/AAB-a i produkcije.
 
 Provjere: regresijski testovi za 2/3/4 igrača, narednu ruku i ispadanje, nepromijenjen sat poslije vučenja/broadcasta, botov tempo i web brojač. Prošlo: server Remi 26/26, web Remi 28/28, provjera tipova svih paketa, lint izmijenjenih web fajlova i web webpack build. Nije ručno provjereno na telefonu.
+
+## 255. Remi: jasniji potez i sklanjanje završenih grupa (2026-12-03, `codex/remi-mobile-clarity`)
+
+Po povratnoj informaciji i snimku vlasnika: „Složi“ više ne nestaje dok se čeka vučenje. Broj karata u špilu, bodovi i otvaranje su imenovani; uputa prati potez. Nacrt kombinacije i doložavanje/zamjena na stolu označeni su isprekidanim okvirom i „Ovaj potez“. „Vrati korak“ pamti posljednju korisničku radnju, uključujući višestruko doložavanje i proširenje već pripremljene kombinacije; „Vrati potez“ ostaje. Ivica ruke razdvaja jednake primjerke karte. Oznake vlasnika imaju više mjesta.
+
+Četiri prave karte iste vrijednosti se nakon potvrde poteza i završetka prikaza zadrže 2,2 s, pa skupe i sklone kroz 550 ms, jedna grupa za drugom. Samo prikaz: server, pravila, bodovanje i pregled zadržavaju sve karte. Grupa s džokerom i niz ostaju na stolu. Smanjeno kretanje koristi samo nestajanje. Pregled kombinacija je u tabeli (oznaka ruke, meni, ili dodir potvrđene kombinacije bez izbora).
+
+Razvojni scenario `?s=clarity` koristi pravi motor i 108 jedinstvenih karata za ponovljivu provjeru; dev sat više nije 40 s nego 120/60, i vučenje ga ne resetuje.
+
+Provjereno: svih 458 web testova; tipovi i lint izmijenjenih TS/TSX fajlova; web webpack build i staging APK build. Headless pregledač: redoslijed sklanjanja, zadržavanje džokera/niza, vraćanje karte sa gomile, otvaranje 62, vraćanje zamjene džokera, vraćanje koraka/poteza, grupa ostaje u nacrtu i nestaje tek nakon bacanja, sačuvana u pregledu; prikazi 640×360, 844×390 i 940×440. Stvarni Android: instaliran zasebni staging paket, nova staging Remi partija, položen prikaz 760×360, svih 15 karata, slaganje i prvi sat preko 100 s; probna partija napuštena nakon provjere. Složeni scenariji džokera i punog stola provjereni su lokalno u pregledaču, ne ručno na telefonu.
+
+Izdanje isključivo staging web i APK, po izričitoj uputi vlasnika. Nema produkcijskog deploya, paketa, promjene postavki niti Play objave.

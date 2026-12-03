@@ -26,6 +26,7 @@ import {
 import { RemiScreen } from "@/components/remi/RemiScreen";
 import { REMI_TOKENS, type RemiTokens } from "@/lib/remiLayout";
 import { useQueryParam } from "@/lib/useQuery";
+import { remiClarityPreview } from "@/lib/remiPreview";
 
 /**
  * Dev pregled Remi stola — igra se PRAVI motor u pregledaču (bez servera), pa su
@@ -70,6 +71,7 @@ function build(n: 2 | 3 | 4, seed: number, scenario: string, skip: number): { st
     dealerId: `p${n - 1}`,
   });
   for (let i = 0; i < skip && s.phase === "playing"; i++) s = botMove(s, rng);
+  if (scenario === "clarity") s = remiClarityPreview(s);
   if (scenario === "handEnd") while (s.phase === "playing") s = botMove(s, rng);
   if (scenario === "end" || scenario === "table") {
     const hands = scenario === "end" ? 5 : 3;
@@ -144,7 +146,7 @@ function Game({
         players: players(n, kind !== null),
         pace: paceRef.current,
         interruption: kind ? { kind, startedAt: now, endsAt: now + 60_000, votes: {} } : null,
-        ...(s.phase === "playing" ? { turnStartsAt: now + show, turnDeadline: now + show + 40_000 } : {}),
+        ...(s.phase === "playing" ? { turnStartsAt: now + show, turnDeadline: now + show + (s.currentPlayerId === ME && s.turnNo <= s.seats.filter((seat) => !seat.out).length ? 120_000 : 60_000) } : {}),
       };
     },
     [n, scenario],
@@ -162,7 +164,14 @@ function Game({
 
   const advance = useCallback(
     (prev: RemiGameState, next: RemiGameState) =>
-      setLive({ s: next, p: payload(next, remiPresentationMs(prev, next, paceRef.current)) }),
+      setLive((current) => {
+        const p = payload(next, remiPresentationMs(prev, next, paceRef.current));
+        if (current && prev.matchId === next.matchId && prev.dealNo === next.dealNo && prev.turnNo === next.turnNo && prev.currentPlayerId === next.currentPlayerId) {
+          p.turnStartsAt = current.p.turnStartsAt;
+          p.turnDeadline = current.p.turnDeadline;
+        }
+        return { s: next, p };
+      }),
     [payload],
   );
 
