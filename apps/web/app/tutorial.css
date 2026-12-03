@@ -1,0 +1,71 @@
+.tutorial-info {
+  position: absolute; z-index: 3; top: -0.25rem; right: -0.25rem;
+  width: 2.75rem; height: 2.75rem; padding: 0.625rem;
+  display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--card-face); cursor: pointer;
+}
+.tutorial-info svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; border-radius: 50%; background: var(--bg-mid); }
+.tutorial-info:disabled { opacity: 0.5; cursor: default; }
+.home-list__card, .web-card__hit, .game-table { position: relative; }
+.tutorial-scrim {
+  position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center;
+  background: rgb(0 0 0 / 0.72); padding: env(safe-area-inset-top) 0 0;
+}
+.tutorial {
+  --learn-felt: var(--game-zandar-2);
+  display: flex; flex-direction: column; width: min(100%, 34rem); max-height: 94dvh;
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  border-radius: 1.25rem 1.25rem 0 0; background: var(--bg-mid); color: var(--text);
+  box-shadow: 0 -0.5rem 3rem rgb(0 0 0 / 0.3); font-family: var(--font-sans-stack);
+}
+.tutorial[data-game="raub"] { --learn-felt: var(--game-raub-2); }
+.tutorial[data-game="bela"] { --learn-felt: var(--game-bela-2); }
+.tutorial[data-game="poker"] { --learn-felt: var(--game-poker-2); }
+.tutorial[data-game="remi"] { --learn-felt: var(--game-remi-2); }
+.tutorial__header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; border-bottom: 1px solid color-mix(in oklab, var(--text) 12%, transparent); }
+.tutorial__header span { font-weight: 700; }
+.tutorial__header button { width: 2.75rem; height: 2.75rem; border: 0; background: none; color: inherit; font-size: 1.75rem; cursor: pointer; }
+.tutorial__scroll { overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
+.tutorial h2 { font: 400 1.75rem / 1.15 var(--font-display-stack); margin: 0 0 0.875rem; }
+.tutorial h2:focus { outline: none; }
+.tutorial__lead { font-size: 1rem; line-height: 1.5; margin-bottom: 1rem; }
+.tutorial__eyebrow, .tutorial__note { color: var(--text-muted); font-size: 0.8125rem; line-height: 1.5; margin: 0 0 0.75rem; }
+.tutorial__fan, .tutorial__cards { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.tutorial__fan { padding: 1rem; border-radius: 0.875rem; background: var(--learn-felt); margin: 1rem 0; }
+.tutorial__cards .card, .tutorial__fan .card { --card-w: 3.5rem; --card-h: 5rem; flex: none; }
+.tutorial__basics { padding-left: 1.25rem; line-height: 1.5; font-size: 0.9375rem; margin: 1rem 0; }
+.tutorial__basics li + li { margin-top: 0.625rem; }
+.tutorial__actions { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 1rem; }
+.tutorial__primary, .tutorial__secondary, .tutorial__link {
+  display: block; width: 100%; min-height: 3rem; padding: 0.75rem 1rem; border-radius: 0.75rem;
+  font: 700 1rem / 1.3 var(--font-sans-stack); cursor: pointer;
+}
+.tutorial__primary { border: 0; background: var(--accent); color: var(--accent-contrast); }
+.tutorial__secondary { border: 1px solid color-mix(in oklab, var(--text) 35%, transparent); background: transparent; color: inherit; }
+.tutorial__link { border: 0; background: none; color: inherit; text-decoration: underline; font-weight: 400; font-size: 0.875rem; }
+.tutorial__progress { display: flex; gap: 0.375rem; margin-bottom: 0.75rem; }
+.tutorial__progress span { height: 0.25rem; flex: 1; border-radius: 1rem; background: color-mix(in oklab, var(--text) 20%, transparent); }
+.tutorial__progress span[data-done="true"] { background: var(--accent); }
+.tutorial__table { padding: 0.875rem; border-radius: 0.875rem; background: var(--learn-felt); margin: 1rem 0; }
+.tutorial__table p { font-size: 0.8125rem; text-align: center; margin-bottom: 0.75rem; }
+.tutorial__table p:last-child { margin-bottom: 0; }
+.tutorial__choices { display: flex; flex-direction: column; gap: 0.625rem; }
+.tutorial__choices[data-cards="true"] { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+.tutorial__choice { border: 1px solid color-mix(in oklab, var(--text) 30%, transparent); border-radius: 0.75rem; background: transparent; color: inherit; padding: 0.75rem; min-height: 2.75rem; font: 600 1rem / 1.3 var(--font-sans-stack); cursor: pointer; }
+.tutorial__choices[data-cards="true"] .tutorial__choice { padding: 0.375rem; }
+.tutorial__choice > span + span { display: block; margin-top: 0.375rem; font-size: 0.8125rem; }
+.tutorial__choice[data-picked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tutorial__choice:disabled { cursor: default; }
+.tutorial__choice:disabled:not([data-correct="true"]) { opacity: 0.5; }
+.tutorial__feedback { margin: 1rem 0; padding: 0.875rem; border-radius: 0.75rem; background: color-mix(in oklab, var(--text) 6%, transparent); font-size: 0.9375rem; line-height: 1.5; }
+.tutorial__feedback[data-success="true"] { border-left: 3px solid var(--accent); }
+.tutorial__complete { font-size: 2.5rem; color: var(--accent); margin: 1rem 0; }
+.tutorial__section-title { color: var(--accent); font-weight: 700; font-size: 1.125rem; margin: 1rem 0 0.5rem; }
+@media (min-width: 640px) {
+  .tutorial-scrim { align-items: center; padding: 1rem; }
+  .tutorial { border-radius: 1.25rem; max-height: 90dvh; }
+}
+@media (hover: hover) {
+  .tutorial-info:not(:disabled):hover { background: rgb(0 0 0 / 0.2); }
+  .tutorial__choice:not(:disabled):hover { border-color: var(--accent); }
+}

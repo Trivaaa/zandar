@@ -19,6 +19,7 @@ export type WebHomeProps = {
   error?: string | undefined;
   onPlay: (game: GameConfig) => void;
   onCreate: (game: GameConfig) => void;
+  onInfo?: ((game: GameConfig) => void) | undefined;
   /** Lažna vrata: kartica viđena (analitika). */
   onSeen?: ((game: GameConfig) => void) | undefined;
   onFriends: () => void;
@@ -48,6 +49,7 @@ export function WebHome({
   error,
   onPlay,
   onCreate,
+  onInfo,
   onSeen,
   onFriends,
   onFeedback,
@@ -78,6 +80,7 @@ export function WebHome({
                 error={mine ? error : undefined}
                 onPlay={() => onPlay(game)}
                 onCreate={() => onCreate(game)}
+                onInfo={onInfo ? () => onInfo(game) : undefined}
                 hints={index === 0}
                 onSeen={onSeen ? () => onSeen(game) : undefined}
               />

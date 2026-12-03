@@ -3444,3 +3444,11 @@ Provjereno: TypeScript, ciljani ESLint, raspored weba i aplikacije na 320/390/14
 ## 260. Raub — analitika završavanja i nastavka, samo staging (3.12.2026)
 
 Dodani hand/review/continue/presence događaji, stvarni početni bodovi i izvor izbora, okidač kraja i potpuni/nepotpuni tajming. Nastavak veže klik, ACK i server echo; ponovljeni isti zahtjev ne pokreće novu ruku. Guardovi i serverski UUID-evi preživljavaju snapshot, uz dokumentovane granice best-effort dostave. Staging lokalni QA izlaz ne šalje događaje u produkcijski PostHog. Pravila i UI ostaju postojeći; UX prijedlozi i produkcija nisu dio ove objave. Testovi i postupak provjere opisani u SPEC_RAUB_ZAVRSAVANJE_ANALITIKA.md.
+
+## 261. Tutorijali za pet igara i A/B priprema (3.12.2026)
+
+Odobrena mala ⓘ na karticama dostupnih igara otvara kratki pregled i dobrovoljnu probu: Žandar, Raub, Bela, Poker i Remi, po četiri nezavisne situacije. Pogrešan izbor daje objašnjenje i novi pokušaj; dostupni su preskakanje, ponavljanje, puna postojeća pravila i Igraj kroz postojeći tok. Proba ne pravi sobe i ne ulazi u statistiku. Panel se učitava na zahtjev. Tablić ostaje najava.
+
+Eksperiment game-help-v1: 50/50 po hashu Firebase UID-a; isti nalog na više uređaja ima istu grupu. A bez ikonice, B sa ⓘ. Obje grupe dobijaju exposure, activity pokriva povratak i direktno za sto, action prati dobrovoljnu probu. Produkcijski opt-in je isključen; staging preview a/b je bez analitike. Precizne definicije D1/D7, partija i različitih igara, identiteti i ograničenja su u SPEC_TUTORIALS_AB.md.
+
+Provjera: 471/471 web test, typecheck svih paketa, ciljani ESLint; svih 20 vježbi u pregledniku sa pogrešnim/tačnim izborom, pravila, ponavljanje, preskok, play, bez poziva za sobe; 320/390/844/1440 prikazi, A/B i povratak fokusa. Web i staging APK build prošli. APK instaliran; stvarni Android završni vizuelni pregled čeka otključavanje uređaja. Samo staging, bez produkcijskog izdanja i bez pokretanja testa na pravim korisnicima.

@@ -1,5 +1,6 @@
 "use client";
 
+import { TutorialInfoButton } from "@/components/home/TutorialInfoButton";
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
 import { HomeActions } from "@/components/home/HomeActions";
@@ -37,6 +38,7 @@ export function WebGameCard({
   onCreate,
   hints = false,
   onSeen,
+  onInfo,
 }: {
   game: GameConfig;
   badge: GameBadge;
@@ -47,6 +49,7 @@ export function WebGameCard({
   error?: string | undefined;
   onPlay: () => void;
   onCreate: () => void;
+  onInfo?: (() => void) | undefined;
   hints?: boolean;
   /** Kartica je stvarno viđena (lažna vrata: analitika). Jednom po prikazu. */
   onSeen?: (() => void) | undefined;
@@ -58,6 +61,7 @@ export function WebGameCard({
   return (
     <li ref={ref} className="web-card" data-tint={game.tint}>
       <div className="web-card__hit">
+      {onInfo && game.status === "live" ? <TutorialInfoButton name={name} disabled={disabled} onOpen={onInfo} /> : null}
       <button
         type="button"
         className="web-card__art-button"

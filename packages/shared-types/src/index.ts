@@ -1,3 +1,4 @@
+import type { GameId } from "./poker";
 import type { RaubAnalyticsEvents, RaubMatchTelemetry, RaubEndTelemetry, RaubScoreSource } from "./raubAnalytics";
 export * from "./raubAnalytics";
 // Tipovi dijeljeni između web, server i game-core
@@ -687,6 +688,12 @@ export type InstallCampaign = {
 export type AppOfferPlace = "home_top" | "home_open" | "match_end" | "home_strip";
 
 export type AnalyticsEvents = RaubAnalyticsEvents & {
+  tutorial_exposed: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string; played_games_before: number };
+  tutorial_activity: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string };
+  tutorial_action: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string; game: GameId;
+    action: "opened" | "started" | "answer" | "completed" | "closed" | "play" | "rules";
+    step?: string; correct?: boolean };
+
   // — klijent —
   first_open: NoProps;
   /** Čovjek je vidio stranicu: prvi dodir ili 5 s vidljivosti. Jednom po guest ID-u. */
@@ -931,6 +938,9 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
 };
 
 export type ClientAnalyticsEvent =
+  | "tutorial_exposed"
+  | "tutorial_activity"
+  | "tutorial_action"
   | "raub_hand_review"
   | "raub_continue_requested"
   | "raub_continue_result"

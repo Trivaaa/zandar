@@ -311,3 +311,7 @@ Dozvoljene kombinacije označene su radnjom „Dodaj“ / „Uzmi džokera“, u
 ### Početna — objašnjenja akcija (3.12.2026)
 
 Izričito odobreno za web i aplikaciju: jednako široka dugmad Igraj/Napravi sto, objašnjenja samo na prvoj kartici; web direktno pravi sto za izabranu igru. Zajednička komponenta HomeActions. Provjera prikaza 320/390/1440 px i stvarni staging Android; changelog 259. Samo staging izdanje.
+
+### Tutorijali i A/B (3.12.2026)
+
+Pet dostupnih igara ima dobrovoljne tutorijale kroz ⓘ (4 vježbe po igri), web i APK po izričitom zahtjevu vlasnika. A/B game-help-v1 pripremljen 50/50; produkcija traži NEXT_PUBLIC_TUTORIAL_EXPERIMENT=1, zasad samo staging. Spec: docs/Specs/SPEC_TUTORIALS_AB.md; changelog 261. Provjereno 471 web testova, tipovi svih paketa, UI tokovi i buildovi. APK instaliran; završni pregled na uređaju čeka otključavanje.

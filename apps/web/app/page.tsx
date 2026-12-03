@@ -4,6 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseGameId, parseTableTheme, type TableTheme, type UpcomingGameSlug } from "@zandar/shared-types";
 
+import dynamic from "next/dynamic";
+import type { TutorialEvent } from "@/components/home/TutorialDialog";
+
+import { TUTORIAL_EXPERIMENT } from "@/lib/tutorialExperiment";
+import { useTutorialExperiment, useTutorialExposure } from "@/lib/useTutorialExperiment";
 import { RulesModal } from "@/components/RulesModal";
 import { HomeScreen } from "@/components/funnel/HomeScreen";
 import { GameSheet } from "@/components/home/GameSheet";
@@ -64,9 +69,12 @@ function savedChoice(game: GameSlug): { prefs: QuickPlayPrefs | null; tableTheme
 /** Nova soba za igru; Žandar ostaje na staroj adresi (linkovi, APK). */
 const createPath = (game: GameSlug) => (game === "zandar" ? "/create" : `/create?game=${game}`);
 
+const TutorialDialog = dynamic(() => import("@/components/home/TutorialDialog").then((m) => m.TutorialDialog));
+
 type Sheet =
   // `guest`: „Gost NN" za web list (I5), izvučen jednom pri otvaranju.
   | { kind: "name"; game: GameConfig; guest: string }
+  | { kind: "tutorial"; game: GameConfig }
   | { kind: "setup"; game: GameConfig }
   | { kind: "game"; game: GameConfig }
   | { kind: "signup" }
@@ -96,6 +104,8 @@ export default function Home() {
   // Bela beta: prozor PRIJE stola, jer server pokreće partiju čim igrač sjedne.
   const belaBeta = useBelaBetaGate();
   const storedHistory = useHomeHistory();
+  const tutorialAssignment = useTutorialExperiment();
+  useTutorialExposure(tutorialAssignment, Object.keys(storedHistory.played).length);
   // Podsjetnik (SPEC_PUSH_V2 B6) otvara početnu sa svojom igrom na vrhu —
   // samo za ovaj prikaz, zakačena igra se ne mijenja.
   const focus = useQueryParam(HOME_GAME_PARAM);
@@ -289,6 +299,23 @@ export default function Home() {
     return true;
   }
 
+  function tutorialEvent(game: GameConfig, event: TutorialEvent) {
+    if (!tutorialAssignment || tutorialAssignment.preview || game.slug === "tablic") return;
+    track("tutorial_action", {
+      experiment: TUTORIAL_EXPERIMENT, arm: tutorialAssignment.arm, subject: tutorialAssignment.subject,
+      game: parseGameId(game.slug), action: event.action,
+      ...(event.step ? { step: event.step } : {}),
+      ...(event.correct !== undefined ? { correct: event.correct } : {}),
+    });
+  }
+
+  function openTutorial(game: GameConfig) {
+    if (busy.current || game.status !== "live" || game.slug === "tablic") return;
+    tutorialEvent(game, { action: "opened" });
+    setSheet({ kind: "tutorial", game });
+  }
+  const onInfo = tutorialAssignment?.arm === "tutorial" ? openTutorial : undefined;
+
   function createGame(game: GameConfig) {
     if (openDoor(game, "create")) return;
     newTable({ kind: "create", game });
@@ -339,6 +366,7 @@ export default function Home() {
           // za 4, a izgled stola je zadnji zapamćen.
           onPlay={() => playGame(main)}
           onCreate={() => newTable({ kind: "create", game: main })}
+          onInfo={onInfo}
           onOpenGame={(game) => setSheet({ kind: "game", game })}
           onNotify={(game) => {
             track("upcoming_game_tapped", { game: game.slug });
@@ -367,6 +395,7 @@ export default function Home() {
           {...(playError && !sheetOpen ? { error: playError } : {})}
           onPlay={playGame}
           onCreate={createGame}
+          onInfo={onInfo}
           onSeen={doorSeen}
           onFriends={() => newTable({ kind: "friends" })}
           resumeSlot={resumeBar}
@@ -382,6 +411,11 @@ export default function Home() {
       {isNative && !playing && !sheetOpen ? (
         <PushPrompt context="home_return" onceKey="home_return" minOpenDays={2} className="pushprompt--home" />
       ) : null}
+
+      {sheet?.kind === "tutorial" ? <TutorialDialog key={sheet.game.slug} game={parseGameId(sheet.game.slug)}
+        onClose={() => setSheet(null)}
+        onPlay={() => { const game = sheet.game; setSheet(null); playGame(game); }}
+        onEvent={(event) => tutorialEvent(sheet.game, event)} /> : null}
 
       {/* `Sheet` nosi svoj `.home-layer` i Android „nazad". */}
       {sheet?.kind === "name" && isNative ? (

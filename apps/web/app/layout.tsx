@@ -7,6 +7,7 @@ import { MetaConsentPrompt } from "@/components/MetaConsent";
 import { NativePush } from "@/components/NativePush";
 import { AuthBoot } from "@/components/AuthBoot";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { TutorialExperimentProvider } from "@/lib/useTutorialExperiment";
 
 export const metadata: Metadata = {
   title: "Kartaonica — kartaške igre online sa prijateljima",
@@ -65,7 +66,7 @@ export default function RootLayout({
       style={fontVars}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <TutorialExperimentProvider>{children}</TutorialExperimentProvider>
         <PwaManager />
         <NativeShell />
         <MetaConsentPrompt />

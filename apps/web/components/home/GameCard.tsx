@@ -1,5 +1,6 @@
 "use client";
 
+import { TutorialInfoButton } from "@/components/home/TutorialInfoButton";
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
 import { gameMeta } from "@/components/home/GameTile";
@@ -16,6 +17,7 @@ export type GameCardProps = {
   error?: string | undefined;
   onPlay: () => void;
   onCreate: () => void;
+  onInfo?: (() => void) | undefined;
 };
 
 /**
@@ -26,12 +28,13 @@ export type GameCardProps = {
  * Greška pri traženju stola zauzima mjesto mete na stolu: ništa se ne pomjera
  * i nijedno dugme ne nestaje.
  */
-export function GameCard({ game, pinned, compact, loading, error, onPlay, onCreate }: GameCardProps) {
+export function GameCard({ game, pinned, compact, loading, error, onPlay, onCreate, onInfo }: GameCardProps) {
   const name = sr.games[game.slug].name;
   const cards = game.heroCards ?? game.tileCards;
   return (
     <section className="game-card" data-compact={compact} aria-labelledby="game-card-title">
       <div className="game-table">
+        {onInfo ? <TutorialInfoButton name={name} disabled={loading} onOpen={onInfo} /> : null}
         <div className="game-fan" aria-hidden="true" style={{ "--n": cards.length } as React.CSSProperties}>
           {cards.map((face, i) => (
             <div key={`${face.rank}${face.suit}`} className="game-fan__slot" style={{ "--i": i } as React.CSSProperties}>

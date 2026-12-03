@@ -337,3 +337,7 @@ Poređenje: udio tapnutih među onima koji su vidjeli karticu, naspram istog udj
 ## Raub telemetry v2 — staging implementacija (3.12.2026)
 
 Novi hand/review/continue/presence događaji i dopune match događaja opisani su u [specifikaciji, §13](Specs/SPEC_RAUB_ZAVRSAVANJE_ANALITIKA.md#13-implementacija-analitike--staging-3122026). Ugovor je u `packages/shared-types/src/raubAnalytics.ts`. Produkcijska dostupnost još nije objavljena. Staging koristi lokalni QA kanal; fail-closed PostHog gate ostaje. Ne porediti istorijske kohorte kao da su nova polja već postojala.
+
+## Tutorijali — game-help-v1 (staging priprema, 3.12.2026)
+
+A/B 50/50 po stabilnom Firebase identitetu. Događaji tutorial_exposed (obje grupe), tutorial_activity (povratak i direktno za sto), tutorial_action (put kroz probu). subject je hash, bez ličnih podataka. Postojeći serverski match_started/match_ended ostaju izvor partija; proba ne stvara te događaje. Primarno D7, zatim D1, završene partije i različite igre u prvih 7 dana po svim izloženim korisnicima. Prozor, identiteti, zrelost kohorti, QA varijante i produkcijski opt-in opisani su u Specs/SPEC_TUTORIALS_AB.md. Staging ostaje bez PostHog slanja; produkcijski test još nije uključen.

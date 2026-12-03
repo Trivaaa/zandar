@@ -23,6 +23,7 @@ export type HomeScreenProps = {
   onPlay: () => void;
   /** Napravi sto i pozovi prijatelje (`/create`). */
   onCreate: () => void;
+  onInfo?: ((game: GameConfig) => void) | undefined;
   onOpenGame: (game: GameConfig) => void;
   onNotify: (game: GameConfig) => void;
   /** „Greška ili ideja? Piši nam" (tabla D1) — otvara `/utisak`. */
@@ -70,6 +71,7 @@ export function HomeScreen({
   error,
   onPlay,
   onCreate,
+  onInfo,
   onOpenGame,
   onNotify,
   onFeedback,
@@ -98,6 +100,7 @@ export function HomeScreen({
             error={error}
             onPlay={list.onPlay}
             onCreate={list.onCreate}
+            onInfo={onInfo}
             onSeen={list.onSeen}
           />
           {onFeedback ? <FeedbackRow onOpen={onFeedback} /> : null}
@@ -127,6 +130,7 @@ export function HomeScreen({
           error={error}
           onPlay={onPlay}
           onCreate={onCreate}
+          onInfo={onInfo ? () => onInfo(layout.main) : undefined}
         />
 
         {layout.more.length > 0 ? (

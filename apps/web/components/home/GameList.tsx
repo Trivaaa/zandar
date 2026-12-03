@@ -1,5 +1,6 @@
 "use client";
 
+import { TutorialInfoButton } from "@/components/home/TutorialInfoButton";
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
 import { HomeActions } from "@/components/home/HomeActions";
@@ -28,6 +29,7 @@ export function GameList({
   onPlay,
   onCreate,
   onSeen,
+  onInfo,
 }: {
   items: readonly GameListItem[];
   /**
@@ -41,6 +43,7 @@ export function GameList({
   error?: string | undefined;
   onPlay: (game: GameConfig) => void;
   onCreate: (game: GameConfig) => void;
+  onInfo?: ((game: GameConfig) => void) | undefined;
   /** Kartica je stvarno viđena (lažna vrata: analitika). Jednom po prikazu. */
   onSeen?: ((game: GameConfig) => void) | undefined;
 }) {
@@ -52,6 +55,7 @@ export function GameList({
         const mine = loadingSlug === game.slug;
         return (
           <SeenLi key={game.slug} className="home-list__card" tint={game.tint} onSeen={onSeen ? () => onSeen(game) : undefined}>
+            {onInfo && game.status === "live" ? <TutorialInfoButton name={name} disabled={busy} onOpen={() => onInfo(game)} /> : null}
             <div className="home-list__art">
               {/* Greška traženja ima prednost nad oznakom: tekst raste nagore. */}
               {badge && !compact && !(mine && error) ? (
