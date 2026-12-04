@@ -112,6 +112,12 @@ export function TutorialDialog({ game, onClose, onPlay, onEvent }: {
             <div className="tutorial__table">
               <p>{step.context}</p>
               {step.table.length > 0 ? <div className="tutorial__cards">{step.table.map((card) => <PlayingCard key={card.id} card={card} deck={deck} size="sm" />)}</div> : null}
+              {step.tableNote ? <p className="tutorial__table-note">{step.tableNote}</p> : null}
+              {step.illustration === "raub-join" ? <div className="tutorial__seats" role="group" aria-label="Primjer odluka za stolom">
+                <div className="tutorial__seat"><span className="tutorial__person" aria-hidden="true">1</span><strong>Nosilac</strong><span>Moja · igra</span></div>
+                <div className="tutorial__seat"><span className="tutorial__person" aria-hidden="true">2</span><strong>Drugi igrač</strong><span>Idem · igra</span></div>
+                <div className="tutorial__seat tutorial__seat--you"><span className="tutorial__person" aria-hidden="true">Ti</span><strong>{correct ? "Ne idem" : "Tvoja odluka"}</strong><span>{correct ? "Preskačeš ruku" : "Možeš preskočiti"}</span></div>
+              </div> : null}
             </div>
             <div className="tutorial__choices" data-cards={step.choices.every((choice) => choice.cards)}>
               {step.choices.map((choice) => <button key={choice.id} type="button" className="tutorial__choice"
@@ -130,6 +136,9 @@ export function TutorialDialog({ game, onClose, onPlay, onEvent }: {
             <div className="tutorial__complete" aria-hidden="true">✓</div>
             <h2 ref={heading} tabIndex={-1} id="tutorial-title">Spreman za prvu partiju?</h2>
             <p className="tutorial__lead">{tutorial.recap}</p>
+            {tutorial.beforePlay ? <section className="tutorial__reminders" aria-label="Prije prve partije">
+              {tutorial.beforePlay.map((tip) => <div key={tip.title}><h3>{tip.title}</h3><p>{tip.text}</p></div>)}
+            </section> : null}
             <p className="tutorial__note">Ovo su osnove. Pravila su ti uvijek dostupna u meniju igre.</p>
             <div className="tutorial__actions">
               <button type="button" className="tutorial__primary" onClick={play}>Igraj {tutorial.name}</button>

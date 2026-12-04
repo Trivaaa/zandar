@@ -7,6 +7,8 @@ export type TutorialStep = {
   instruction: string;
   context: string;
   table: Card[];
+  tableNote?: string;
+  illustration?: "raub-join";
   choices: TutorialChoice[];
   answer: string;
   success: string;
@@ -17,6 +19,7 @@ export type Tutorial = {
   goal: string;
   basics: string[];
   recap: string;
+  beforePlay?: { title: string; text: string }[];
   steps: TutorialStep[];
 };
 
@@ -46,12 +49,16 @@ export const TUTORIALS: Record<GameId, Tutorial> = {
     game: "raub", name: "Raub", goal: "Spuštaj svoj rezultat od 11 ili 21 do nule. Svako igra za sebe.",
     basics: ["Štih je krug u kojem svaki učesnik odigra jednu kartu; najjača ga uzima.", "Nosilac određuje adut i preuzima obavezu. Ostali biraju Idem ili Ne idem kada imaju izbor.", "Odgovori na boju i idi jače ako možeš. Bez boje moraš adutom, ako ga imaš."],
     recap: "Probao si obavezu nosioca, ulazak u ruku, nadjačavanje i bodovanje. Zamjenu, Štih i refu možeš detaljnije pogledati u pravilima.",
+    beforePlay: [
+      { title: "Pazi na vrijeme", text: "U pravoj partiji vrijeme za odluku je ograničeno. Prati odbrojavanje i odigraj prije isteka. Ovdje u probi nema žurbe." },
+      { title: "Podesi partiju po svom", text: "U Profilu odaberi Raub: podesi broj igrača i početni rezultat — 11 za kraću ili 21 za dužu partiju. Postavke se koriste za sljedeći ulazak preko dugmeta Igraj." },
+    ],
     steps: [
-      { id: "call", title: "Šta obećavaš sa „Moja“", instruction: "Nisi djelilac. Želiš preuzeti adut i obavezu da uzmeš najmanje dva štiha. Izaberi akciju.", context: "Talon · adut će biti srce", table: [c("K", "hearts")], choices: [
+      { id: "call", title: "Šta obećavaš sa „Moja“", instruction: "Nisi djelilac. Želiš preuzeti adut i obavezu da uzmeš najmanje dva štiha. Izaberi akciju.", context: "Talon · adut će biti srce", table: [c("K", "hearts")], tableNote: "Kralj je druga najjača karta iste boje — samo je as jači. To važi i za adut i za ostale boje.", choices: [
         { id: "pass", label: "Dalje", feedback: "Dalje propušta ovu ponudu. U ovoj vježbi želiš preuzeti obavezu." },
         { id: "moja", label: "Moja", feedback: "" },
       ], answer: "moja", success: "Moja znači: srce je adut, a ti moraš uzeti najmanje dva štiha. Raub je posebna ponuda dostupna samo djeliocu u određenoj situaciji." },
-      { id: "join", title: "Možeš preskočiti ruku", instruction: "Drugi igrač je nosilac, još jedan je već rekao Idem. Ti ne želiš igrati ovu ruku. Šta biraš?", context: "Nisi nosilac · imaš izbor", table: [], choices: [
+      { id: "join", title: "Možeš preskočiti ruku", instruction: "Drugi igrač je nosilac, još jedan je već rekao Idem. Ti ne želiš igrati ovu ruku. Šta biraš?", context: "Nisi nosilac · imaš izbor", table: [], illustration: "raub-join", choices: [
         { id: "go", label: "Idem", feedback: "Idem te uključuje u ruku. Ako ne uzmeš nijedan štih, slijedi kazna." },
         { id: "skip", label: "Ne idem", feedback: "" },
       ], answer: "skip", success: "Ne idem: ne igraš ovu ruku i rezultat se ne mijenja. Ako bi nosilac ostao sam, posljednji igrač mora ići." },
