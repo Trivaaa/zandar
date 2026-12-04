@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./tutorial.css";
 import { fontVars } from "./fonts";
 import { PwaManager } from "@/components/PwaManager";
 import { NativeShell } from "@/components/NativeShell";

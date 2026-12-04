@@ -11,7 +11,6 @@
 @import "./lobby.css" layer(components);
 /* Home sloj — pocetni ekran, korak sa imenom, postavke. Isti dogovor. */
 @import "./home.css" layer(components);
-@import "./tutorial.css" layer(components);
 /* Teaser sloj — stranice buducih igara i forma prijave. */
 @import "./teaser.css" layer(components);
 /* Profil sloj — donja navigacija, profil i prijatelji (SPEC_IDENTITET). */
