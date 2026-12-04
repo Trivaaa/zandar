@@ -10,6 +10,8 @@ export type TutorialStep = {
   tableNote?: string;
   illustration?: "raub-join";
   scoring?: { label: string; rule: string; points: string }[];
+  groups?: { label: string; cards: Card[] }[];
+  turnFlow?: string[];
   choices: TutorialChoice[];
   answer: string;
   success: string;
@@ -114,16 +116,19 @@ export const TUTORIALS: Record<GameId, Tutorial> = {
     ],
   },
   remi: {
-    game: "remi", name: "Remi", goal: "Slaži nizove i grupe, ostani bez karata i skupi što manje kaznenih bodova kroz partiju.",
+    game: "remi", name: "Remi", goal: "Remi je sporija, taktička igra: pažljivo slaži nizove i grupe, planiraj šta zadržavaš i prati šta drugi bacaju. Cilj je ostati bez karata i skupiti što manje kaznenih bodova kroz partiju.",
     basics: ["Vuci kartu, složi kombinacije, pa baci jednu. Prvi igrač u prvom potezu ne vuče jer ima kartu više.", "Niz ima najmanje tri karte iste boje zaredom; grupa najmanje tri iste vrijednosti različitih boja.", "U standardnoj partiji otvaraš s najmanje 51. Privatni sto može imati drugačije postavke."],
     recap: "Probao si niz, grupu, otvaranje na 51 i završavanje poteza. Džoker i uzimanje s gomile imaju dodatna pravila.",
     steps: [
       { id: "run", title: "Dovrši niz", instruction: "Već imaš 7 i 8 tref. Dodirni kartu koja s njima pravi niz.", context: "Tvoja kombinacija u pripremi", table: [c("7", "clubs"), c("8", "clubs")], choices: [cardChoice("9", "hearts", "Broj odgovara, ali niz mora biti iste boje."), cardChoice("9", "clubs", ""), cardChoice("K", "clubs", "Boja odgovara, ali vrijednosti moraju ići zaredom.")], answer: "9-clubs", success: "7, 8 i 9 tref čine niz. To je 24 boda; samo taj niz još nije dovoljan za otvaranje na 51." },
       { id: "set", title: "Dovrši grupu", instruction: "Imaš kralja srca i kralja tref. Dodaj trećeg kralja druge boje.", context: "Tvoja kombinacija u pripremi", table: [c("K", "hearts"), c("K", "clubs")], choices: [cardChoice("Q", "diamonds", "Za grupu treba ista vrijednost, ovdje kralj."), cardChoice("K", "hearts", "Drugi kralj srca nije dozvoljen u istoj grupi. Svaka karta mora biti druge boje."), cardChoice("K", "spades", "")], answer: "K-spades", success: "Tri kralja različitih boja čine grupu od 30 bodova. Grupa može imati najviše četiri karte." },
-      { id: "opening", title: "Otvori sa najmanje 51", instruction: "Pripremio si niz 7–8–9 tref (24) i tri kralja (30). Izaberi šta ćeš spustiti za prvo otvaranje.", context: "Standardni cilj otvaranja: 51", table: [c("7", "clubs"), c("8", "clubs"), c("9", "clubs")], choices: [
+      { id: "opening", title: "Prvi put spuštaš karte", instruction: "To se zove otvaranje. Kombinacije koje prvi put spustiš zajedno moraju vrijediti najmanje 51 bod. Šta je ovdje dovoljno?", context: "Dvije spremne kombinacije u tvojoj ruci", table: [], groups: [
+        { label: "Niz · 7 + 8 + 9 = 24", cards: [c("7", "clubs"), c("8", "clubs"), c("9", "clubs")] },
+        { label: "Grupa · 10 + 10 + 10 = 30", cards: [c("K", "hearts"), c("K", "clubs"), c("K", "spades")] },
+      ], tableNote: "Svaki kralj vrijedi 10. Zajedno: 24 + 30 = 54 boda — dovoljno za otvaranje na 51.", choices: [
         { id: "run", label: "Samo niz · 24", feedback: "24 nije dovoljno za otvaranje na 51." }, { id: "both", label: "Niz i grupa · 54", feedback: "" }, { id: "set", label: "Samo kraljevi · 30", feedback: "30 nije dovoljno za otvaranje na 51." },
       ], answer: "both", success: "24 + 30 = 54: otvaranje je dozvoljeno. Nakon otvaranja možeš dodavati karte i na kombinacije drugih igrača." },
-      { id: "discard", title: "Završi potez bacanjem", instruction: "Već si vukao i pripremio spuštanje. Ostale su ti ove dvije karte; želiš baciti kraljicu. Dodirni je.", context: "Spuštanje se potvrđuje kada baciš kartu", table: [], choices: [cardChoice("2", "clubs", "U ovoj vježbi želiš zadržati dvojku i baciti kraljicu."), cardChoice("Q", "hearts", "")], answer: "Q-hearts", success: "Bacanje završava potez i potvrđuje pripremljene izmjene. Prije bacanja možeš ih vratiti. Za zatvaranje ruke mora ostati posljednja karta za bacanje." },
+      { id: "discard", title: "Šta čuvaš, a šta bacaš?", instruction: "Već si vukao kartu. Čuvaš 7 i 8 tref za niz. Od dvije ponuđene karte baci onu koja ne pomaže tom nizu.", context: "Dio tvoje ruke · ove karte zadržavaš", table: [c("7", "clubs"), c("8", "clubs")], turnFlow: ["Vuci", "Složi", "Baci jednu"], choices: [cardChoice("9", "clubs", "Devetku tref vrijedi sačuvati: sa 7 i 8 pravi niz. Kraljica srca ne pomaže tom nizu."), cardChoice("Q", "hearts", "")], answer: "Q-hearts", success: "Bacio si kraljicu, a sačuvao 9 tref za niz 7–8–9. Bačena karta ide na gomilu za bacanje i tvoj potez završava. Ako si pripremio spuštanje, bacanjem ga potvrđuješ." },
     ],
   },
 };

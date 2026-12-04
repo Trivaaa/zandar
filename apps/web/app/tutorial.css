@@ -52,6 +52,12 @@
 .tutorial__table p:last-child { margin-bottom: 0; }
 .tutorial__table .tutorial__table-note { margin-top: 0.875rem; font-size: 0.9375rem; line-height: 1.5; }
 .tutorial__scoring { display: grid; gap: 0.75rem; }
+.tutorial__groups { display: grid; gap: 1rem; }
+.tutorial__groups > div + div { border-top: 1px solid color-mix(in oklab, var(--text) 20%, transparent); padding-top: 0.75rem; }
+.tutorial__turn-flow { display: flex; justify-content: space-between; gap: 0.5rem; list-style: none; padding: 0; margin: 1rem 0; font-size: 0.8125rem; }
+.tutorial__turn-flow li { display: flex; align-items: center; gap: 0.25rem; }
+.tutorial__turn-flow span { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 1px solid currentColor; border-radius: 50%; }
+.tutorial__turn-flow [aria-current] { color: var(--accent); font-weight: 700; }
 .tutorial__scoring > div { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .tutorial__scoring dt { display: flex; flex-direction: column; font-size: 0.9375rem; }
 .tutorial__scoring dt span { font-size: 0.8125rem; }

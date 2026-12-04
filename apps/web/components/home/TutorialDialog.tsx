@@ -109,9 +109,11 @@ export function TutorialDialog({ game, onClose, onPlay, onEvent }: {
             <p className="tutorial__eyebrow">{index + 1} od {tutorial.steps.length} · Probaj potez</p>
             <h2 ref={heading} tabIndex={-1} id="tutorial-title">{step.title}</h2>
             <p className="tutorial__lead">{step.instruction}</p>
+            {step.turnFlow ? <ol className="tutorial__turn-flow" aria-label="Redoslijed poteza">{step.turnFlow.map((label, i) => <li key={label} aria-current={i === step.turnFlow!.length - 1 ? "step" : undefined}><span>{i + 1}</span>{label}</li>)}</ol> : null}
             <div className="tutorial__table">
               <p>{step.context}</p>
               {step.table.length > 0 ? <div className="tutorial__cards">{step.table.map((card) => <PlayingCard key={card.id} card={card} deck={deck} size="sm" />)}</div> : null}
+              {step.groups ? <div className="tutorial__groups">{step.groups.map((group) => <div key={group.label}><p>{group.label}</p><div className="tutorial__cards">{group.cards.map((card) => <PlayingCard key={card.id} card={card} deck={deck} size="sm" />)}</div></div>)}</div> : null}
               {step.scoring ? <dl className="tutorial__scoring">{step.scoring.map((row) => <div key={row.label}><dt><strong>{row.label}</strong><span>{row.rule}</span></dt><dd>{row.points}</dd></div>)}</dl> : null}
               {step.tableNote ? <p className="tutorial__table-note">{step.tableNote}</p> : null}
               {step.illustration === "raub-join" ? <div className="tutorial__seats" role="group" aria-label="Primjer odluka za stolom">

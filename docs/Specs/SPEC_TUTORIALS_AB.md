@@ -53,6 +53,8 @@ Dijagnostika: odnos A/B i nedodijeljeni zbog auth problema, otvaranje ⓘ po igr
 
 ## Ograničenja prve verzije
 
+Dorada Remija 4.12.2026: uvod objašnjava sporiju, taktičku igru. Treća vježba definiše otvaranje i prikazuje obje kombinacije (niz i tri kralja), njihove vrijednosti i zbir 54. Četvrta prikazuje slijed poteza i odluku da se 9 tref sačuva uz 7 i 8, a kraljica srca baci; više ne traži proizvoljno bacanje imenovane karte.
+
 Dorada Žandara 4.12.2026: uklonjena vježba sa jedinim izborom „Kad ne možeš kupiti“. Nakon tri vježbe kupovine slijede prepoznavanje Male (2 tref), Velike (10 karo) i obračun bodova uz pregled četiri kategorije, pravilo izjednačenja i timsko sabiranje. Žandar sada ima šest vježbi; ostale igre četiri.
 
 Dorada 4.12.2026: Raub u prvoj vježbi objašnjava da je kralj drugi po jačini unutar boje; druga prikazuje nosioca, drugog učesnika i korisnikov izbor. Završetak podsjeća na odbrojavanje u pravoj partiji i podešavanje broja igrača/početnog rezultata kroz Profil → Raub. Treća i četvrta vježba ostaju iste. Vlasnik je potvrdio da Raub ostaje pojedinačan; navod o parovima bio je omaška.
