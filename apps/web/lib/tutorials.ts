@@ -9,6 +9,7 @@ export type TutorialStep = {
   table: Card[];
   tableNote?: string;
   illustration?: "raub-join";
+  scoring?: { label: string; rule: string; points: string }[];
   choices: TutorialChoice[];
   answer: string;
   success: string;
@@ -33,8 +34,8 @@ const cardChoice = (rank: Rank, suit: Suit, feedback: string): TutorialChoice =>
 export const TUTORIALS: Record<GameId, Tutorial> = {
   zandar: {
     game: "zandar", name: "Žandar", goal: "Skupljaj karte i osvajaj bodove. Prvi do cilja pobjeđuje; u četvoro igraš s partnerom.",
-    basics: ["Istom vrijednošću ili zbirom uzimaš karte sa stola.", "Žandar uzima sve. Kad odigrana karta može kupiti, kupovina je obavezna.", "Najviše karata, trefovi, 10 karo i 2 tref donose bodove."],
-    recap: "Probao si istu vrijednost, zbir, žandara i ostavljanje karte na stolu.",
+    basics: ["Istom vrijednošću ili zbirom uzimaš karte sa stola.", "Žandar uzima sve. Kad odigrana karta može kupiti, kupovina je obavezna.", "Karte, makovi (trefovi), Velika (10 karo) i Mala (2 tref) donose bodove."],
+    recap: "Probao si kupovinu istom vrijednošću, zbirom i žandarom. Prepoznaješ Malu i Veliku i znaš kako se boduju osvojene karte.",
     steps: [
       { id: "same", title: "Uzmi sedmicu", instruction: "Dodirni kartu iz ruke kojom možeš uzeti sedmicu sa stola.", context: "Na stolu", table: [c("7", "diamonds")],
         choices: [cardChoice("4", "clubs", "Četvorka ne uzima sedmicu. Potraži istu vrijednost."), cardChoice("7", "spades", ""), cardChoice("Q", "hearts", "Dama uzima samo damu. Boja nije važna za kupovinu.")], answer: "7-spades", success: "Sedmica uzima sedmicu. Boja karte nije važna." },
@@ -42,7 +43,18 @@ export const TUTORIALS: Record<GameId, Tutorial> = {
         choices: [cardChoice("4", "diamonds", "Četvorka bi uzela samo četvorku. Za obje karte treba njihov zbir."), cardChoice("8", "clubs", "Tri i četiri daju sedam, ne osam."), cardChoice("7", "spades", "")], answer: "7-spades", success: "3 + 4 = 7. Sedmicom uzimaš tu kombinaciju. Kad postoji više mogućnosti, biraš jednu kombinaciju." },
       { id: "jack", title: "Očisti sto žandarom", instruction: "Odaberi kartu koja uzima sve karte sa stola.", context: "Na stolu", table: [c("2", "clubs"), c("K", "hearts"), c("9", "diamonds")],
         choices: [cardChoice("K", "spades", "Kralj bi uzeo samo kralja."), cardChoice("J", "spades", ""), cardChoice("9", "clubs", "Devetka bi uzela samo devetku.")], answer: "J-spades", success: "Žandar uzima sve karte sa stola, uključujući slike. To samo po sebi ne donosi poseban bonus." },
-      { id: "leave", title: "Kad ne možeš kupiti", instruction: "U ruci ti je ostala samo četvorka. Odigraj je.", context: "Na stolu", table: [c("8", "hearts")], choices: [cardChoice("4", "clubs", "")], answer: "4-clubs", success: "Četvorka ne može uzeti osmicu, pa ostaje na stolu. Na kraju ruke boduju se osvojene karte." },
+      { id: "mala", title: "Pronađi Malu", instruction: "Mala je dvojka tref (2 ♣). Ko je osvoji, dobija 1 bod na kraju ruke. Dodirni Malu.", context: "Nije svaka dvojka Mala — važna je i boja", table: [], choices: [cardChoice("2", "hearts", "Ovo je dvojka srca. Mala je dvojka tref, sa znakom ♣."), cardChoice("2", "clubs", ""), cardChoice("3", "clubs", "Tref je prava boja, ali Mala mora biti dvojka.")], answer: "2-clubs", success: "To je Mala: 2 ♣ = 1 bod. Ujedno se računa među osvojene karte i među makove (trefove)." },
+      { id: "velika", title: "Pronađi Veliku", instruction: "Velika je desetka karo (10 ♦). I ona donosi 1 bod onome ko je osvoji. Dodirni Veliku.", context: "Desetka sa znakom ♦", table: [], choices: [cardChoice("10", "clubs", "Ovo je desetka tref. Velika je desetka karo, sa znakom ♦."), cardChoice("K", "diamonds", "Karo je prava boja, ali Velika je desetka, ne kralj."), cardChoice("10", "diamonds", "")], answer: "10-diamonds", success: "To je Velika: 10 ♦ = 1 bod. Mala i Velika donose po jedan bod, bez obzira na to ko je osvojio najviše karata." },
+      { id: "points", title: "Koliko si bodova osvojio?", instruction: "Imaš najviše karata, najviše makova i Malu. Protivnik ima Veliku. Koliko bodova dobijaš?", context: "Bodovanje na kraju ruke", table: [], scoring: [
+        { label: "Karte", rule: "Najviše osvojenih karata", points: "2 boda" },
+        { label: "Makovi ♣", rule: "Najviše trefova", points: "1 bod" },
+        { label: "Mala · 2 ♣", rule: "Ko je osvoji", points: "1 bod" },
+        { label: "Velika · 10 ♦", rule: "Ko je osvoji", points: "1 bod" },
+      ], tableNote: "Ako je najveći broj karata ili makova izjednačen, za tu kategoriju niko ne dobija bodove. U parovima se osvojene karte sabiraju za tim.", choices: [
+        { id: "3", label: "3 boda", feedback: "Karte donose 2 boda, ne 1. Dodaj još 1 za makove i 1 za Malu." },
+        { id: "4", label: "4 boda", feedback: "" },
+        { id: "5", label: "5 bodova", feedback: "Velika je kod protivnika, pa njen bod pripada njemu. Tebi idu karte, makovi i Mala." },
+      ], answer: "4", success: "2 za karte + 1 za makove + 1 za Malu = 4 boda. Protivnik dobija 1 za Veliku. Kad nema izjednačenja, u ruci se podijeli ukupno 5 bodova." },
     ],
   },
   raub: {

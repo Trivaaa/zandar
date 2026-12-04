@@ -53,6 +53,8 @@ Dijagnostika: odnos A/B i nedodijeljeni zbog auth problema, otvaranje ⓘ po igr
 
 ## Ograničenja prve verzije
 
+Dorada Žandara 4.12.2026: uklonjena vježba sa jedinim izborom „Kad ne možeš kupiti“. Nakon tri vježbe kupovine slijede prepoznavanje Male (2 tref), Velike (10 karo) i obračun bodova uz pregled četiri kategorije, pravilo izjednačenja i timsko sabiranje. Žandar sada ima šest vježbi; ostale igre četiri.
+
 Dorada 4.12.2026: Raub u prvoj vježbi objašnjava da je kralj drugi po jačini unutar boje; druga prikazuje nosioca, drugog učesnika i korisnikov izbor. Završetak podsjeća na odbrojavanje u pravoj partiji i podešavanje broja igrača/početnog rezultata kroz Profil → Raub. Treća i četvrta vježba ostaju iste. Vlasnik je potvrdio da Raub ostaje pojedinačan; navod o parovima bio je omaška.
 
 Četiri male vježbe nisu kompletan kurs: posebni Raub pozivi/zamjena/refa, Bela zvanja i složeni Poker ulozi ostaju u punim pravilima. Remi primjer koristi standardnih 51; privatni sto može birati druge postavke. Tutorijali ne procjenjuju znanje korisnika i ne tvrde da pogrešna vježba znači lošeg igrača.

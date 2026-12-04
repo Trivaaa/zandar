@@ -96,7 +96,7 @@ export function TutorialDialog({ game, onClose, onPlay, onEvent }: {
               {tutorial.steps.find((s) => s.table.length)?.table.slice(0, 3).map((card) => <PlayingCard key={card.id} card={card} deck={deck} size="sm" />)}
             </div>
             <ul className="tutorial__basics">{tutorial.basics.map((text) => <li key={text}>{text}</li>)}</ul>
-            <p className="tutorial__note">Četiri kratke vježbe. Bez sata i bez uticaja na statistiku.</p>
+            <p className="tutorial__note">{tutorial.steps.length === 4 ? "Četiri kratke vježbe." : `${tutorial.steps.length} kratkih vježbi.`} Bez sata i bez uticaja na statistiku.</p>
             <div className="tutorial__actions">
               <button className="tutorial__primary" type="button" onClick={start}>Probaj osnove</button>
               <button className="tutorial__secondary" type="button" onClick={play}>Znam igru · Igraj</button>
@@ -112,6 +112,7 @@ export function TutorialDialog({ game, onClose, onPlay, onEvent }: {
             <div className="tutorial__table">
               <p>{step.context}</p>
               {step.table.length > 0 ? <div className="tutorial__cards">{step.table.map((card) => <PlayingCard key={card.id} card={card} deck={deck} size="sm" />)}</div> : null}
+              {step.scoring ? <dl className="tutorial__scoring">{step.scoring.map((row) => <div key={row.label}><dt><strong>{row.label}</strong><span>{row.rule}</span></dt><dd>{row.points}</dd></div>)}</dl> : null}
               {step.tableNote ? <p className="tutorial__table-note">{step.tableNote}</p> : null}
               {step.illustration === "raub-join" ? <div className="tutorial__seats" role="group" aria-label="Primjer odluka za stolom">
                 <div className="tutorial__seat"><span className="tutorial__person" aria-hidden="true">1</span><strong>Nosilac</strong><span>Moja · igra</span></div>

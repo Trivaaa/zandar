@@ -9,7 +9,7 @@ import { TUTORIAL_EXPERIMENT, tutorialArmFromDigest, tutorialExperimentEnabled, 
 test("all supported games have complete exercises and retry explanations", () => {
   assert.deepEqual(Object.keys(TUTORIALS).sort(), [...GAME_IDS].sort());
   for (const t of Object.values(TUTORIALS)) {
-    assert.equal(t.steps.length, 4);
+    assert.equal(t.steps.length, t.game === "zandar" ? 6 : 4);
     assert.equal(new Set(t.steps.map((s) => s.id)).size, t.steps.length);
     for (const step of t.steps) {
       assert.equal(step.choices.filter((choice) => choice.id === step.answer).length, 1);
@@ -23,11 +23,10 @@ test("all supported games have complete exercises and retry explanations", () =>
 });
 
 test("Žandar examples obey the real capture engine", () => {
-  for (const step of TUTORIALS.zandar.steps) {
+  for (const step of TUTORIALS.zandar.steps.filter((s) => ["same", "sum", "jack"].includes(s.id))) {
     const choice = step.choices.find((x) => x.id === step.answer)!;
     const options = getCaptureOptions(choice.cards![0]!, step.table);
-    if (step.id === "leave") assert.equal(options.length, 0);
-    else assert.ok(options.some((o) => o.cardIds.length === step.table.length));
+    assert.ok(options.some((o) => o.cardIds.length === step.table.length));
   }
 });
 
