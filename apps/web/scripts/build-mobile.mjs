@@ -36,6 +36,9 @@ export const TARGETS = {
     // Izdanje 1.5.0 (odluka vlasnika 2026-11-22): Bela kao BETA. Web isto pali
     // `NEXT_PUBLIC_BELA=1` na Vercelu.
     NEXT_PUBLIC_BELA: "1",
+    // Odluka vlasnika 2026-12-05: Remi i u produkcijskoj aplikaciji (web ga već
+    // pali `NEXT_PUBLIC_REMI=1` na Vercelu); bez ovoga aplikacija ima lažna vrata.
+    NEXT_PUBLIC_REMI: "1",
     // Odluka vlasnika 2026-12-05: A/B test tutorijala (game-help-v1, changelog
     // 261) i u produkcijskoj aplikaciji. Web isto pali
     // `NEXT_PUBLIC_TUTORIAL_EXPERIMENT=1` na Vercelu.
