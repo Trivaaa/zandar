@@ -1,7 +1,7 @@
 import { isNative, resolveApiBase } from "./platform";
 import { countMatch, parseReviewConfig, parseReviewState, type ReviewConfig, type ReviewState } from "./reviewAsk";
 import { STORE_LINKS } from "./stores";
-import { suppressAutomaticAds } from "./ads";
+import { adFlowBusy, suppressAutomaticAds } from "./ads";
 
 /**
  * Uređaj i Play dio ocjenjivanja (SPEC_OCJENE): skladište, prekidač sa servera
@@ -88,6 +88,7 @@ export async function prepareReview(): Promise<boolean> {
 
 /** `true` = poziv je krenuo; ne znači da je kartica prikazana (Play to ne javlja). */
 export async function launchReview(): Promise<boolean> {
+  if (adFlowBusy()) return false;
   suppressAutomaticAds();
   try {
     const { registerPlugin } = await import("@capacitor/core");

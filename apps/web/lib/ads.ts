@@ -23,6 +23,7 @@ export const adsBuild = isNative && isStaging;
 let snapshot: AdsSnapshot | null = null;
 let version = 0, ready = false, generation = 0, blockedUntil = 0;
 const gate = new AdActionGate();
+export function adFlowBusy(): boolean { return gate.busy; }
 let refreshInFlight: Promise<void> | null = null;
 const consumed = new Set<string>();
 const listeners = new Set<() => void>();

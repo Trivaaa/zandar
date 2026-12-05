@@ -27,7 +27,7 @@ import {
 } from "@/lib/pushAsk";
 import { noteMatchEndPush } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
-import { suppressAutomaticAds } from "@/lib/ads";
+import { adFlowBusy, suppressAutomaticAds } from "@/lib/ads";
 
 /** Koga i šta čeka: host kucanje, gost odobrenje, igrač u lobiju početak; `match_end` = kraj partije (SPEC_PUSH_V2 A1). */
 export type PushPromptContext =
@@ -97,9 +97,10 @@ export function PushPrompt({
           cardShownToday: promptCardShownToday(context),
         });
         if (ask === "direct" || ask === "soft") {
+          suppressAutomaticAds();
           // Ključ tek u trenutku pitanja: zatvoren ekran u pauzi ne troši priliku.
           directTimer = setTimeout(() => {
-            if (cancelled) return;
+            if (cancelled || adFlowBusy()) return;
             noteMatchEndPush();
             markPromptShownOnce(MATCH_END_DIRECT_KEY);
             suppressAutomaticAds();
