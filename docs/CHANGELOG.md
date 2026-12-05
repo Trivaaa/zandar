@@ -3452,3 +3452,15 @@ Odobrena mala ⓘ na karticama dostupnih igara otvara kratki pregled i dobrovolj
 Eksperiment game-help-v1: 50/50 po hashu Firebase UID-a; isti nalog na više uređaja ima istu grupu. A bez ikonice, B sa ⓘ. Obje grupe dobijaju exposure, activity pokriva povratak i direktno za sto, action prati dobrovoljnu probu. Produkcijski opt-in je isključen; staging preview a/b je bez analitike. Precizne definicije D1/D7, partija i različitih igara, identiteti i ograničenja su u SPEC_TUTORIALS_AB.md.
 
 Provjera: 471/471 web test, typecheck svih paketa, ciljani ESLint; svih 20 vježbi u pregledniku sa pogrešnim/tačnim izborom, pravila, ponavljanje, preskok, play, bez poziva za sobe; 320/390/844/1440 prikazi, A/B i povratak fokusa. Web i staging APK build prošli. APK instaliran; stvarni Android završni vizuelni pregled čeka otključavanje uređaja. Samo staging, bez produkcijskog izdanja i bez pokretanja testa na pravim korisnicima.
+
+
+## 262. Push retention: prilika prije slanja, ID poruke/niza i stvarna igra (2026-12-04, lokalno)
+
+- PostHog `en4fwTq1` ažuriran na oba koraka `type=reminder`, preimenovan i izvršen: 69 korisnika sa slanjem, 13 sa otvaranjem u trenutnom 30-dnevnom prozoru. To je korisnički lijevak, ne CTR poruke ni dokaz retention efekta.
+- Planer sada prosljeđuje stvarni `game`; `reminder_eligible` bilježi obje grupe prije FCM-a, uključujući kasnije neuspjehe. `push_send_result` bilježi rezultat bez tokena/sirovih grešaka. Dodani stabilni ID niza/koraka i verzija postojeće politike `reminders-v1`.
+- Ostale serverske poruke imaju UUID isporuke; Android prenosi identifikatore na `push_opened`, uz podršku starim payload-ima. Nema promjene ritma ni randomizacije.
+- Dokument: `docs/PUSH_RETENTION_MJERENJE.md`; datirane dopune u SPEC_PUSH_V2, analytics i PMF_PLAN. Sljedeći test: trenutak pitanja nakon prve/drugе završene partije ili povratka narednog dana, tek poslije direct/soft odluke. Nije aktiviran.
+- Provjera: 54 push testa prolaze; shared-types, game-core i server typecheck prolaze. Standardni web typecheck zapinje na zatečenim sintaksnim greškama u `.next/dev/types`; odvojeni web typecheck s isključenim tim kešom prolazi (privremeni tsconfig uklonjen). Generisani keš nije mijenjan.
+- Status: kod nije deployovan, AAB nije izgrađen/objavljen. Potrebni staging Android smoke test i zatim verifikacija produkcijske ingestije; datum deploya nije datum ove dopune.
+
+- Dopuna 5.12.2026: izdvojeni staging checkout na aktuelnom main; puna provjera tipova svih paketa prolazi bez izuzimanja keša. Produkcija nije cilj ovog izdavanja.

@@ -49,6 +49,50 @@ function setup(opts: { caps?: string[]; random?: number; enabled?: boolean; resu
 
 const flush = () => new Promise((r) => setImmediate(r));
 
+test("eligibility precedes failed delivery and keeps the real game and message ID", async () => {
+  for (const outcome of ["sent", "failed", "unregistered", "disabled"]) {
+    const { store, idHash, sent, events, deps } = setup({ result: outcome });
+    store.recordPlay(idHash, { game: "raub", result: "lost", completed: true, endedAt: 1 });
+    runReminderTick(deps, DAY + 1);
+    assert.equal(events[0]?.event, "reminder_eligible");
+    await flush();
+    assert.equal(events[0]?.props.game, "raub");
+    assert.equal(sent[0]?.data.game, "raub");
+    assert.equal(events[1]?.props.outcome, outcome);
+    assert.equal(events[1]?.props.notification_id, sent[0]?.data.notification_id);
+    assert.equal(events.filter(e => e.event === "push_sent").length, outcome === "sent" ? 1 : 0);
+  }
+});
+
+test("rejected FCM promise is recorded without losing experiment eligibility", async () => {
+  const { deps, events } = setup();
+  deps.fcm.send = async () => { throw new Error("test network failure"); };
+  runReminderTick(deps, DAY + 1);
+  await flush();
+  assert.deepEqual(events.map(e => e.event), ["reminder_eligible", "push_send_result"]);
+  assert.equal(events[1]?.props.outcome, "error");
+});
+
+test("sequence survives steps and restart, but changes after a return", async () => {
+  const { store, idHash, deps, sent } = setup();
+  store.recordPlay(idHash, { game: "poker", result: "won", completed: true, endedAt: 1 });
+  runReminderTick(deps, DAY + 1);
+  await flush();
+  const restored = createDeviceStore(memoryAdapter(store.all()));
+  await restored.hydrate(DAY + 2);
+  const nextDeps = { ...deps, store: restored };
+  assert.deepEqual(runReminderTick(nextDeps, DAY + 2), { sent: 0, withheld: 0 });
+  runReminderTick(nextDeps, 3 * DAY + 1);
+  await flush();
+  assert.equal(sent[0]?.data.sequence_id, sent[1]?.data.sequence_id);
+  assert.notEqual(sent[0]?.data.notification_id, sent[1]?.data.notification_id);
+  // A refreshed registration starts a new inactivity sequence.
+  restored.register({ token: "tok-1", caps: ["reminders"] }, 4 * DAY);
+  runReminderTick(nextDeps, 5 * DAY + 1);
+  await flush();
+  assert.notEqual(sent[1]?.data.sequence_id, sent[2]?.data.sequence_id);
+});
+
 test("grupa treatment sa novim paketom dobija d1 jednom, i stanje preživljava sljedeći krug", async () => {
   const { store, idHash, sent, events, deps } = setup();
   assert.deepEqual(runReminderTick(deps, DAY + 1), { sent: 1, withheld: 0 });
@@ -56,7 +100,9 @@ test("grupa treatment sa novim paketom dobija d1 jednom, i stanje preživljava s
   assert.equal(sent[0]?.data.step, "d1");
   assert.equal(sent[0]?.data.reason, "first_match");
   assert.equal(store.get(idHash)?.reminderArm, "treatment");
-  assert.deepEqual(events.map((e) => e.event), ["push_sent"]);
+  assert.deepEqual(events.map((e) => e.event), ["reminder_eligible", "push_send_result", "push_sent"]);
+  assert.equal(events[0]?.props.notification_id, sent[0]?.data.notification_id);
+  assert.equal(events[2]?.props.notification_id, sent[0]?.data.notification_id);
   assert.deepEqual(runReminderTick(deps, DAY + 2), { sent: 0, withheld: 0 });
 });
 
@@ -66,10 +112,11 @@ test("kontrolna grupa ide istim ritmom, ali samo bilježi", async () => {
   await flush();
   assert.equal(sent.length, 0);
   assert.equal(store.get(idHash)?.reminderArm, "holdout");
-  assert.deepEqual(events[0], {
-    event: "reminder_would_send",
-    props: { step: "d1", reason: "first_match", arm: "holdout", capable: true, enabled: true },
-  });
+  assert.equal(events[0]?.event, "reminder_eligible");
+  assert.equal(events[1]?.event, "reminder_would_send");
+  assert.deepEqual(events[0]?.props, events[1]?.props);
+  assert.equal(events[0]?.props.arm, "holdout");
+  assert.equal(events[0]?.props.capable, true);
   assert.deepEqual(store.get(idHash)?.reminders?.sentSteps, ["d1"]);
 });
 

@@ -906,6 +906,10 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   /** PRD §51 push. `type` je namjerno string, ne `PushType` — taj tip živi u apps/server/src/push. */
   push_sent: {
     type: string;
+    game?: GameId;
+    notification_id?: string;
+    sequence_id?: string;
+    experiment_version?: string;
     /** Samo podsjetnici (SPEC_PUSH_V2 B9). */
     step?: string;
     reason?: string;
@@ -917,11 +921,39 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    * podsjetnika (`capable: false`). Poređenje grupa ide na istom skupu igrača.
    */
   reminder_would_send: {
+    game?: GameId;
+    notification_id?: string;
+    sequence_id?: string;
+    experiment_version?: string;
     step: string;
     reason: string;
     arm: string;
     capable: boolean;
     enabled: boolean;
+  };
+  /** Before FCM, for BOTH arms, including attempts that subsequently fail. */
+  reminder_eligible: {
+    game: GameId;
+    step: string;
+    reason: string;
+    arm: string;
+    capable: boolean;
+    enabled: boolean;
+    notification_id: string;
+    sequence_id: string;
+    experiment_version: string;
+  };
+  /** FCM acceptance is not confirmed delivery to a phone. No raw errors/tokens. */
+  push_send_result: {
+    type: string;
+    notification_id: string;
+    game?: GameId;
+    step?: string;
+    reason?: string;
+    arm?: string;
+    sequence_id?: string;
+    experiment_version?: string;
+    outcome: "sent" | "unregistered" | "failed" | "disabled" | "error";
   };
   /**
    * „Vrati se za sto" (QA 10-24 P2): dodir na traku na početnoj (`bar`) ili

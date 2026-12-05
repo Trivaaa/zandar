@@ -1,5 +1,7 @@
 # Analitika — Kartaonica
 
+> **Dopuna 4.12.2026 — push retention:** [ugovor događaja, atribucija i kriteriji eksperimenta](PUSH_RETENTION_MJERENJE.md). Dodani `reminder_eligible` (prije slanja, obje grupe), `push_send_result`, ID poruke/niza i verzija eksperimenta; ispravljen `game` podsjetnika. Kod čeka deploy i novi Android paket. PostHog lijevak `en4fwTq1` već filtrira samo podsjetnike. Stari podaci bez ID-a nisu precizni CTR.
+
 Analitika proizvoda je **PostHog** (EU). KPI-evi se računaju u PostHogu iz
 sirovih događaja — u kodu nema metrika, agregacija ni `dau` događaja. Meta App
 Events služi samo za mjerenje reklama i ne dijeli ništa sa PostHogom (dno stranice).

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { track } from "../lib/posthog";
 import { deviceStore } from "./devices";
 import { fcm } from "./fcm";
@@ -72,13 +73,19 @@ export function notifyDevices(
     }
 
     console.log(`[push] ${dedupeKey}: šaljem uređaju ${idHash.slice(0, 8)}… (${msg.type})`);
+    const notification_id = randomUUID();
+    const props = { type: msg.type, notification_id };
     void fcm
-      .send(device.token, msg)
+      .send(device.token, { ...msg, data: { ...msg.data, notification_id } })
       .then((result) => {
+        track(device.guestId, "push_send_result", { ...props, outcome: result });
         console.log(`[push] ${dedupeKey}: ishod = ${result}`);
         if (result === "unregistered") deviceStore.removeByHash(idHash);
-        if (result === "sent") track(device.guestId, "push_sent", { type: msg.type });
+        if (result === "sent") track(device.guestId, "push_sent", props);
       })
-      .catch((err) => console.error(`[push] ${dedupeKey}: nije poslat —`, err));
+      .catch((err) => {
+        track(device.guestId, "push_send_result", { ...props, outcome: "error" });
+        console.error(`[push] ${dedupeKey}: nije poslat —`, err);
+      });
   }
 }

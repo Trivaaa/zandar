@@ -82,11 +82,15 @@ export function NativePush() {
         "pushNotificationActionPerformed",
         ({ notification }) => {
           const data = notification.data as
-            | { type?: unknown; roomId?: unknown; step?: unknown; reason?: unknown; game?: unknown }
+            | { type?: unknown; roomId?: unknown; step?: unknown; reason?: unknown; game?: unknown;
+                notification_id?: unknown; sequence_id?: unknown; experiment_version?: unknown }
             | undefined;
           const str = (v: unknown) => (typeof v === "string" ? v : undefined);
           capturePush("push_opened", {
             type: str(data?.type) ?? "unknown",
+            ...(str(data?.notification_id) ? { notification_id: str(data?.notification_id) } : {}),
+            ...(str(data?.sequence_id) ? { sequence_id: str(data?.sequence_id) } : {}),
+            ...(str(data?.experiment_version) ? { experiment_version: str(data?.experiment_version) } : {}),
             ...(data?.type === "reminder"
               ? { step: str(data.step), reason: str(data.reason), game: str(data.game) }
               : {}),
