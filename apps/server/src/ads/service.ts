@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { ADS_CAPABILITY, AD_PLACEMENTS, defaultAdsConfig, emptyAdsEntitlements, validateAdsConfig, type AdsConfig, type AdsEntitlements, type AdsSnapshot, type RewardPlacement } from "@zandar/shared-types";
+import { ADS_CAPABILITY, AD_PLACEMENTS, defaultAdsConfig, emptyAdsEntitlements, isAdsEnvironment, validateAdsConfig, type AdsConfig, type AdsEnvironment, type AdsEntitlements, type AdsSnapshot, type RewardPlacement } from "@zandar/shared-types";
 import type { AdsStore } from "./store";
 
 type Revision = { revision: number; at: number; note: string; config: AdsConfig };
@@ -16,10 +16,16 @@ export type AdsClient = { uid: string; anonymous: boolean; version: number; capa
 
 export class AdsService {
   constructor(readonly store: AdsStore, readonly environment: string, readonly now: () => number = Date.now) {}
-  available() { return this.environment === "staging" && this.store.durable; }
+  /** Staging (demo units) and production (real units); never dev, never without a durable store. */
+  available() { return isAdsEnvironment(this.environment) && this.store.durable; }
+  /**
+   * Rewards (RW-01–04) only on staging: production has no SSV-verified grant path yet
+   * (owner decision 5.12.2026). Enforced here, so an admin toggle cannot turn them on.
+   */
+  rewardsAllowed() { return this.environment === "staging" && this.store.durable; }
   async admin() { return { ...(await this.store.read("config", settings)), environment: this.environment, available: this.available() }; }
   async edit(action: "draft" | "publish" | "rollback" | "kill", input: unknown, revision: number, note: string) {
-    if (!this.available()) throw new Error("Oglasi su dostupni samo na stagingu s trajnom bazom");
+    if (!this.available()) throw new Error("Oglasi su dostupni samo na stagingu i produkciji s trajnom bazom");
     return this.store.change("config", settings, s => {
       if (revision !== s.revision) throw new Error("Konfiguracija je promijenjena; učitaj ponovo");
       if (action === "draft") { s.draft = validateAdsConfig(input); s.revision++; return s; }
@@ -56,14 +62,14 @@ export class AdsService {
     }
     const automatic = eligible && variant !== "control" && u.entitlements.noAdsUntil <= this.now()
       && this.now() - u.firstSeen >= c.interstitial.graceHours * 3600000 && client.completed > c.interstitial.graceMatches;
-    const placements = Object.fromEntries(AD_PLACEMENTS.map(p => [p, c.placements[p] && eligible && (p.startsWith("RW") ? c.testers.includes(client.uid) : automatic)])) as AdsConfig["placements"];
+    const placements = Object.fromEntries(AD_PLACEMENTS.map(p => [p, c.placements[p] && eligible && (p.startsWith("RW") ? this.rewardsAllowed() && c.testers.includes(client.uid) : automatic)])) as AdsConfig["placements"];
     return { eligible, variant, placements };
   }
   async snapshot(client: AdsClient): Promise<AdsSnapshot> {
     const s = await this.store.read("config", settings);
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       const e = this.evaluate(s.config, client, u);
-      return { schema: 1, environment: "staging", revision: s.revision, expiresAt: this.now() + 300000, uid: client.uid, enabled: e.eligible, placements: e.placements, variant: e.variant, experimentId: s.config.experiment.enabled ? s.config.experiment.id : null, entitlements: u.entitlements, rewards: s.config.rewards };
+      return { schema: 1, environment: this.environment as AdsEnvironment, revision: s.revision, expiresAt: this.now() + 300000, uid: client.uid, enabled: e.eligible, placements: e.placements, variant: e.variant, experimentId: s.config.experiment.enabled ? s.config.experiment.id : null, entitlements: u.entitlements, rewards: s.config.rewards };
     });
   }
   async reserve(client: AdsClient, matchId: string) {
@@ -105,7 +111,7 @@ export class AdsService {
   async grantTest(client: AdsClient, offerId: string) {
     // Membership was checked when issuing the user-bound offer. A later kill/exclusion
     // must not confiscate a reward already earned, including offline receipt retries.
-    if (!this.available()) throw new Error("test_reward_disabled");
+    if (!this.rewardsAllowed()) throw new Error("test_reward_disabled");
     return this.grant(client.uid, offerId, `test:${offerId}`);
   }
   async grant(uid: string, offerId: string, transaction: string) {

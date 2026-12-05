@@ -343,3 +343,20 @@ Novi hand/review/continue/presence događaji i dopune match događaja opisani su
 ## Tutorijali — game-help-v1 (staging priprema, 3.12.2026)
 
 A/B 50/50 po stabilnom Firebase identitetu. Događaji tutorial_exposed (obje grupe), tutorial_activity (povratak i direktno za sto), tutorial_action (put kroz probu). subject je hash, bez ličnih podataka. Postojeći serverski match_started/match_ended ostaju izvor partija; proba ne stvara te događaje. Primarno D7, zatim D1, završene partije i različite igre u prvih 7 dana po svim izloženim korisnicima. Prozor, identiteti, zrelost kohorti, QA varijante i produkcijski opt-in opisani su u Specs/SPEC_TUTORIALS_AB.md. Staging ostaje bez PostHog slanja; produkcijski test još nije uključen.
+
+## Oglasi u Android aplikaciji (od `feat/ads-production`, 5.12.2026)
+
+Klijentski događaji, samo produkcijski paket (staging ih samo ispisuje lokalno). Puna specifikacija, mjere i A/B: [`docs/Specs/PLAN_ANALITIKA_OGLASA.md`](Specs/PLAN_ANALITIKA_OGLASA.md).
+
+| Događaj | Kada |
+|---|---|
+| `ad_assignment` | jednom po nalogu i eksperimentu (i za kontrolu); `$set` `ads_variant`, `ads_experiment` |
+| `ad_consent_result` | dijalog prikazan ili ishod promijenjen; `$set` `ads_consent` (`accepted` / `declined` / `not_required`) |
+| `ad_impression` | prikaz oglasa preko cijelog ekrana (IN-01) |
+| `ad_click` | dodir oglasa (IN-01 i banner), `ms_since_impression` za slučajne klikove |
+| `ad_closed` | zatvoren IN-01, `duration_ms` |
+| `ad_show_failed` | IN-01 nije prikazan: `no_fill` / `not_loaded` / `show_error` |
+| `ad_revenue` | Googleova procjena zarade po prikazu IN-01 (`value_micros`, `currency`) |
+| `ad_banner_summary` | zbir banera po sesiji (prikazi, klikovi, zarada), kad aplikacija ode u pozadinu |
+
+`variant`: `off` (nije u testu), `control`, `a`, `b`. Reklamni identifikator ne ide u PostHog. Izvor istine za prihod je AdMob izvještaj.

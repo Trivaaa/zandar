@@ -4,6 +4,9 @@ export type AdPlacement = typeof AD_PLACEMENTS[number];
 export type AdsRewards = { themeHours: number; frameDays: number; noAdsMinutes: number; bonusCoins: number; goldFrameCoins: number };
 export type RewardPlacement = Extract<AdPlacement, `RW-${string}`>;
 export const ADS_CAPABILITY = "android-ads-v1";
+/** Okruženje koje servira oglase. Produkcija: bez nagrada (odluka vlasnika 5.12.2026). */
+export type AdsEnvironment = "staging" | "production";
+export function isAdsEnvironment(value: unknown): value is AdsEnvironment { return value === "staging" || value === "production"; }
 export type AdsConfig = {
   schema: 1;
   enabled: boolean;
@@ -24,15 +27,17 @@ export const defaultAdsConfig = (): AdsConfig => ({
   schema: 1, enabled: false,
   placements: { "IN-01": false, "BN-01A": false, "BN-01B": false, "RW-01": false, "RW-02": false, "RW-03": false, "RW-04": false },
   audience: "testers", testers: [], excluded: [], rolloutPercent: 100, minVersion: 16,
-  minCompletedMatches: 0, maxCompletedMatches: null, games: ["zandar", "poker", "raub", "bela", "remi"],
+  // Odluka vlasnika 5.12.2026: dijalog za saglasnost i oglasi tek poslije 2 završene partije.
+  minCompletedMatches: 2, maxCompletedMatches: null, games: ["zandar", "poker", "raub", "bela", "remi"],
   rewards: { themeHours: 24, frameDays: 7, noAdsMinutes: 60, bonusCoins: 10, goldFrameCoins: 100 },
   interstitial: { dailyCap: 2, cooldownMinutes: 20, everyMatches: 2, graceHours: 24, graceMatches: 2 },
-  experiment: { id: "ads-v1", enabled: false, controlPercent: 34, aPercent: 33 },
+  // Dvije grupe (PLAN_ANALITIKA_OGLASA.md §4): kontrola 50 %, ostatak B (do 2 dnevno).
+  experiment: { id: "ads-v1", enabled: false, controlPercent: 50, aPercent: 0 },
 });
 export type AdsEntitlements = { themeUntil: number; frameUntil: number; noAdsUntil: number; coins: number; goldFrame: boolean; selectedTheme: boolean; selectedFrame: "none" | "reward" | "gold" };
 export const emptyAdsEntitlements = (): AdsEntitlements => ({ themeUntil: 0, frameUntil: 0, noAdsUntil: 0, coins: 0, goldFrame: false, selectedTheme: false, selectedFrame: "none" });
 export type AdsSnapshot = {
-  schema: 1; environment: "staging"; revision: number; expiresAt: number; uid: string;
+  schema: 1; environment: AdsEnvironment; revision: number; expiresAt: number; uid: string;
   enabled: boolean; placements: Record<AdPlacement, boolean>;
   variant: "off" | "control" | "a" | "b"; experimentId: string | null;
   entitlements: AdsEntitlements; privacyRequired?: boolean;

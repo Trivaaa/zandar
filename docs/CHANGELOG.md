@@ -3471,3 +3471,19 @@ Provjera: 471/471 web test, typecheck svih paketa, ciljani ESLint; svih 20 vjež
 AdMob/UMP native adapter, IN-01 na nastavku poslije završene brze partije, inline BN-01A/B i dobrovoljne RW-01–04 sa kozmetičkim pravima/novčanikom. Firestore čuva flagove, ciljanje, stabilnu A/B dodjelu, cap i idempotentne nagrade; `/admin/oglasi` nudi nacrt, validaciju, objavu, kill switch i rollback. Produkcijsko serviranje zaključano, početna konfiguracija off. App ID dostavio vlasnik; ad-unit ID-jevi zaključani na Google demo jedinice.
 
 Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serverskih scenarija i 2 klijentska testa zaključavanja; postojeći server/web testovi prolaze, native Java se kompajlira. Stvarni UMP, ad serving/SSV i UX na telefonu nisu potvrđeni — nema priključenog uređaja. Banner v1 je standardni 320×50; adaptivni i produkcijska analitika ostaju produkcijski korak.
+
+## 263. Oglasi u produkcijskoj aplikaciji i njihova analitika (5.12.2026, `feat/ads-production`)
+
+**Šta:** modul oglasa sa stagingu (unos iznad) sada radi i u produkcijskom paketu, uz analitiku iz `docs/Specs/PLAN_ANALITIKA_OGLASA.md`. Odluke vlasnika 5.12.2026: prave jedinice u AdMob-u (banner, interstitial, rewarded), GDPR poruka objavljena za EEA + UK + CH sa dugmetom „Do not consent", dijalog i oglasi tek poslije 2 završene partije, **nagrade ne idu u prvo produkcijsko izdanje**, A/B sa dvije grupe (kontrola 50 % / oglasi 50 %).
+
+**Kako:**
+- Android: ID-jevi jedinica i prekidač modula su `resValue` po tipu builda (`release` prave jedinice, `staging` demo, `debug` ugašen). Plugin šalje `adEvent` (prikaz, klik sa vremenom od prikaza, Googleov paid event) i za saglasnost vraća status, da li je dijalog prikazan i TCF svrhu 1 (UMP pristanak i odbijanje oba vodi kao „obtained").
+- Server: oglasi dostupni na stagingu i produkciji (kolekcija `ads_production`); nagrade i `test_grant` samo na stagingu (`rewardsAllowed()`), pa ih admin ne može uključiti na produkciji. Podrazumijevano `minCompletedMatches: 2`, eksperiment 50/0.
+- Web: `adsBuild` = Android staging ili produkcija; `lib/adsAnalytics.ts` (čiste odluke, testirane) + `bindAdsAnalytics()` u `AdsBoot`; banner se zbraja po sesiji (`ad_banner_summary`), jer se osvježava svake minute. Profil na produkciji: samo „Privatnost oglasa" i ID naloga za `testers`.
+- Politika privatnosti: novi odjeljak „Google oglasi u Android aplikaciji", AdMob među primaocima, IABTCF zapisi na uređaju.
+
+**Izmjereno za plan A/B (PostHog, 5.12.2026):** ~540 aktivnih Android igrača sedmično, ~170–350 novih sedmično stigne do 2. završene partije. Test od 4 sedmice hvata samo pad D1 ≥ ~7 p.p.; pravila zaustavljanja u planu.
+
+**Provjereno:** server 515 testova (3 nova: produkcija bez nagrada, podrazumijevana konfiguracija), web 477 (4 nova za analitiku), typecheck svih paketa, lint izmijenjenih fajlova. **Nije provjereno:** pravi oglasi i UMP na uređaju, događaji u PostHogu sa produkcijskog paketa, paid event valuta.
+
+**Prije uključivanja:** server i web na produkciju, paket `versionCode 17` na Play-u sa deklaracijama (Contains ads, Advertising ID, Data safety), vlasnik kao tester u `/admin/oglasi` na produkciji.

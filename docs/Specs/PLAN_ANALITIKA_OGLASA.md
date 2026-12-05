@@ -1,6 +1,6 @@
 # Analitika oglasa (Android) — plan praćenja
 
-Verzija 0.1, 5.12.2026. Nacrt za odobrenje vlasnika. Dopuna za [ANDROID_ADS_STAGING.md](ANDROID_ADS_STAGING.md) i [PLAN_ANDROID_ADS_SDK.md](PLAN_ANDROID_ADS_SDK.md).
+Verzija 0.2, 5.12.2026. Odobreno (vlasnik), implementirano na `feat/ads-production` (changelog 263). Dopuna za [ANDROID_ADS_STAGING.md](ANDROID_ADS_STAGING.md) i [PLAN_ANDROID_ADS_SDK.md](PLAN_ANDROID_ADS_SDK.md).
 
 Obim: prvo produkcijsko izdanje oglasa, samo u Android aplikaciji, sa bannerom na početnoj (BN-01) i oglasom preko cijelog ekrana poslije brze partije (IN-01). Nagrade (RW-01–04) nisu u prvom izdanju (odluka vlasnika 5.12.2026). Web nema oglase.
 
@@ -23,14 +23,14 @@ Svi idu kroz postojeći `track()` (šalje SAMO produkcija, `docs/analytics.md`) 
 
 | Događaj | Kada | Svojstva |
 |---|---|---|
-| `ad_assignment` | jednom po igraču i eksperimentu, kad server prvi put vrati grupu | `experiment_id`, `variant` (`control` / `ads`), `completed_matches`; uz to `$set` osobine igrača `ads_variant`, `ads_experiment` |
-| `ad_consent_result` | poslije UMP provjere (i kad dijalog nije bio potreban) | `can_request_ads`, `consent_required` (EU/UK/CH da/ne), `shown` (dijalog prikazan u ovom pozivu); `$set` `ads_consent` = `accepted` / `declined` / `not_required` |
-| `ad_impression` | Google javi prikaz oglasa preko cijelog ekrana | `placement: "IN-01"`, `variant`, `game`, `match_id` |
+| `ad_assignment` | jednom po igraču i eksperimentu, kad server prvi put vrati grupu | `experiment_id`, `variant` (`control` / `b`; `a` samo ako se ikad uključi treća grupa); uz to `$set` osobine igrača `ads_variant`, `ads_experiment` |
+| `ad_consent_result` | kad je dijalog upravo prikazan ili se ishod promijenio (i jednom van EU, kao `not_required`) | `can_request_ads`, `consent_required` (EU/UK/CH da/ne), `shown`, `consent`; `$set` `ads_consent` = `accepted` / `declined` / `not_required`. Pristanak/odbijanje se čita iz TCF svrhe 1 (`IABTCF_PurposeConsents`), jer UMP oba vodi kao „obtained" |
+| `ad_impression` | Google javi prikaz oglasa preko cijelog ekrana | `placement: "IN-01"`, `variant` |
 | `ad_click` | Google javi klik (oba formata) | `placement`, `variant`, `ms_since_impression` |
-| `ad_closed` | oglas preko cijelog ekrana zatvoren | `placement`, `variant`, `duration_ms`, `game` |
+| `ad_closed` | oglas preko cijelog ekrana zatvoren | `placement`, `variant`, `duration_ms`, `impression` |
 | `ad_show_failed` | oglas trebalo prikazati, a nije | `placement`, `reason` (`not_loaded` / `no_fill` / `show_error` / `no_consent`), `error_code` |
 | `ad_revenue` | Googleov „paid event” za oglas preko cijelog ekrana | `placement`, `value_micros`, `currency`, `precision` (`estimated` / `publisher_provided` / `precise`), `variant` |
-| `ad_banner_summary` | jednom po sesiji, kad aplikacija ode u pozadinu | `impressions`, `clicks`, `value_micros`, `currency`, `visible_ms`, `variant` |
+| `ad_banner_summary` | jednom po sesiji, kad aplikacija ode u pozadinu | `impressions`, `clicks`, `value_micros`, `currency`, `variant` |
 
 Banner se osvježava otprilike svake minute, pa zasebni događaji za njega bili bi stotine po igraču i trošak u PostHogu bez koristi. Zato se zbraja po sesiji.
 
@@ -50,8 +50,8 @@ Tehnički izvor (Android, `KartaonicaAdsPlugin.java`): `onAdImpression` i `onAdC
 ## 4. A/B test: povratak i angažman
 
 ### Postavka
-- **Dvije grupe, ne tri:** `control` 50 % (bez automatskih oglasa) i `ads` 50 % (banner + IN-01, najviše 2 dnevno). Treća grupa (A = 1 dnevno) prepolovila bi uzorak, a uzorak je mali (vidi ispod). Ako test pokaže da oglasi ne štete, sljedeći test može porediti 1 i 2 dnevno.
-- Konfiguracija u `/admin/oglasi`: `experiment.enabled: true`, novi `id` (npr. `ads-v1`), `controlPercent: 50`, `aPercent: 0`.
+- **Dvije grupe, ne tri:** `control` 50 % (bez automatskih oglasa) i `b` 50 % (banner + IN-01, najviše 2 dnevno; u tekstu ispod „grupa sa oglasima"). Treća grupa (A = 1 dnevno) prepolovila bi uzorak, a uzorak je mali (vidi ispod). Ako test pokaže da oglasi ne štete, sljedeći test može porediti 1 i 2 dnevno.
+- Konfiguracija u `/admin/oglasi`: `experiment.enabled: true`, `id: "ads-v1"`, `controlPercent: 50`, `aPercent: 0` (to je i podrazumijevana konfiguracija u kodu). Kontrola takođe dobija dijalog za saglasnost, pa se grupe razlikuju samo po oglasima.
 - **Ulaz u test:** igrač postaje podoban poslije 2 završene partije (`minCompletedMatches: 2`) i tada dobija grupu. Grupa je trajna po nalogu.
 - **Dan 0 = dan ulaska u test** (`ad_assignment`), ne `first_open`. Zato D1 i D7 ovdje NISU isti brojevi kao D1 i D7 iz PMF plana (tamo se broji od prvog otvaranja) i ne porede se sa pragovima 35 / 15.
 

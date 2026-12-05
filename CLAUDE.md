@@ -19,7 +19,7 @@
 > Bela modul: specifikacija je u `docs/bela-spec.md` (v0.2, 21.11.2026 — samo 4 igrača 2 na 2, mađarice, web i aplikacija; pravila P-1…P-17 prihvaćena kao parametri, ispravke iz feedbacka). Dizajn: tabla `UI_Bela` (B1–B12, nacrt 21.11.2026, čeka odobrenje) na istom platnu. Motor: grana `feat/bela-core`, worktree `zandar-bela`.
 > Read the relevant PRD section before implementing; flag any deviation.
 
-> Android oglasi — [plan Ads modula i serverske kontrole](docs/Specs/PLAN_ANDROID_ADS_SDK.md) (v1.0, 4.12.2026): AdMob placementi IN-01, BN-01A/B i RW-01–04, feature flagovi, ciljanje korisnika, A/B testovi, administracija i nagrade. Status: staging implementacija (5.12.2026), testni oglasi i produkcijska brava; upravljanje, ograničenja i QA: [ANDROID_ADS_STAGING.md](docs/Specs/ANDROID_ADS_STAGING.md). Pročitati prije rada na Android monetizaciji; web oglasi nisu dio ovog plana.
+> Android oglasi — [plan Ads modula i serverske kontrole](docs/Specs/PLAN_ANDROID_ADS_SDK.md) (v1.0, 4.12.2026): AdMob placementi IN-01, BN-01A/B i RW-01–04, feature flagovi, ciljanje korisnika, A/B testovi, administracija i nagrade. Status: produkcijski kod na `feat/ads-production` (5.12.2026, changelog 263): prave jedinice samo u `release`, nagrade na produkciji zaključano ugašene, dijalog i oglasi tek poslije 2 partije, sve ugašeno dok se ne uključi u `/admin/oglasi`; upravljanje, ograničenja i QA: [ANDROID_ADS_STAGING.md](docs/Specs/ANDROID_ADS_STAGING.md); analitika i A/B: [PLAN_ANALITIKA_OGLASA.md](docs/Specs/PLAN_ANALITIKA_OGLASA.md). Pročitati prije rada na Android monetizaciji; web oglasi nisu dio ovog plana.
 
 ---
 

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { adsBuild, nativeAds, refreshAds, recoverReward, resetAds, useAds } from "@/lib/ads";
+import { adsBuild, bindAdsAnalytics, nativeAds, refreshAds, recoverReward, resetAds, useAds } from "@/lib/ads";
 import { getAuthInstance } from "@/lib/auth";
 
 export function AdsBoot() {
@@ -9,6 +9,7 @@ export function AdsBoot() {
   useEffect(() => {
     if (!adsBuild) return;
     let stopped = false; let unbind: (() => void) | undefined;
+    const unbindAnalytics = bindAdsAnalytics();
     const refresh = () => { if (document.visibilityState === "visible") void refreshAds().then(recoverReward); else void nativeAds.clear(); };
     void getAuthInstance().then(async auth => {
       if (!auth || stopped) return;
@@ -19,7 +20,7 @@ export function AdsBoot() {
     refresh();
     const poll = setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
-    return () => { stopped = true; unbind?.(); clearInterval(poll); document.removeEventListener("visibilitychange", refresh); resetAds(); };
+    return () => { stopped = true; unbind?.(); unbindAnalytics(); clearInterval(poll); document.removeEventListener("visibilitychange", refresh); resetAds(); };
   }, []);
   useEffect(() => {
     if (!adsBuild) return;

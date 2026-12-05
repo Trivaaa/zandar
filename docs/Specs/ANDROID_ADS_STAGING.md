@@ -15,6 +15,19 @@ Implementirani su native AdMob/UMP adapter, sedam placementa, Firestore konfigur
 - Firestore kolekcija `ads_staging`: verzionisana konfiguracija i dokument po Firebase UID-u. Promjene koriste CAS/optimističko zaključavanje; limiti i nagrade preživljavaju restart i dijele se između uređaja. Brisanje naloga briše i njegove Ads podatke.
 - Konfiguracija kreće sa **svim oglasima isključenim**. Objavljivanje koda nije aktiviranje reklama.
 
+## Produkcija (od `feat/ads-production`, 5.12.2026)
+
+Isti kod radi i na produkciji. Razlike su zaključane u kodu, ne u konfiguraciji:
+
+- **Jedinice po tipu builda** (`app/build.gradle`, `resValue`): `release` nosi prave ID-jeve (App ID `…~3991020665`, banner `…/5970722293`, interstitial `…/3344558956`, rewarded `…/8558578376`), `staging` Googleove demo jedinice, `debug` ima modul **ugašen** (`ads_enabled=false`), pa dev petlja na telefonu nikad ne vrti prave oglase.
+- **Server:** `available()` = staging ili produkcija sa trajnom bazom; zasebne kolekcije `ads_staging` / `ads_production` (i zasebni Firebase projekti). **Nagrade (RW-01–04) su na produkciji uvijek ugašene** (`rewardsAllowed()`), čak i ako se uključe u `/admin/oglasi`; testni put `test_grant` postoji samo na stagingu. Uključenje nagrada na produkciji traži SSV na AdMob jedinici i `ADMOB_SSV_AD_UNIT`, pa izmjenu koda.
+- **Podrazumijevana konfiguracija:** sve ugašeno, `minCompletedMatches: 2` (dijalog za saglasnost i oglasi tek poslije 2 završene partije), eksperiment `ads-v1` kontrola 50 % / B 50 % (`aPercent: 0`).
+- **Profil:** na produkciji samo „Privatnost oglasa" (kad važi saglasnost) i „Podaci za podršku" sa ID-jem naloga (za `testers`); novčići i nagrade samo na stagingu.
+- **Analitika:** događaji `ad_*` u PostHog (samo produkcija), plan i definicije: [PLAN_ANALITIKA_OGLASA.md](PLAN_ANALITIKA_OGLASA.md).
+- **AdMob:** GDPR poruka objavljena (EEA + UK + CH), `app-ads.txt` živ na kartaonica.com.
+
+Uključivanje: prvo vlasnik kao tester (`audience: "testers"`), provjera da svi `ad_*` događaji stižu, pa A/B (`audience: "all"`, `experiment.enabled: true`).
+
 ## Upravljanje bez novog APK-a
 
 Otvori staging web `/admin/oglasi`, unesi postojeći `ADMIN_TOKEN`. Token ostaje samo u memoriji stranice. Panel je označen `ph-no-capture` i `noindex`.

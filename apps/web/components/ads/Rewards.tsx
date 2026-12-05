@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { rewardLabel, type RewardPlacement } from "@zandar/shared-types";
 import { adPrivacy, adsBuild, adsRequest, refreshAds, useAds, watchReward } from "@/lib/ads";
+import { isStaging } from "@/lib/platform";
 
 export const AdsMatchContext = createContext<string | null>(null);
 export function ResultReward() {
@@ -46,6 +47,13 @@ export function AdsProfile() {
   useEffect(() => { if (!adsBuild) return; const tick = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tick); }, []);
   if (!adsBuild) return null;
   if (!state) return <button type="button" className="ads-button" onClick={() => void adPrivacy().catch(() => {})}>Privatnost oglasa</button>;
+  // Production has no rewards (owner decision 5.12.2026): only the privacy entry
+  // (withdrawing consent, GDPR) and the account ID the owner needs for `testers`.
+  if (!isStaging) return <section className="ads-profile" aria-label="Oglasi">
+    {state.privacyRequired && <button type="button" className="ads-button" onClick={() => void adPrivacy().catch(() => setMessage("Postavke trenutno nisu dostupne."))}>Privatnost oglasa</button>}
+    {message && <p role="status">{message}</p>}
+    <details><summary>Podaci za podršku</summary><p>ID: <code>{state.uid}</code></p></details>
+  </section>;
   const e = state.entitlements;
   async function cosmetic(action: string) {
     if (busy) return; setBusy(true);

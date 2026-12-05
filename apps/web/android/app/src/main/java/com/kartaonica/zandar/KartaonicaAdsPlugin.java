@@ -1,5 +1,6 @@
 package com.kartaonica.zandar;
 
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -13,29 +14,61 @@ import com.google.android.gms.ads.interstitial.*;
 import com.google.android.gms.ads.rewarded.*;
 import com.google.android.ump.*;
 
-/** Native safety boundary: this release ONLY serves Google's demo units in the staging package. */
+/**
+ * Native safety boundary. The module runs only where the build type turns it on
+ * (`ads_enabled` in app/build.gradle): `staging` with Google's demo units,
+ * `release` with the real units. `debug` (device dev loop) never serves ads.
+ * Ad unit IDs come from the same build type, never from the server.
+ *
+ * Analytics: impressions, clicks and paid events go to JS as `adEvent`;
+ * `lib/ads.ts` turns them into PostHog events (docs/Specs/PLAN_ANALITIKA_OGLASA.md).
+ */
 @CapacitorPlugin(name = "KartaonicaAds")
 public class KartaonicaAdsPlugin extends Plugin {
-    private static final String INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712";
-    private static final String REWARDED = "ca-app-pub-3940256099942544/5224354917";
-    private static final String BANNER = "ca-app-pub-3940256099942544/6300978111";
     private ConsentInformation consent;
     private boolean initialized, initializing, foreground = true, showing, loadingInterstitial, loadingReward;
     private InterstitialAd interstitial;
     private RewardedAd rewarded;
-    private long interstitialAt, rewardedAt, bannerLease;
+    private long interstitialAt, rewardedAt, bannerLease, fullscreenImpressionAt, bannerImpressionAt;
+    private int interstitialError = -1, rewardedError = -1;
     private AdView banner;
     private FrameLayout bannerHost;
     private boolean bannerLoaded;
     private int loadGeneration;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean staging() { return getContext().getPackageName().equals("com.kartaonica.zandar.staging"); }
-    private boolean allowed() { return staging() && initialized && consent != null && consent.canRequestAds(); }
+    private boolean enabled() { return getContext().getResources().getBoolean(R.bool.ads_enabled); }
+    private boolean allowed() { return enabled() && initialized && consent != null && consent.canRequestAds(); }
     private JSObject result(boolean value) { JSObject r = new JSObject(); r.put("ready", value); return r; }
     private void hideBanner() { bannerLease = 0; if (bannerHost != null) bannerHost.setVisibility(View.GONE); }
 
+    /** One channel for analytics. Never carries IDs of the user, only ad facts. */
+    private void emit(String type, String kind, JSObject extra) {
+        JSObject e = extra != null ? extra : new JSObject();
+        e.put("type", type); e.put("kind", kind);
+        notifyListeners("adEvent", e);
+    }
+    private OnPaidEventListener paid(String kind) {
+        return value -> {
+            JSObject e = new JSObject();
+            e.put("valueMicros", value.getValueMicros());
+            e.put("currency", value.getCurrencyCode());
+            int p = value.getPrecisionType();
+            e.put("precision", p == AdValue.PrecisionType.PRECISE ? "precise" : p == AdValue.PrecisionType.PUBLISHER_PROVIDED ? "publisher_provided" : p == AdValue.PrecisionType.ESTIMATED ? "estimated" : "unknown");
+            emit("paid", kind, e);
+        };
+    }
+    /** TCF purpose 1 (store/access on device). '1' = the player accepted in the UMP form. */
+    private boolean purposeOneConsent() {
+        try {
+            // Default preferences file (UMP writes IABTCF_* there); no androidx.preference dependency.
+            SharedPreferences prefs = getContext().getSharedPreferences(getContext().getPackageName() + "_preferences", android.content.Context.MODE_PRIVATE);
+            String purposes = prefs.getString("IABTCF_PurposeConsents", "");
+            return purposes != null && purposes.length() > 0 && purposes.charAt(0) == '1';
+        } catch (Exception e) { return false; }
+    }
+
     @Override public void load() {
-        if (!staging()) return;
+        if (!enabled()) return;
         getActivity().runOnUiThread(() -> {
             // Native touch/scroll invalidates geometry BEFORE asynchronous JS can move its slot.
             getBridge().getWebView().setOnTouchListener((v, event) -> { hideBanner(); return false; });
@@ -43,26 +76,34 @@ public class KartaonicaAdsPlugin extends Plugin {
         });
     }
     @PluginMethod public void info(PluginCall call) {
-        JSObject r = new JSObject(); r.put("supported", staging());
+        JSObject r = new JSObject(); r.put("supported", enabled());
         try { r.put("version", androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0))); }
         catch (Exception e) { r.put("version", 0); }
         call.resolve(r);
     }
     @PluginMethod public void consent(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            if (!staging() || showing) { call.resolve(result(false)); return; }
+            if (!enabled() || showing) { call.resolve(result(false)); return; }
             consent = UserMessagingPlatform.getConsentInformation(getContext());
             consent.requestConsentInfoUpdate(getActivity(), new ConsentRequestParameters.Builder().build(),
-                () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(getActivity(), error -> finishConsent(call)),
-                error -> finishConsent(call));
+                () -> {
+                    // REQUIRED before the form = the form is about to be shown now.
+                    final boolean shown = consent.getConsentStatus() == ConsentInformation.ConsentStatus.REQUIRED;
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(getActivity(), error -> finishConsent(call, shown));
+                },
+                error -> finishConsent(call, false));
         });
     }
-    private void finishConsent(PluginCall call) {
+    private void finishConsent(PluginCall call, boolean shown) {
         JSObject r = result(consent.canRequestAds());
         r.put("privacyRequired", consent.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED);
+        int status = consent.getConsentStatus();
+        r.put("status", status == ConsentInformation.ConsentStatus.NOT_REQUIRED ? "not_required" : status == ConsentInformation.ConsentStatus.OBTAINED ? "obtained" : status == ConsentInformation.ConsentStatus.REQUIRED ? "required" : "unknown");
+        r.put("shown", shown);
+        r.put("purposeOne", purposeOneConsent());
         if (consent.canRequestAds() && !initialized && !initializing) {
             initializing = true;
-            new Thread(() -> MobileAds.initialize(getContext(), status -> getActivity().runOnUiThread(() -> {
+            new Thread(() -> MobileAds.initialize(getContext(), s -> getActivity().runOnUiThread(() -> {
                 initialized = true; initializing = false; call.resolve(r);
             }))).start();
         } else call.resolve(r);
@@ -70,10 +111,12 @@ public class KartaonicaAdsPlugin extends Plugin {
     @PluginMethod public void privacy(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             hideBanner(); interstitial = null; rewarded = null;
-            if (!staging() || showing) { call.resolve(result(false)); return; }
+            if (!enabled() || showing) { call.resolve(result(false)); return; }
             if (consent == null) consent = UserMessagingPlatform.getConsentInformation(getContext());
             if (consent.getPrivacyOptionsRequirementStatus() != ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) { call.resolve(result(consent.canRequestAds())); return; }
-            UserMessagingPlatform.showPrivacyOptionsForm(getActivity(), error -> call.resolve(result(consent.canRequestAds())));
+            UserMessagingPlatform.showPrivacyOptionsForm(getActivity(), error -> {
+                JSObject r = result(consent.canRequestAds()); r.put("purposeOne", purposeOneConsent()); call.resolve(r);
+            });
         });
     }
     @PluginMethod public void warm(PluginCall call) {
@@ -86,22 +129,22 @@ public class KartaonicaAdsPlugin extends Plugin {
                 if (now - rewardedAt > 3300000) rewarded = null;
                 if (rewarded == null && !loadingReward) {
                     loadingReward = true;
-                    RewardedAd.load(getContext(), REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
-                        @Override public void onAdLoaded(@NonNull RewardedAd ad) { if (generation != loadGeneration) return; rewarded = ad; rewardedAt = System.currentTimeMillis(); loadingReward = false; }
-                        @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { loadingReward = false; }
+                    RewardedAd.load(getContext(), getContext().getString(R.string.admob_rewarded), new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
+                        @Override public void onAdLoaded(@NonNull RewardedAd ad) { if (generation != loadGeneration) return; rewarded = ad; rewardedAt = System.currentTimeMillis(); rewardedError = -1; loadingReward = false; }
+                        @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { rewardedError = e.getCode(); loadingReward = false; }
                     });
                 }
-                call.resolve(result(rewarded != null));
+                JSObject r = result(rewarded != null); r.put("error", rewardedError); call.resolve(r);
             } else {
                 if (now - interstitialAt > 3300000) interstitial = null;
                 if (interstitial == null && !loadingInterstitial) {
                     loadingInterstitial = true;
-                    InterstitialAd.load(getContext(), INTERSTITIAL, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
-                        @Override public void onAdLoaded(@NonNull InterstitialAd ad) { if (generation != loadGeneration) return; interstitial = ad; interstitialAt = System.currentTimeMillis(); loadingInterstitial = false; }
-                        @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { loadingInterstitial = false; }
+                    InterstitialAd.load(getContext(), getContext().getString(R.string.admob_interstitial), new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+                        @Override public void onAdLoaded(@NonNull InterstitialAd ad) { if (generation != loadGeneration) return; interstitial = ad; interstitialAt = System.currentTimeMillis(); interstitialError = -1; loadingInterstitial = false; }
+                        @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { interstitialError = e.getCode(); loadingInterstitial = false; }
                     });
                 }
-                call.resolve(result(interstitial != null));
+                JSObject r = result(interstitial != null); r.put("error", interstitialError); call.resolve(r);
             }
         });
     }
@@ -112,24 +155,33 @@ public class KartaonicaAdsPlugin extends Plugin {
             if (!allowed() || !foreground || showing || !getActivity().hasWindowFocus() || (reward ? rewarded == null : interstitial == null)) { call.resolve(result(false)); return; }
             if (System.currentTimeMillis() - (reward ? rewardedAt : interstitialAt) > 3300000) { call.resolve(result(false)); return; }
             showing = true; hideBanner(); final boolean[] earned = { false }; final boolean[] impression = { false };
+            final int[] showError = { -1 };
+            fullscreenImpressionAt = 0;
             FullScreenContentCallback callback = new FullScreenContentCallback() {
                 private boolean done;
                 private void finish() {
                     if (done) return; done = true; showing = false;
-                    JSObject r = result(true); r.put("earned", earned[0]); r.put("impression", impression[0]); call.resolve(r);
+                    JSObject r = result(true); r.put("earned", earned[0]); r.put("impression", impression[0]); r.put("error", showError[0]); call.resolve(r);
                 }
                 @Override public void onAdDismissedFullScreenContent() { finish(); }
-                @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { finish(); }
-                @Override public void onAdImpression() { impression[0] = true; }
+                @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { showError[0] = e.getCode(); finish(); }
+                @Override public void onAdImpression() { impression[0] = true; fullscreenImpressionAt = System.currentTimeMillis(); emit("impression", kind, null); }
+                @Override public void onAdClicked() {
+                    JSObject e = new JSObject(); e.put("msSinceImpression", fullscreenImpressionAt > 0 ? System.currentTimeMillis() - fullscreenImpressionAt : -1);
+                    emit("click", kind, e);
+                }
             };
             if (reward) {
                 RewardedAd ad = rewarded; rewarded = null;
                 ad.setServerSideVerificationOptions(new ServerSideVerificationOptions.Builder().setUserId(call.getString("uid", "")).setCustomData(call.getString("customData", "")).build());
                 ad.setFullScreenContentCallback(callback);
+                ad.setOnPaidEventListener(paid(kind));
                 ad.show(getActivity(), item -> earned[0] = true);
             } else {
                 InterstitialAd ad = interstitial; interstitial = null;
-                ad.setFullScreenContentCallback(callback); ad.show(getActivity());
+                ad.setFullScreenContentCallback(callback);
+                ad.setOnPaidEventListener(paid(kind));
+                ad.show(getActivity());
             }
         });
     }
@@ -145,7 +197,7 @@ public class KartaonicaAdsPlugin extends Plugin {
             int adW = Math.round(320 * density), adH = Math.round(50 * density);
             if (scale <= 0 || x < 0 || y < 0 || width * scale < adW || height * scale < adH || (y + height) * scale > web.getHeight() || (x + width) * scale > web.getWidth()) { hideBanner(); call.resolve(); return; }
             if (banner == null) {
-                banner = new AdView(getContext()); banner.setAdSize(AdSize.BANNER); banner.setAdUnitId(BANNER);
+                banner = new AdView(getContext()); banner.setAdSize(AdSize.BANNER); banner.setAdUnitId(getContext().getString(R.string.admob_banner));
                 bannerHost = new FrameLayout(getContext()); bannerHost.setClipChildren(true); bannerHost.setVisibility(View.GONE);
                 bannerHost.addView(banner, new FrameLayout.LayoutParams(adW, adH));
                 ((ViewGroup)getActivity().findViewById(android.R.id.content)).addView(bannerHost);
@@ -153,7 +205,13 @@ public class KartaonicaAdsPlugin extends Plugin {
                     @Override public void onAdLoaded() { bannerLoaded = true; }
                     @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { bannerLoaded = false; hideBanner(); }
                     @Override public void onAdOpened() { hideBanner(); }
+                    @Override public void onAdImpression() { bannerImpressionAt = System.currentTimeMillis(); emit("impression", "banner", null); }
+                    @Override public void onAdClicked() {
+                        JSObject e = new JSObject(); e.put("msSinceImpression", bannerImpressionAt > 0 ? System.currentTimeMillis() - bannerImpressionAt : -1);
+                        emit("click", "banner", e);
+                    }
                 });
+                banner.setOnPaidEventListener(paid("banner"));
                 banner.loadAd(new AdRequest.Builder().build());
             }
             int[] webPos = new int[2], rootPos = new int[2]; web.getLocationInWindow(webPos);

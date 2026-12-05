@@ -2,13 +2,17 @@
 
 import { registerPlugin } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
-import { ADS_CAPABILITY, type AdsSnapshot, type RewardPlacement, type AdPlacement } from "@zandar/shared-types";
+import { ADS_CAPABILITY, type AdsSnapshot, type RewardPlacement, type AdPlacement, type AdVariant } from "@zandar/shared-types";
 import { isNative, isStaging } from "./platform";
+import { track } from "./track";
+import { BannerTally, consentOutcome, consentRequired, placementForKind, shouldReportConsent, warmFailureReason, type NativeConsent } from "./adsAnalytics";
 import { authed } from "./profile";
 import { ensureSignedIn } from "./auth";
 import { AdActionGate } from "./adsGate";
 
-type AdResult = { ready: boolean; earned?: boolean; impression?: boolean; privacyRequired?: boolean };
+type AdResult = { ready: boolean; earned?: boolean; impression?: boolean; privacyRequired?: boolean; error?: number } & Omit<NativeConsent, "ready">;
+/** Native `adEvent` (KartaonicaAdsPlugin.emit). */
+type NativeAdEvent = { type: "impression" | "click" | "paid"; kind: string; msSinceImpression?: number; valueMicros?: number; currency?: string; precision?: string };
 interface NativeAds {
   info(): Promise<{ supported: boolean; version: number }>;
   consent(): Promise<AdResult>; privacy(): Promise<AdResult>;
@@ -16,10 +20,16 @@ interface NativeAds {
   show(options: { kind: "interstitial" | "rewarded"; uid?: string; customData?: string }): Promise<AdResult>;
   banner(options: { visible: boolean; viewport?: number; x?: number; y?: number; width?: number; height?: number }): Promise<void>;
   clear(): Promise<void>;
+  addListener(event: "adEvent", fn: (e: NativeAdEvent) => void): Promise<{ remove: () => Promise<void> }>;
 }
 // Capacitor proxy stays synchronous; returning it through an async function hangs on `then`.
 export const nativeAds = registerPlugin<NativeAds>("KartaonicaAds");
-export const adsBuild = isNative && isStaging;
+/**
+ * Oglasi postoje samo u Android aplikaciji, u staging (demo jedinice) i
+ * produkcijskom (prave jedinice) buildu. Web i lokalni dev ih nemaju.
+ */
+const adsEnvironment = isStaging ? "staging" : process.env.NEXT_PUBLIC_APP_ENV === "production" ? "production" : null;
+export const adsBuild = isNative && adsEnvironment !== null;
 let snapshot: AdsSnapshot | null = null;
 let version = 0, ready = false, generation = 0, blockedUntil = 0;
 const gate = new AdActionGate();
@@ -51,14 +61,16 @@ export function refreshAds(): Promise<void> {
       const uid = await ensureSignedIn();
       const next = await adsRequest<AdsSnapshot>("config");
       if (epoch !== generation || uid !== next.uid) return;
-      if (next.schema !== 1 || next.environment !== "staging" || !Number.isFinite(next.expiresAt) || next.expiresAt <= Date.now() || next.expiresAt > Date.now() + 310000) throw new Error("invalid_ads_config");
+      if (next.schema !== 1 || next.environment !== adsEnvironment || !Number.isFinite(next.expiresAt) || next.expiresAt <= Date.now() || next.expiresAt > Date.now() + 310000) throw new Error("invalid_ads_config");
       snapshot = { ...next, privacyRequired: snapshot?.privacyRequired === true }; notify();
+      reportAssignment(next);
       if (!next.enabled) { ready = false; await nativeAds.clear(); return; }
       // Consent UI only on a safe non-game screen; never interrupt an active table.
       if (!ready && !window.location.pathname.startsWith("/room")) {
         const consent = await nativeAds.consent();
         if (epoch !== generation) return;
         ready = consent.ready;
+        reportConsent(consent);
         if (snapshot && epoch === generation) { snapshot = { ...snapshot, privacyRequired: consent.privacyRequired === true }; notify(); }
       }
       if (ready && !gate.busy) {
@@ -78,10 +90,15 @@ export async function beforeNextMatch(matchId: string, isCurrent: () => boolean 
   consumed.add(matchId);
   const epoch = generation;
   try {
-    if (!(await nativeAds.warm({ kind: "interstitial" })).ready) return;
+    const warm = await nativeAds.warm({ kind: "interstitial" });
+    if (!warm.ready) { track("ad_show_failed", { placement: "IN-01", variant: variant(), reason: warmFailureReason(warm.error), ...(warm.error !== undefined && warm.error >= 0 ? { error_code: warm.error } : {}) }); return; }
     const decision = await adsRequest<{ allowed: boolean }>("reserve", { matchId }, 1200);
     if (!decision.allowed || !isCurrent() || epoch !== generation || document.visibilityState !== "visible" || Date.now() < blockedUntil) return;
+    const startedAt = Date.now();
     const r = await showNative({ kind: "interstitial" });
+    if (!r.ready) { track("ad_show_failed", { placement: "IN-01", variant: variant(), reason: "not_loaded" }); return; }
+    if (r.error !== undefined && r.error >= 0) track("ad_show_failed", { placement: "IN-01", variant: variant(), reason: "show_error", error_code: r.error });
+    track("ad_closed", { placement: "IN-01", variant: variant(), duration_ms: Date.now() - startedAt, impression: r.impression === true });
     diagnostic("ad_closed", { placement: "IN-01", impression: r.impression === true });
   } catch { /* Ad availability never blocks the next game. */ }
   finally { gate.release(); void refreshAds(); }
@@ -118,12 +135,75 @@ async function showNative(options: Parameters<NativeAds["show"]>[0]) {
   try { return await nativeAds.show(options); } finally { muteForAd(false); }
 }
 export async function recoverReward() {
+  if (!isStaging) return; // Test receipts exist only on staging.
   try {
     const p = JSON.parse(localStorage.getItem("ads:test-receipt") ?? "null") as { uid: string; offerId: string } | null;
     if (p && p.uid === adsSnapshot()?.uid) { await adsRequest("test_grant", { offerId: p.offerId }); localStorage.removeItem("ads:test-receipt"); await refreshAds(); }
   } catch { /* Keep receipt for the next foreground refresh. */ }
 }
-export async function adPrivacy() { const result = await nativeAds.privacy(); ready = result.ready; await refreshAds(); }
+export async function adPrivacy() {
+  const result = await nativeAds.privacy(); ready = result.ready;
+  // The privacy form exists only where consent applies (EU/UK/CH), so a decision there is "obtained".
+  if (result.purposeOne !== undefined) reportConsent({ ...result, status: "obtained", shown: true });
+  await refreshAds();
+}
 export function diagnostic(event: string, properties: Record<string, unknown>) {
-  if (adsBuild) console.info("[ads:staging]", event, { ...properties, revision: snapshot?.revision, variant: snapshot?.variant });
+  if (adsBuild && isStaging) console.info("[ads:staging]", event, { ...properties, revision: snapshot?.revision, variant: snapshot?.variant });
+}
+
+// ── Analitika (docs/Specs/PLAN_ANALITIKA_OGLASA.md) ──────────────────────────
+function variant(): AdVariant { return snapshot?.variant ?? "off"; }
+function remember(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
+function store(key: string, value: string) { try { localStorage.setItem(key, value); } catch { /* best effort */ } }
+
+/** Jednom po nalogu i eksperimentu, i za kontrolu — bez toga A/B nema s čim da poredi. */
+function reportAssignment(s: AdsSnapshot) {
+  if (!s.experimentId || s.variant === "off") return;
+  const key = `ads:assigned:${s.experimentId}:${s.uid}`;
+  if (remember(key) === s.variant) return;
+  store(key, s.variant);
+  track("ad_assignment", { experiment_id: s.experimentId, variant: s.variant, $set: { ads_variant: s.variant, ads_experiment: s.experimentId } });
+}
+function reportConsent(c: AdResult) {
+  const outcome = consentOutcome(c);
+  const key = "ads:consent-reported";
+  if (!shouldReportConsent(outcome, c.shown === true, remember(key))) return;
+  store(key, outcome);
+  track("ad_consent_result", { can_request_ads: c.ready, consent_required: consentRequired(c), shown: c.shown === true, consent: outcome, $set: { ads_consent: outcome } });
+}
+
+const bannerTally = new BannerTally();
+function flushBanner() {
+  const t = bannerTally.flush();
+  if (t) track("ad_banner_summary", { variant: variant(), ...t });
+}
+function onNativeAdEvent(e: NativeAdEvent) {
+  const placement = placementForKind(e.kind);
+  if (e.type === "impression") {
+    if (placement === "BN-01") bannerTally.impression();
+    else track("ad_impression", { placement, variant: variant() });
+  } else if (e.type === "click") {
+    if (placement === "BN-01") bannerTally.click();
+    track("ad_click", { placement, variant: variant(), ms_since_impression: e.msSinceImpression ?? -1 });
+  } else if (e.type === "paid" && typeof e.valueMicros === "number") {
+    if (placement === "BN-01") bannerTally.paid(e.valueMicros, e.currency ?? "");
+    else track("ad_revenue", { placement, variant: variant(), value_micros: e.valueMicros, currency: e.currency ?? "", precision: e.precision ?? "unknown" });
+  }
+}
+let analyticsBound = false;
+/** Poziva AdsBoot jednom. Zbir banera ide kad aplikacija ode u pozadinu. */
+export function bindAdsAnalytics(): () => void {
+  if (!adsBuild || analyticsBound) return () => {};
+  analyticsBound = true;
+  let handle: { remove: () => Promise<void> } | undefined;
+  // Plugin proxy se ne vraća iz async funkcije (CLAUDE.md, Capacitor zamka): addListener direktno.
+  void nativeAds.addListener("adEvent", onNativeAdEvent).then(h => { handle = h; }).catch(() => {});
+  const hidden = () => { if (document.visibilityState === "hidden") flushBanner(); };
+  document.addEventListener("visibilitychange", hidden);
+  window.addEventListener("pagehide", flushBanner);
+  return () => {
+    analyticsBound = false; flushBanner();
+    document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", flushBanner);
+    void handle?.remove().catch(() => {});
+  };
 }

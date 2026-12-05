@@ -28,11 +28,46 @@ test("schema rejects banner overlap, unsafe limits, unknown placements and inval
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, dailyCap: 99 } }));
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), placements: { ...defaultAdsConfig().placements, "BN-01C": true } }));
 });
-test("production and non-durable stores cannot activate", async () => {
+test("dev and non-durable stores cannot activate; staging and production can", async () => {
   const f = await fixture();
-  assert.equal(new AdsService(f.store, "production").available(), false);
+  assert.equal(new AdsService(f.store, "development").available(), false);
+  assert.equal(new AdsService(f.store, "production").available(), true);
   assert.equal(new AdsService(memoryAdsStore(), "staging").available(), false);
-  await assert.rejects(new AdsService(f.store, "production").edit("publish", null, 2, "test"));
+  assert.equal(new AdsService(memoryAdsStore(), "production").available(), false);
+  await assert.rejects(new AdsService(f.store, "development").edit("publish", null, 2, "test"));
+});
+test("production serves automatic ads but never rewards, even when an admin enables them", async () => {
+  let now = Date.UTC(2026, 11, 1, 10);
+  const store = memoryAdsStore(); store.durable = true;
+  const service = new AdsService(store, "production", () => now);
+  const client: AdsClient = { uid: "tester", anonymous: true, version: 17, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.testers = [client.uid];
+  config.placements["IN-01"] = true; config.placements["BN-01A"] = true;
+  config.placements["RW-01"] = config.placements["RW-02"] = config.placements["RW-03"] = config.placements["RW-04"] = true;
+  await service.edit("draft", config, 0, "test"); await service.edit("publish", null, 1, "test");
+  const first = await service.snapshot(client);
+  assert.equal(first.environment, "production");
+  assert.equal(first.enabled, true);
+  for (const p of ["RW-01", "RW-02", "RW-03", "RW-04"] as const) assert.equal(first.placements[p], false);
+  now += 25 * 3600000;
+  const later = await service.snapshot(client);
+  assert.equal(later.placements["IN-01"], true);
+  assert.equal(later.placements["BN-01A"], true);
+  await assert.rejects(service.offer(client, "RW-04", "", later.revision), /reward_disabled/);
+  await assert.rejects(service.grantTest(client, "any"), /test_reward_disabled/);
+});
+test("default config waits for 2 completed matches and splits control 50 / B 50", async () => {
+  const c = defaultAdsConfig();
+  assert.equal(c.enabled, false);
+  assert.equal(c.minCompletedMatches, 2);
+  assert.deepEqual([c.experiment.controlPercent, c.experiment.aPercent], [50, 0]);
+  const store = memoryAdsStore(); store.durable = true;
+  const service = new AdsService(store, "production");
+  const on = { ...c, enabled: true, audience: "all" as const };
+  await service.edit("draft", on, 0, "test"); await service.edit("publish", null, 1, "test");
+  const base: AdsClient = { uid: "u", anonymous: true, version: 17, capabilities: [ADS_CAPABILITY], completed: 1 };
+  assert.equal((await service.snapshot(base)).enabled, false);
+  assert.equal((await service.snapshot({ ...base, completed: 2 })).enabled, true);
 });
 test("audience, version and capability fail closed", async () => {
   const { service, client } = await fixture();

@@ -45,7 +45,8 @@ export function memoryAdsStore(): AdsStore {
     },
   };
 }
+/** Separate Firestore collection per environment (`ads_staging` / `ads_production`); separate Firebase projects as well. */
 export function createAdsStore(): AdsStore {
   const account = parseServiceAccount(process.env.FCM_SERVICE_ACCOUNT_JSON);
-  return account ? firestoreAdsStore(createFirestore(account.project_id, createAccessTokenSource(account, [FIRESTORE_SCOPE])), process.env.APP_ENV === "staging" ? "staging" : "disabled") : memoryAdsStore();
+  return account ? firestoreAdsStore(createFirestore(account.project_id, createAccessTokenSource(account, [FIRESTORE_SCOPE])), process.env.APP_ENV === "staging" || process.env.APP_ENV === "production" ? process.env.APP_ENV : "disabled") : memoryAdsStore();
 }

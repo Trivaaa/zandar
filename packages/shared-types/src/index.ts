@@ -816,6 +816,27 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   };
   /** Postavke → „Ocijeni na Google Play-u". */
   store_rate_tapped: NoProps;
+  /**
+   * Oglasi u Android aplikaciji (docs/Specs/PLAN_ANALITIKA_OGLASA.md). `variant` je
+   * A/B grupa sa servera (`control` nikad ne vidi automatske oglase; `off` = igrač
+   * nije u testu). `placement`: `IN-01` oglas preko cijelog ekrana poslije brze
+   * partije, `BN-01` banner na početnoj, `RW` nagrade (na produkciji ugašene).
+   * Prihod je Googleova procjena u mikro-jedinicama; izvor istine je AdMob.
+   */
+  ad_assignment: { experiment_id: string; variant: AdVariant; completed_matches?: number; $set?: { ads_variant: AdVariant; ads_experiment: string } };
+  ad_consent_result: {
+    can_request_ads: boolean;
+    consent_required: boolean;
+    shown: boolean;
+    consent: AdConsent;
+    $set?: { ads_consent: AdConsent };
+  };
+  ad_impression: { placement: AdAnalyticsPlacement; variant: AdVariant; game?: string; match_id?: string };
+  ad_click: { placement: AdAnalyticsPlacement; variant: AdVariant; ms_since_impression: number };
+  ad_closed: { placement: AdAnalyticsPlacement; variant: AdVariant; duration_ms: number; impression: boolean; game?: string };
+  ad_show_failed: { placement: AdAnalyticsPlacement; variant: AdVariant; reason: "not_loaded" | "no_fill" | "show_error" | "no_consent"; error_code?: number };
+  ad_revenue: { placement: AdAnalyticsPlacement; variant: AdVariant; value_micros: number; currency: string; precision: string };
+  ad_banner_summary: { variant: AdVariant; impressions: number; clicks: number; value_micros: number; currency: string };
   // — server —
   /** Zahtjev za ulazak je primljen (lijevak pozivnice). Odbijen na serveru (sto pun) nije ovo. */
   join_requested: { room_id: string; platform?: AnalyticsPlatform };
@@ -1008,7 +1029,21 @@ export type ClientAnalyticsEvent =
   | "match_end_stats_shown"
   | "review_requested"
   | "review_skipped"
-  | "store_rate_tapped";
+  | "store_rate_tapped"
+  | "ad_assignment"
+  | "ad_consent_result"
+  | "ad_impression"
+  | "ad_click"
+  | "ad_closed"
+  | "ad_show_failed"
+  | "ad_revenue"
+  | "ad_banner_summary";
+
+/** A/B grupa oglasa kako je server dodijeli (`AdsSnapshot.variant`). */
+export type AdVariant = "off" | "control" | "a" | "b";
+/** Ishod saglasnosti: `not_required` van EU/UK/CH. */
+export type AdConsent = "accepted" | "declined" | "not_required" | "unknown";
+export type AdAnalyticsPlacement = "IN-01" | "BN-01" | "RW";
 
 export type ServerAnalyticsEvent = Exclude<keyof AnalyticsEvents, ClientAnalyticsEvent>;
 

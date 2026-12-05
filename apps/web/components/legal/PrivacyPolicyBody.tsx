@@ -194,10 +194,11 @@ export function PrivacyPolicyBody() {
           </li>
         </ul>
         <p>
-          Ne prodajemo podatke. Oglašivaču dajemo podatke samo u jednom slučaju:
-          Meti, za mjerenje naših reklama, ako to dozvoliš. Igra radi isto i ako
-          ne dozvoliš. Sama aplikacija <strong>nema</strong> oglase ni kupovine u
-          aplikaciji.
+          Ne prodajemo podatke. Oglašivačima podaci idu u dva slučaja: Meti, za
+          mjerenje naših reklama, ako to dozvoliš, i Googleu, koji prikazuje
+          oglase u Android aplikaciji (vidi „Google oglasi u Android
+          aplikaciji”). Igra radi isto i ako ne dozvoliš. Aplikacija
+          <strong> nema</strong> kupovine u aplikaciji.
         </p>
       </LegalSection>
 
@@ -262,6 +263,13 @@ export function PrivacyPolicyBody() {
             svojim pravilima privatnosti.
           </li>
           <li>
+            <strong>Google AdMob</strong> (Irska i Sjedinjene Američke Države) —
+            prikaz oglasa, samo u Android aplikaciji. Google dobija reklamni
+            identifikator uređaja, IP adresu, model uređaja i podatke o prikazu i
+            dodiru oglasa. Ne dobija tvoj e-mail ni nadimak. Detalji su u
+            odjeljku „Google oglasi u Android aplikaciji”.
+          </li>
+          <li>
             <strong>Google Analytics for Firebase</strong> (Sjedinjene Američke
             Države) — zbirna statistika korišćenja, samo u Android aplikaciji.
             Automatski bilježi instalacije i otvaranja aplikacije, trajanje
@@ -289,7 +297,8 @@ export function PrivacyPolicyBody() {
       <LegalSection title="Google oglasi na webu">
         <p>
           Na web verziji (kartaonica.com) pripremamo prikaz Google oglasa
-          (Google AdSense). Android aplikacija ih nema. Dok ih ne uključimo,
+          (Google AdSense). Oglasi u Android aplikaciji su opisani u
+          sljedećem odjeljku. Dok oglase na webu ne uključimo,
           ništa od ovoga se ne dešava. Kad ih uključimo:
         </p>
         <ul className="space-y-1 list-disc list-inside">
@@ -322,6 +331,44 @@ export function PrivacyPolicyBody() {
           piše na{" "}
           <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener" className="underline text-accent">
             Google stranici o partnerskim sajtovima
+          </a>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Google oglasi u Android aplikaciji">
+        <p>
+          Android aplikacija prikazuje oglase preko usluge <strong>Google
+          AdMob</strong>: traku na početnom ekranu i, ponekad, oglas preko cijelog
+          ekrana prije nove partije. Oglasa nikad nema za vrijeme partije.
+        </p>
+        <ul className="space-y-1 list-disc list-inside">
+          <li>
+            Google za prikaz oglasa koristi reklamni identifikator uređaja (Android
+            Advertising ID), IP adresu i podatke o uređaju, i bilježi koji je
+            oglas prikazan i da li si ga dodirnuo.
+          </li>
+          <li>
+            U Evropskom ekonomskom prostoru, Ujedinjenom Kraljevstvu i Švajcarskoj
+            aplikacija prije prvog oglasa pita za saglasnost (Googleov obrazac).
+            Ako je ne daš, oglasi su i dalje mogući, ali bez personalizacije.
+            Izbor mijenjaš u aplikaciji: Profil → „Privatnost oglasa”.
+          </li>
+          <li>
+            Personalizovane oglase možeš isključiti i za cijeli telefon:
+            Podešavanja → Google → Oglasi (ili Privatnost → Oglasi), gdje možeš
+            i obrisati reklamni identifikator.
+          </li>
+          <li>
+            Da bismo znali da li oglasi smetaju igri, u našoj analitici (PostHog)
+            bilježimo prikaz, dodir i Googleovu procjenu zarade od oglasa, vezano
+            za ID uređaja. Reklamni identifikator ne šaljemo u svoju analitiku.
+          </li>
+        </ul>
+        <p>
+          Kako Google koristi te podatke piše na{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener" className="underline text-accent">
+            Google stranici o partnerskim aplikacijama i sajtovima
           </a>
           .
         </p>
@@ -414,7 +461,9 @@ export function PrivacyPolicyBody() {
         <p>
           Android aplikacija čuva i tvoj izbor o mjerenju reklama, a ako ga
           dozvoliš, i Metin SDK na telefonu drži svoje podešavanja i događaje
-          koji još nisu poslani.
+          koji još nisu poslani. Googleov SDK za oglase na telefonu čuva tvoj
+          izbor o saglasnosti (zapisi koji počinju sa <code>IABTCF_</code>) i
+          svoje podatke za prikaz oglasa.
         </p>
         <p>
           Sve to obrišeš brisanjem podataka aplikacije, odnosno podataka sajta u
