@@ -3194,6 +3194,277 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 **Nije provjereno:** dva prava naloga za privatnim stolom (staging), uređaj, pravni pregled teksta.
 
 
+## 241. Bela: zvanja se vide prije prve karte (odluka 20) (2026-11-29, `feat/bela-declare-upfront`)
+
+**Šta:** čim je adut zvan, server sam prijavi zvanja sva četiri igrača iz pune ruke od 8 i odmah odluči koji tim ih boduje. Iznad svakog avatara od početka prvog štiha stoji „Zove 50" / „Bez zvanja"; karte zvanja i dalje kratko poslije prvog štiha, samo kod tima koji boduje (P-6). „Ne zovem" se ukida. Bela (K + O aduta) netaknuta.
+
+**Zašto:** vlasnik: „logično je da znaš šta ćeš igrati". Do sada (odluka 9) se zvanje prijavljivalo uz vlastitu prvu kartu, pa je prvi igrač bacao ne znajući ničija zvanja, a samo četvrti je znao sva. Domaći izvori kažu prije prve karte: hr.wikipedia „Bela" („Zvanje se pokazuje odmah na početku igre"), belaklub.com („…prije prvog štiha"), zabavninet.info („…prije odigravanja prve karte u protivnom zvanje neće vrijediti"), sunceko.net, pojatno.hr. Prijava uz kartu je francuski način (pagat.com „Belote"), odakle je došla odluka 9.
+
+**Kako:**
+- `BelaRules.declareOnTrumpCall?` (HARD RULE 7), `true` u `DEFAULT_BELA_RULES`. **Opciono polje = back-compat:** partija iz starog snapshota ga nema i igra do kraja po odluci 9 (test briše polje i provjerava stari put).
+- `match.ts`: grana `call` upiše `declared` svima i odmah `scoredDeclarations`; kraj 1. štiha računa samo ako ih još nema. `declarationsInOrder` sada ide od otvarača štiha smjerom igre (isti red kao bačene karte, ali radi i prije prve karte — važno za neriješeno poređenje, P-7).
+- `view.ts`: `shownDeclarations` uz P-6 vraća prazno dok se 1. štih ne završi (bodovanje je poznato od početka, karte ne smiju procuriti). `canDeclare` je sam `false` jer je `declared` upisan, pa traka „Zovi / Ne zovem" nestaje bez izmjene ekrana.
+- Web: samo rečenica u pravilima (`BelaRules.tsx`). Natpisi iznad avatara i „Zvanje prijavljeno" već su crtani iz `declaredPoints`, pa ih **aplikacija dobija bez novog paketa** (odluka je na serveru).
+
+**Provjereno:** game-core 565 testova (6 novih, 3 stara prebačena na `declareOnTrumpCall: false`); `simulate:bela` 10.000 × 501 i × 1001 bez greške, pad 21,6 / 21,7 % (isto kao prije); server 433; web 397 (+1); typecheck; lint = osnovica (4/3, ista bez izmjene). E2E protiv lokalnog servera (Quick Play Bela, socket): prije prve karte `declaredPoints [0, 0, 20, 50]`, `canDeclare false`, `shownDeclarations` prazno; poslije 1. štiha pokazane samo karte zvanja 50.
+
+**Nije provjereno:** restart servera usred ruke sa novim poljem (pokriveno samo unit testom starog oblika), pregledač i uređaj.
+
+## 242. iOS lista čekanja: „Javi mi kad izađe" na webu (2026-11-29, `feat/ios-waitlist`)
+
+**Povod (vlasnik):** posjetioci na iPhoneu nemaju aplikaciju, a nemamo ni način da im se javimo. 214 iOS ljudi u 28 dana, 114 novih u sedmici od 23.11., više od pola u Facebook pregledaču; partiju završi 26 %. Spec `docs/Specs/SPEC_IOS_LISTA.md`, tabla `UI_IosLista` (J1–J10).
+
+**Šta:** list u stilu iOS-a (`components/IosWaitlist.tsx`), samo web na iOS-u, najviše dvaput po pregledaču: 3 s vidljivog vremena na početnoj i 2 s poslije rezultata prve završene partije. „Igraj", otvoren list ili partija u toku otkazuje prikaz 1 za taj dolazak bez trošenja. Pravila su čista u `lib/iosWaitlist.ts`. Server: tema `ios-app` na postojećem `POST /api/signups` (`SignupTopic`, NE `UPCOMING_GAME_SLUGS` — taj spisak pravi `/igre/[slug]`), vlastita saglasnost koja važi samo za tu temu (`consentCoversTopic`), polje `source`; provjera izdvojena u `parseSignup`. `/admin/prijave`: filter „iOS aplikacija" i mjesto prijave; CSV dobija kolonu `source` na kraju. Događaji `ios_waitlist_shown/dismissed/submitted` sa `place`. Privatnost i brisanje podataka dopunjeni.
+
+**Zamke:** prikaz 2 visi o `MatchStatsRow`, jer `AppOfferRow`/`recordMatchFinished` postoje samo u Žandaru. List je portal na `body` (završni ekrani su u kontejnerima sa `transform`-om), a React događaj prolazi kroz portal, pa scrim zaustavlja klik. Visina tastature se mjeri prema visini samog scrima, ne `innerHeight` (na iOS-u zna pratiti vidljivi dio). `/dev/*` je 404 u produkcijskom buildu, pa E2E početnu gađa na `next start`, a harness na `next dev`. Pregledač koji ne pamti ne dobija list uopšte. Kod komponente OSTAJE u APK paketu (bundler ga ne izbaci preko granice modula), ali se ne crta: `isNative` stoji i na oba mjesta montiranja i u `eligible()`.
+
+**Provjereno:** server 439, web 407 testova, typecheck, lint bez novih nalaza, `next build`, mobilni izvoz. Headless Chrome sa iPhone postavkama protiv pravog servera: dolazak, greška, bez mreže, dupli dodir, uspjeh, povratak, otkazivanje, Android/Mac bez lista, iPad kao Mac sa listom, kraj partije u sve četiri igre, 390×664 i 375×553 obje teme bez skrola, admin i CSV.
+
+**Pad na stagingu (prijava vlasnika sa iPhonea):** list providan, bez pozadine i dugmeta. Vercel je iz keša spojio stari `globals.css` sa novim `home.css`, pa `--ios-*` nisu bili deklarisani; lokalni build je bio ispravan, a provjera deploya je tražila samo klasu. Tokeni su zato na `.ios-scrim` u `home.css`. Pouka: poslije deploya tražiti DEKLARACIJU nove varijable, ne samo klasu.
+
+**Nije provjereno:** pravi iPhone (Safari, Facebook pregledač, autofill, stvarna tastatura), staging, događaji u PostHogu. **Objava:** server prije weba (web bi inače dobijao 400), pravni pregled saglasnosti za HR/SI.
+
+## 243. Ocjene na Google Play-u: kartica poslije pobjede (2026-11-29, `feat/play-review`)
+
+**Povod:** Play stranica nema prikazanu ocjenu (jedina je vlasnikova). Vlasnik želi više petica od igrača koji se vraćaju. Spec: `docs/Specs/SPEC_OCJENE.md` (odluke: od 2. dana i 3 partije, razmak 15 dana, uključenje čim paket bude živ). Samo Android aplikacija, izuzetak od „UI samo za web".
+
+**Zašto bez „Sviđa li ti se?":** Google zabranjuje pitanje o mišljenju prije kartice, i nagrade za ocjenu. Bira se trenutak i ponašanje. Karticu crta Google, našeg UI-ja nema.
+
+**Kod:**
+- Native: `InAppReviewPlugin` (`prepare` / `launch` / `openStore`, `play:review:2.0.2`), nikad ne odbija.
+- Odluka: `lib/reviewAsk.ts` (čista, testirana); skladište, prekidač i Play pozivi `lib/playReview.ts`; `components/ReviewAsk.tsx` (ne crta ništa) u četiri ekrana stola. Poslije 2,5 s; dodir na dugme poništava bez trošenja prilike; ponuda obavještenja ima prednost.
+- Priprema i prikaz su odvojeni: `requestReviewFlow` ide preko mreže, pa bi se spojen poziv mogao otvoriti preko sljedećeg stola.
+- Tišina: 14 dana poslije prijave greške, 24 h poslije prekinute ili napuštene partije, prekida veze ≥ 10 s usred partije i `table_load_stuck`. Skriven ekran nije prekid veze.
+- Server: `/api/app-config` nosi `android.review` samo uz `REVIEW_PROMPT=1` (fail-closed); pragovi kroz `REVIEW_MIN_DAYS` i ostale.
+- Postavke → Pomoć: „Ocijeni na Google Play-u" (samo aplikacija, svima, otvara Play stranicu).
+- Događaji `review_requested`, `review_skipped`, `store_rate_tapped`.
+
+**Provjereno:** server 442, web 419 testova, typecheck, lint bez novih nalaza, `/api/app-config` na pravom serveru sa i bez prekidača, staging APK se gradi.
+
+**Nije provjereno:** sama kartica. Staging paket nije na Play-u, pa se vidi tek sa internog Play kanala (nalog bez ocjene). Uređaj i puni ekran poslije kartice (S10e) takođe.
+
+**Prije uključenja:** server na produkciju, AAB `versionCode 17` na interni kanal, provjera, slanje; zatim `REVIEW_PROMPT=1` i datum u `PMF_PLAN.md`.
+
+## 244. Izdanje 1.5.3 (`versionCode 17`) i popravka restarta za „Sljedeća ruka" (2026-11-29, `release/1.5.3`)
+
+**Sadržaj:** changelog 240 (sljedeća ruka sama, botovi 20 % brži), 241 (Bela zvanja), 242 (iOS lista), 243 (ocjene). Remi nije u izdanju.
+
+**Popravka (`index.ts`, hidracija):** Žandar sto sa dva čovjeka na rezultatu ruke je poslije restarta kretao odmah (rok od starog `handEndedAt`), prije nego se iko vrati, i server je igrao za odsutne. Provjera u 240 („poslije restarta soba sama prešla na ruku 7") bilježila je baš to. Sad se rok kod bar dva čovjeka ne naoružava na hidraciji: `handEndedAt` se briše, a 30 s kreće kad se prvi vrati (`room:subscribe`). Jedan čovjek protiv botova: bez promjene. Raub i Bela nisu dirani: kod njih restart označi ljude kao „reconnecting" i kreće rok za povratak.
+
+**Provjereno:** pravi server sa restartom, soba sa dva čovjeka i `handEndedAt` od prije sat: prije popravke ruka krene bez ikoga, poslije čeka i počne 4,0 s (test rok 4 s) od prvog povratka. game-core 565, server 442, web 419, typecheck. AAB: `versionCode 17`, produkcijski server, PostHog ključ, `InAppReviewPlugin` u dex-u, bez `server.url`; izgrađen @ `862daa1` (popravka je samo server).
+
+**Nije provjereno:** sto sa dva čovjeka na uređaju, Google kartica (samo interni kanal), iPhone.
+
+## 245. Remi — motor, server, sto, ulaz u igru, beta (2026-11-30, `feat/remi-core` → `feat/remi-server` → `feat/remi-table`)
+
+**Šta:** Remi po `docs/remi-spec.md` (odluke 1–16), 2–4 igrača, položen sto, 5 ruku. Iza prekidača `remiLive` (`NEXT_PUBLIC_REMI`); ugašen ostaje lažna vrata. Na `main` (staging) od 30.11.2026; produkcija nije dirana.
+
+**Podešavanje bez prepravke koda:**
+- Pravila su `RemiRules` u stanju meča. Igrač bira `RemiHouse` (ruke 3/5/7, otvaranje 51/41, gomila, džoker, iz ruke, bacanje džokera) na `/create` i za brzu igru u Profilu; brza igra spaja samo isti izbor (`remiHouseKey`). Nepoznato pada na podrazumijevano, nikad 400. `rulesConfig.targetScore` Remi sobe je broj ruku.
+- Tempo je `REMI_PACE`; server ga šalje klijentu (`RemiGamePayload.pace`), pa `REMI_PACE_PERCENT` / `REMI_PACE_JSON` važe i za instaliranu aplikaciju. Raspored je `REMI_TOKENS`. Klizači: `/dev/remi?tune=1`.
+
+**Zašto sloj karata, a ne duhovi:** ista karta putuje ruka → traka → sto → gomila i mijenja cilj usred leta. `RemiCardLayer` drži svaku kartu kao jedan element (`key` = id), raspored je čista funkcija (`remiLayout`), kretanje CSS `transition` na `transform`. Tuđi potez priča `remiBeat` po koracima iz `remiTurnSteps` (isti izvor kao sat servera).
+
+**Potez:** `draw` (špil) pa `commit` (gomila, koraci, bacanje odjednom). Jedan sat za oba koraka. `validateRemiCommit` je ista na serveru, klijentu i kod bota.
+
+**Nalazi i zamke:**
+- Ispadanje na 1001 se ne završava (prosjek po ruci −8,3 / +5,8 / +17,3 za 2/3/4 igrača), zato odluka 13; motor ima `maxHands`.
+- Ruka od samih džokera bi se zaglavila po odluci 10: sam džoker smije kad nema prave karte.
+- Karta koja se podiže u ruci ne smije ići iznad susjedne (brz drugi dodir pogodi pogrešnu) — iznad ide samo pravi let. Tajmer koji vraća `z-index` se ne gasi u čišćenju efekta (inače karta ostane podignuta).
+- `pileAfter`: potez stiže i uz vučenje sljedećeg, pa bi se bačena karta brojala dvaput.
+
+**Provjereno:** game-core i server testovi, web 419 (i sa `NEXT_PUBLIC_REMI=0`); test koji svako poslato stanje poredi sa punim stanjem servera (bez skrivenih karata); socket E2E (Quick Play → restart usred ruke → kraj meča, 0 odbijenih; stari klijent 426 / `UPDATE_REQUIRED`); pregledač na produkcijskom buildu (početna → beta prozor → sto). Glatkoća: 45 s poteza protivnika, 4× sporiji CPU, 60 fps, najduži frejm 17 ms, nijedna karta dvaput.
+
+**Nije provjereno:** uređaj, `OrientationPlugin` (nije ni kompajliran), okretanje ekrana na webu (Chrome Android, iPhone), zvuk. Karta džokera je privremena (CSS).
+
+**Prekidač na serveru:** produkcija (`APP_ENV=production`) odbija pravljenje Remi stola bez `REMI_ENABLED=1` (`remi/release.ts`). Za izdanje trebaju oba: `REMI_ENABLED=1` na Railwayu, pa `NEXT_PUBLIC_REMI=1` na Vercelu i u `TARGETS.prod`.
+
+**Svjesno:** kartica za ocjenu na Play-u se u Remiju ne pokazuje dok je beta; prekid partije se broji kao smetnja kao u ostalim igrama.
+
+**Simulacija (3 × 10.000 mečeva, 5 ruku):** 0 grešaka karata, 0 odbijenih, 0 zaglavljenih; model trajanja 18,2 / 16,6 / 15,6 min za 2 / 3 / 4 igrača; bot najduže 75 ms po odluci.
+
+## 246. Raub: refa na čekanju poslije Štiha se ne čita kao „×2" i ne sječe se (2026-11-30, `fix/raub-refa-chip`)
+
+**Povod:** prijava igrača: bila refa, pa Štih; njemu na vrhu piše da je refa poništena, a drugom igraču i dalje „×2". Bodovanje je bilo ispravno.
+
+**Uzrok (dva, oba u zaglavlju):** poslije Štiha (odluka 27, ruka ×1) `×2` uz adut se gasi i pali se pločica `Refa ×N`, gdje je N broj refa na čekanju — sa dvije refe piše „Refa ×2". Uz to je pločica na 360 px imala 38 px od potrebnih 54–70 (`overflow: hidden`), pa se na užem telefonu broj nije vidio, a na širem jeste. Server svima šalje isto (novi test). To objašnjava različit prikaz, ali nije potvrđeno na uređajima iz prijave.
+
+**Izmjena (web i aplikacija, tekst je dijeljen):** pločica je „Refa čeka" / „Refe: N", bez „×", i stoji ispod natpisa faze (`.rb-head__left`). Tabela: „sljedeća ruka s Raubom ili Mojom ×2". Pravila, stanje i protokol netaknuti. Dev: `/dev/raub?s=refaSeven|refaStih[&refe=N]`.
+
+**Provjereno:** game-core, web i server testovi, typecheck; CDP 360×640, 360×740, 390×844 (pločica cijela, u zaglavlju od 56 px, „Tabela" na ekranu) i snimak.
+
+**Nije provjereno:** uređaj; dva prava klijenta (samo serverski test sa dva socketa). Aplikacija dobija tek novim paketom.
+
+**Zamka:** headless Chrome je držao star JS uz nov HTML (hydration mismatch) — mjeriti sa `Network.setCacheDisabled`.
+
+## 247. Fontovi u repou i Next.js 16.4.6 (2026-11-30, `chore/fonts-next`)
+
+**Povod:** produkcijski Vercel build `968badc` (29.11. 23:53) pao je na `next/font/google` (`module-not-found`), isti komit je sa `main`-a prošao. Na ovoj mašini Turbopack build pada na isti način. Uz to `pnpm audit --prod`: 2 kritične i 1 visoka ranjivost u Next 16.3.8.
+
+**Fontovi (`app/fonts.ts`, `app/fonts/`):** `next/font/local`, 8 `.woff2` bajt-istih kao sa žive produkcije, uz OFL licence. Ćirilica, grčko i vijetnamsko pismo su zadržani (imena igrača); samo latin i latin-ext imaju preload, kao prije.
+
+**Zamke:**
+- Svaki podskup je poseban `localFont` sa `unicode-range` kroz `declarations` (radi u oba buildera). Rezervni Arial nosi samo `latin`, zadnji u nizu, inače č ć đ padaju na njega.
+- Plex je promjenljive debljine: tri zapisa 400/600/700, ne raspon, da se tekst debljine 500 ne promijeni.
+- Vrijednosti su u `style` na `<html>` pod starim imenima, pa `globals.css` nije diran i ustajao Vercel keš ne može razbiti fontove.
+- Poruka `Can't resolve './felt.css'` u mobilnom Turbopack buildu sa posebnim `distDir`: postoji i na 16.3.8, CSS je potpun (85 pravila `.felt-stage`). Nije greška builda.
+
+**Next:** 16.3.8 → 16.4.6 (`next`, `eslint-config-next`); React, Sentry i server bez promjene. `pnpm-lock.yaml` je u Railway watch paths, pa push restartuje server.
+
+**Provjereno:** Turbopack i webpack build bez Googlea, 565/442/419 testova, typecheck, lint isti (7 nalaza); snimci 6 stranica × 2 veličine = 0 piksela razlike u oba buildera; stolovi na `/dev/*` isti (osim banera instalacije); širine 48 uzoraka iste osim ćirilice i grčkog u naslovnom fontu (+0,4 %, Arial rezerva); rute iste kao produkcija; Quick Play sve četiri igre sa ćiriličnim imenom, 0 grešaka; staging APK se gradi i ima 8 fontova. Audit: Next 0.
+
+**Nije provjereno:** uređaj, Sentry mape na stagingu. Preostali audit nalazi (grpc, source-map-js, fastify, fast-uri, dompurify, glob, minimatch) nisu dirani.
+
+## 248. Raub i Bela: zadnji štih partije se vidi (2026-11-30, `fix/raub-last-trick`)
+
+**Povod:** prijava igrača (Raub, partija sa prijateljem): u zadnjoj ruci bacio stranca i odnio, a na stolu se ništa nije vidjelo.
+
+**Uzrok:** zadnji štih se već drži 1 s i kupi za 0,42 s, i rezultat ga čeka. Ali prostor štiha se crtao samo uz `step === "tricks"` ili fazu `hand_complete`, a motor na kraju partije u istom potezu upiše `step = null` i `match_finished`. Sto je tih ~1,47 s bio prazan, svaki put. Na kraju obične ruke radi, pa se nije primijetilo. Bela je imala isti red.
+
+**Šta:** `lib/trickView.ts` `trickStageVisible` (testiran pravim motorom, Raub 2/3/4 i Bela), koriste ga oba ekrana: štih, raspored (`data-tricks`) i u Raubu brojač štihova uz avatar. Adut ostaje u zaglavlju dok se zadnji štih gleda. `abandoned` nije uključen. Server, motor, pravila i trajanja netaknuti. Pregled: `/dev/raub?s=lastPlay&then=play` (`lastPlayHand` = kraj ruke), `/dev/bela?s=lastPlay&then=play`.
+
+**Mjereno (CDP, 360×640 i 390×844, Raub 2/3/4 igrača i Bela):** prije 0 karata i rezultat na ~1,47 s; poslije sve karte štiha do ~1,05 s, pa kupljenje ka pobjedniku, rezultat na ~1,47 s. Kraj ruke bez promjene. Prava partija protiv lokalnog servera u pregledaču (Raub od 11, 5 ruku, jedan čovjek i botovi): isto, 0 grešaka u konzoli.
+
+**Nije provjereno:** uređaj. Aplikacija dobija tek sljedećim paketom (`versionCode 18`).
+
+**Zamka:** kad ekran veže prikaz za fazu, `match_finished` je i kraj ruke — nov ekran sa zadržavanjem mora provjeriti obje.
+
+## 249. Web spreman za AdSense pregled (2026-11-30, `feat/adsense-ready`)
+
+**Povod:** odluka vlasnika: reklame se testiraju odmah, odvojeno web i Android, pitanje je koliko para donose. Prvi korak na webu je da Google odobri sajt. Reklama još nema i Google skripta se ne učitava.
+
+**Šta:** `public/ads.txt` (vlasništvo se dokazuje njime, pa nema skripte ni kolačića), `robots.txt`, `sitemap.xml`; javne stranice `/pravila` i `/pravila/<igra>` (Raub, Bela, Žandar, poker; samo web, `page.web.tsx`), tekst pravila je isti kao u igri (`RulesPage.tsx`, `lib/rulesPages.ts`); podnožje web početne (Pravila, Privatnost, Uslovi, O nama); odjeljak „Google oglasi na webu" u politici. Žandar pravila izdvojena u `ZandarRules.tsx`. Raub: uklonjen red suprotan odluci 38.
+
+**Lažna vrata na webu:** kartica piše „Uskoro" i „Javi mi" umjesto „odmah, bez registracije" i „Igraj". **Serija lažnih vrata na webu (H12) se od objave ne poredi sa ranijom.** Aplikacija ne koristi tu karticu.
+
+**Provjereno:** web 449 testova, typecheck, lint isti (7 nalaza), webpack build; curl `ads.txt`/`robots.txt`/`sitemap.xml`/`/pravila/*`; snimci; mobilni build nema `/pravila`, a početna aplikacije nema podnožje.
+
+**Nije provjereno:** uređaj, sam AdSense pregled.
+
+**Preostaje:** spajanje i objava, pa u AdSense „Request review"; pri paljenju reklama „nema oglasa" u `/o-nama`, Vercel Pro, saglasnost za HR/SI, pravni pregled; `/igre/raub|poker|bela` i dalje kažu da igra nije gotova (nisu linkovane).
+
+## 250. Remi položeno: protivnici gore, veće karte, meni i izlazak (2026-11-30, `fix/remi-landscape`)
+
+**Povod:** vlasnik na S10e (760×360, rupa kamere 39 px): meni isječen, „Napusti partiju?" ispod karata, karte sitne, prazna traka lijevo. Odluka 17: svi protivnici u gornjem redu.
+
+**Šta:** raspored (`remiLayout`): ruka 50 → 64 px, kombinacije do 56 (bilo 38), špil i gomila 52 (bilo 40), zona punom širinom. Nove kombinacije ovog poteza leže na stolu kod mojih (zlatni obrub); traka je samo tekst i zbir. Kad je gusto, prvo se zbije razmak u kombinaciji (0,52 → 0,40), pa se tek onda karta smanjuje. Prevlačenje izabranih karata na prazan sto ih spušta. Uvlaka za kameru važi za gornji red, špil i kombinacije; ruka i pozadina stola idu do ivice (`handL/handR`, iPhone zadržava punu uvlaku). Reakcije su u gornjem redu i otvaraju se nadolje. Meni i potvrda izlaska imaju položeni oblik samo pod `.rm-menu-sheet` / `.rm-over`; zajednički `.gamemenu` i `Sheet` nisu dirani.
+
+**Zamke:** `.rm-stage` nije imao stacking context, pa su karte (z do 900) išle preko `Sheet`-a i pravila — sad `isolation: isolate`, a potvrda izlaska je van pozornice. Karta pamti polazak kad se pojavi, a prvo crtanje je bilo prije mjerenja uvlake, pa je dijeljenje kretalo pored špila — karte se crtaju tek kad je pozornica izmjerena.
+
+**Provjereno:** web 454 testa, typecheck, lint isti (7), webpack i mobilni build; snimci 640×360 / 760×360 sa uvlakom / 1280×720, 2–4 igrača, meni (dno 308 od 360 px), izlazak usred dijeljenja, pravila, pauza, reakcije; spuštanje prevlačenjem, vraćanje i bacanje.
+
+**Nije provjereno:** uređaj.
+
+## 251. Bela: bolji botovi, partner bez namjernih grešaka (2026-11-30, `fix/bela-bot`)
+
+**Povod:** prijava 20261130-191656 („Pa kakvi su vam ovo botovi na beli"), aplikacija `862daa1`, ruka 5. Ruka ponovljena na produkcijskom kodu: 20 od 21 botova poteza isto što i kod, jedan (A pik u 5. štihu) je namjerna greška od 4 %.
+
+**Uzrok:** (1) `isBoss` računa i adute, pa dok je ijedan adut neviđen nijedan as sa strane nije „gospodar" i bot otvara najjeftiniju kartu (8 pik iz A–8); (2) procjena zvanja ne gleda broj aduta (J i K uz dva asa = 50 ≥ 42); (3) „partner nosi" važi i za osmicu; (4) adute vuče samo tim koji je zvao.
+
+**Šta:** sve u `game-core/src/bela/bot.ts` kao config (`leadSideBoss*`, `takeFromWeakPartner`, `defendersPullTrumps`, `minTrumpsToCall`, `shortTrumpPenalty`); ko nema boju zaključuje se samo iz odigranih karata. `BELA_BOT_CONFIGS` + `belaBotConfigFor`: partner čovjeka `blunderP: 0`, protivnik 4 %. Server `belaBotConfig` bira po timu. Snapshot i protokol bez promjene; klijent netaknut.
+
+**Mjereno:** novi par protiv starog 54,1 % (5.000 partija do 501; stari protiv starog 50,6 %). Simulacija 10.000 × 501: 0 grešaka i odbijenih akcija, mus 15,3 % (prije 15,6), pad 21,5 %, medijan 11,4 min. Zamjena za čovjeka (stari bot) na novom stolu 48,6 %, na starom 50,6 %; bez grešaka 51,8 % i 52,6 %. game-core 683, server 459, typecheck.
+
+**Zamka:** sama kazna za kratak adut (prag 42) diže mus na 27 % — djelilac mora zvati skoro dvaput češće; zato je prag 36. Test postavka koja „odigrane" karte dijeli igračima nasumično sad otkriva ko nema koju boju.
+
+**Poslije objave (sedmicu kasnije):** Bela % pobjeda (bilo 57,6) i napuštanja. **Nije provjereno:** pravi sto.
+
+## 252. Prevodilac u pregledaču ruši stranicu: prevođenje ugašeno (2026-12-01, `fix/browser-translate`)
+
+**Povod:** Sentry f9e5311e (Chrome iOS, `hr-HR`, mejl remi_beta): `NotFoundError` u Reactovom `removeChild`, u sekundi klika „Igraj" za Remi. Stranica je `lang="bs"`, pa Chrome nudi prevod na hrvatski/srpski; prevodilac zamjenjuje tekstualne čvorove, a React pada kad ih uklanja. Igrač vidi „Application error" dok promjena adrese ne skine ekran greške (ovaj je ipak sjeo za sto).
+
+**Šta:** `translate="no"` na `<html>` i `<meta name="google" content="notranslate">` u `app/layout.tsx`.
+
+Uz to ekran greške na našem (`app/global-error.tsx`, samo web: „Nešto je puklo", „Učitaj ponovo", „Na početnu"); aplikacija zadržava Nextov ekran.
+
+**Zamka:** umotavanje jednog teksta u `<span>` (dugme lista sa imenom) samo pomjeri pad na sljedeće mjesto (`insertBefore`) — zato cijela stranica, ne pojedinačna mjesta.
+
+**Provjereno:** pad ponovljen u headless Chromeu (tekst umotan u `<font>`), bez prevoda nema pada; HTML iz produkcijskog builda nosi oba atributa; ekran greške i „Učitaj ponovo" na `next start` (390×844); web 454 testa, typecheck, webpack build. **Nije provjereno:** pravi prevodilac (Chrome iOS/Android). Da je igrač stvarno imao upaljen prevod je zaključak, nema snimka sesije.
+
+## 253. Sam sa botovima: kad pukne veza, sto čeka 10 minuta (2026-12-01, `fix/solo-disconnect-pause`)
+
+**Povod:** pregled ocjena (`review_skipped` sa razlogom `friction`) pokazao je prekinute partije koje nisu ni izlazak ni čekanje na „Sljedeća ruka". PostHog od 30.11, `match_ended{abandoned}` bez `left`, `stalled` i `afk`, spojeno sa `human_count` iz `match_started`: 404, od toga **321 (79 %) jedan čovjek sa botovima** (Raub 195, Bela 86, Žandar 30, Remi 10). U 218 od 321 server je odigrao tačno jedan potez za igrača: sat poteza istekne jednom unutar 30 s (`GRACE_MS`), pa `afterGrace` raspusti sto jer nema povezanog čovjeka. Poziv ili druga aplikacija = partija nestane.
+
+**Šta (odluka vlasnika 1.12.2026, samo sa botovima):** `soloWithBots` (tačno jedno ljudsko SJEDIŠTE, ostalo botovi; broje se sjedišta, ne veze). Veza pukne usred ruke → sto se odmah pauzira na `AFK_CONFIG.soloPauseMs` (10 min, `SOLO_PAUSE_MS`), povratak nastavlja istu ruku sa punim satom, istek = prekid bez glasanja. Samo duži rok ne bi valjao: server bi 10 minuta igrao umjesto igrača. Odluke su u `pause.ts` (`afterDisconnect`, `afterGrace` → `pause_solo`, `afterPauseDeadline`); Žandar, Raub, Bela i Remi koriste postojeću pauzu, pa se oblik snapshota ne mijenja. Sto sa dva čovjeka (i kad je jedan otišao), rezultat ruke i namjeran izlazak: bez promjene. Poker nema pauzu i nije dirnut (`sitting_out`, 60 s pa `leave`, pa njegov `left` u PostHogu sadrži i pukle veze).
+
+**Analitika:** `match_ended.away: true` kad se nije vratio; `duration_ms` do pucanja veze, ne do isteka. Prekid i statistika stižu do 10 min kasnije.
+
+**Traka „Vrati se za sto":** Raub, Bela i Remi uz pauzu sad vraćaju `waitingForMe` i `myTurn: false` (ranije bi pisalo „IGRA SE BEZ TEBE"). Posljedica: ko tapne „Igraj" umjesto trake, do 10 minuta dobija list „Već igraš X" (ranije 30 s).
+
+**Provjereno:** server 484 testa, typecheck; E2E na pravom serveru (skraćeni rokovi) za sve četiri igre — sto stoji (`stateVersion` isti), povratak, istek, stari rok ne prekida — i restart usred pauze (Raub, Žandar); kontrola sa dva čovjeka. Zamka: `remi: revanš koristi ista kućna pravila` ponekad istekne na 30 s kad cio skup radi paralelno (sam prolazi). **Nije provjereno:** uređaj (aplikacija u pozadini), staging.
+
+## 254. Remi: prvi ljudski potez 120 sekundi (2026-12-03, `codex/remi-first-turn-120`)
+
+Po povratnoj informaciji vlasnika, slaganje početne ruke traži više od 60 sekundi. Svaki čovjek dobija 120 s za prvi potez u svakoj ruci, naredni ostaju 60 s. Prvi krug broji aktivna sjedišta, pa radi i poslije ispadanja. Botovi zadržavaju obični rok i postojeći tempo odlučivanja/animacija. Vučenje i ponovno slanje stanja ne resetuju sat. Nema novog oblika snapshota.
+
+Server određuje rok; web brojač čita trajanje iz `turnDeadline - turnStartsAt`, uz rezervu iz pravila za stara stanja. Opseg izdanja: staging web + server, bez APK/AAB-a i produkcije.
+
+Provjere: regresijski testovi za 2/3/4 igrača, narednu ruku i ispadanje, nepromijenjen sat poslije vučenja/broadcasta, botov tempo i web brojač. Prošlo: server Remi 26/26, web Remi 28/28, provjera tipova svih paketa, lint izmijenjenih web fajlova i web webpack build. Nije ručno provjereno na telefonu.
+
+## 255. Remi: jasniji potez i sklanjanje završenih grupa (2026-12-03, `codex/remi-mobile-clarity`)
+
+Po povratnoj informaciji i snimku vlasnika: „Složi“ više ne nestaje dok se čeka vučenje. Broj karata u špilu, bodovi i otvaranje su imenovani; uputa prati potez. Nacrt kombinacije i doložavanje/zamjena na stolu označeni su isprekidanim okvirom i „Ovaj potez“. „Vrati korak“ pamti posljednju korisničku radnju, uključujući višestruko doložavanje i proširenje već pripremljene kombinacije; „Vrati potez“ ostaje. Ivica ruke razdvaja jednake primjerke karte. Oznake vlasnika imaju više mjesta.
+
+Četiri prave karte iste vrijednosti se nakon potvrde poteza i završetka prikaza zadrže 2,2 s, pa skupe i sklone kroz 550 ms, jedna grupa za drugom. Samo prikaz: server, pravila, bodovanje i pregled zadržavaju sve karte. Grupa s džokerom i niz ostaju na stolu. Smanjeno kretanje koristi samo nestajanje. Pregled kombinacija je u tabeli (oznaka ruke, meni, ili dodir potvrđene kombinacije bez izbora).
+
+Razvojni scenario `?s=clarity` koristi pravi motor i 108 jedinstvenih karata za ponovljivu provjeru; dev sat više nije 40 s nego 120/60, i vučenje ga ne resetuje.
+
+Provjereno: svih 458 web testova; tipovi i lint izmijenjenih TS/TSX fajlova; web webpack build i staging APK build. Headless pregledač: redoslijed sklanjanja, zadržavanje džokera/niza, vraćanje karte sa gomile, otvaranje 62, vraćanje zamjene džokera, vraćanje koraka/poteza, grupa ostaje u nacrtu i nestaje tek nakon bacanja, sačuvana u pregledu; prikazi 640×360, 844×390 i 940×440. Stvarni Android: instaliran zasebni staging paket, nova staging Remi partija, položen prikaz 760×360, svih 15 karata, slaganje i prvi sat preko 100 s; probna partija napuštena nakon provjere. Složeni scenariji džokera i punog stola provjereni su lokalno u pregledaču, ne ručno na telefonu.
+
+Izdanje isključivo staging web i APK, po izričitoj uputi vlasnika. Nema produkcijskog deploya, paketa, promjene postavki niti Play objave.
+
+## 256. Remi: 120 sekundi za svaki potez do otvaranja (2026-12-03, `codex/remi-until-open-time`)
+
+Dopuna vlasnika: duži rok nije samo za prvi krug. Svaki čovjek ima 120 s dok sam ne otvori, a naredni potezi nakon otvaranja 60 s. Otvaranje drugog igrača ne skraćuje njegov rok; nova ruka vraća 120 s jer se otvaranje resetuje. Botovi zadržavaju postojeći rok i tempo.
+
+Server bira rok iz `seat.opened`; vučenje i ponovno slanje stanja i dalje ne resetuju već pokrenuti sat. Razvojni pregled usklađen. Nema izmjene snapshota, protokola niti mobilnog paketa: postojeći staging APK i web prikazuju serverov rok.
+
+Prošlo 26/26 serverskih Remi testova, provjera tipova svih paketa i lint izmijenjenog web fajla. Regresija pokriva 2/3/4 igrača kroz više krugova, pojedinačno otvaranje, nepromijenjen tekući sat, naredni kraći potez, novu ruku/ispadanje i nepromijenjen tempo bota. Objava samo na staging; produkcija nije dirana.
+
+## 257. Remi — džoker iz grupe tek četvrtom pravom kartom (3.12.2026)
+
+Ispravka vlasnika: JS JC Dž + JD ostavlja tri prava žandara i džokera na stolu; tek JH oslobađa džokera i ostavlja prirodnu četvorku. Zajednički motor sada odbija swap grupe dok nema tri prirodne karte, uz postojeću provjeru vrijednosti i boje. Doložavanje treće karte i zamjena u nizovima ostaju važeći. Pravilo koriste server, bot i lokalni nacrt weba/APK-a; tekst pravila osvježen.
+
+Provjera: 112 Remi testova motora (uključujući simulacije botova), 32 web Remi testa, typecheck svih paketa i ciljani lint prošli. Regresija pokriva odbijen prerani commit, treću/četvrtu kartu, očuvanje karata, završenost grupe i vraćanje koraka. Samo staging web/server i zaseban staging APK; produkcija izvan opsega.
+
+## 258. Remi — oznake dozvoljenih poteza i jasniji razlozi (3.12.2026)
+
+Postojeće mete kombinacija sada razlikuju „Dodaj“ i „Uzmi džokera“, sa tekstom, okvirom i pristupačnim nazivom. Provjere dolaze iz istog motora kao i stvarni nacrt poteza; privremene kombinacije i otvaranje su uračunati. Oznaka radnje ima prednost nad oznakom svježe/privremene kombinacije. Uputa daje prednost dozvoljenom mjestu nad bacanjem.
+
+Odbijeni tap i prevlačenje sada objašnjavaju pogrešnu vrijednost, ponovljenu boju, punu grupu, pogrešnu boju niza ili nepodesno mjesto u nizu. Poruka otvaranja prikazuje tačan broj bodova koji nedostaje. Dodir džokera uz dodavanje treće prave karte objašnjava da se uzima tek četvrtom. Zabrane motora (npr. prije otvaranja) ostaju primarne.
+
+Provjera: 33 Remi web testa, typecheck svih paketa, ciljani lint i staging Android build prošli. Lokalni Playwright tok provjerio Dodaj/Uzmi džokera, manjak 19 bodova, poruku za pogrešnu boju i vraćanje zamjene; granice oznaka na 640×360, 844×390 i 940×440, snimak zamjene pregledan. Samo staging web i zasebni staging APK. Produkcija netaknuta.
+
+## 259. Početna — dvije jasne akcije na webu i u aplikaciji (3.12.2026)
+
+Po odobrenom prikazu vlasnika, kartice imaju jednako široka dugmad bez ikonica: „Igraj“ i „Napravi sto“. Samo prva kartica prikazuje objašnjenja „brzo sjedni za sto“ i „pozovi svoje društvo“. Web dobija direktno pravljenje stola za izabranu igru kroz postojeću zaštitu aktivne partije. Dodir slike i dalje otvara brzu igru; najavljeni Tablić zadržava obavještenje. Tokovi igara i pravila nisu mijenjani.
+
+Provjereno: TypeScript, ciljani ESLint, raspored weba i aplikacije na 320/390/1440 px bez horizontalnog preliva; samo dva objašnjenja, prenos igre u /create i otvaranje brzog toka. Staging APK uspješno izgrađen, instaliran na povezani Android i početni ekran vizuelno pregledan. Objavljuje se samo staging.
+
+## 260. Raub — analitika završavanja i nastavka, samo staging (3.12.2026)
+
+Dodani hand/review/continue/presence događaji, stvarni početni bodovi i izvor izbora, okidač kraja i potpuni/nepotpuni tajming. Nastavak veže klik, ACK i server echo; ponovljeni isti zahtjev ne pokreće novu ruku. Guardovi i serverski UUID-evi preživljavaju snapshot, uz dokumentovane granice best-effort dostave. Staging lokalni QA izlaz ne šalje događaje u produkcijski PostHog. Pravila i UI ostaju postojeći; UX prijedlozi i produkcija nisu dio ove objave. Testovi i postupak provjere opisani u SPEC_RAUB_ZAVRSAVANJE_ANALITIKA.md.
+
+## 261. Tutorijali za pet igara i A/B priprema (3.12.2026)
+
+Odobrena mala ⓘ na karticama dostupnih igara otvara kratki pregled i dobrovoljnu probu: Žandar, Raub, Bela, Poker i Remi, po četiri nezavisne situacije. Pogrešan izbor daje objašnjenje i novi pokušaj; dostupni su preskakanje, ponavljanje, puna postojeća pravila i Igraj kroz postojeći tok. Proba ne pravi sobe i ne ulazi u statistiku. Panel se učitava na zahtjev. Tablić ostaje najava.
+
+Eksperiment game-help-v1: 50/50 po hashu Firebase UID-a; isti nalog na više uređaja ima istu grupu. A bez ikonice, B sa ⓘ. Obje grupe dobijaju exposure, activity pokriva povratak i direktno za sto, action prati dobrovoljnu probu. Produkcijski opt-in je isključen; staging preview a/b je bez analitike. Precizne definicije D1/D7, partija i različitih igara, identiteti i ograničenja su u SPEC_TUTORIALS_AB.md.
+
+Provjera: 471/471 web test, typecheck svih paketa, ciljani ESLint; svih 20 vježbi u pregledniku sa pogrešnim/tačnim izborom, pravila, ponavljanje, preskok, play, bez poziva za sobe; 320/390/844/1440 prikazi, A/B i povratak fokusa. Web i staging APK build prošli. APK instaliran; stvarni Android završni vizuelni pregled čeka otključavanje uređaja. Samo staging, bez produkcijskog izdanja i bez pokretanja testa na pravim korisnicima.
+
+
+## 262. Push retention: prilika prije slanja, ID poruke/niza i stvarna igra (2026-12-04, lokalno)
+
+- PostHog `en4fwTq1` ažuriran na oba koraka `type=reminder`, preimenovan i izvršen: 69 korisnika sa slanjem, 13 sa otvaranjem u trenutnom 30-dnevnom prozoru. To je korisnički lijevak, ne CTR poruke ni dokaz retention efekta.
+- Planer sada prosljeđuje stvarni `game`; `reminder_eligible` bilježi obje grupe prije FCM-a, uključujući kasnije neuspjehe. `push_send_result` bilježi rezultat bez tokena/sirovih grešaka. Dodani stabilni ID niza/koraka i verzija postojeće politike `reminders-v1`.
+- Ostale serverske poruke imaju UUID isporuke; Android prenosi identifikatore na `push_opened`, uz podršku starim payload-ima. Nema promjene ritma ni randomizacije.
+- Dokument: `docs/PUSH_RETENTION_MJERENJE.md`; datirane dopune u SPEC_PUSH_V2, analytics i PMF_PLAN. Sljedeći test: trenutak pitanja nakon prve/drugе završene partije ili povratka narednog dana, tek poslije direct/soft odluke. Nije aktiviran.
+- Provjera: 54 push testa prolaze; shared-types, game-core i server typecheck prolaze. Standardni web typecheck zapinje na zatečenim sintaksnim greškama u `.next/dev/types`; odvojeni web typecheck s isključenim tim kešom prolazi (privremeni tsconfig uklonjen). Generisani keš nije mijenjan.
+- Status: kod nije deployovan, AAB nije izgrađen/objavljen. Potrebni staging Android smoke test i zatim verifikacija produkcijske ingestije; datum deploya nije datum ove dopune.
+
+- Dopuna 5.12.2026: izdvojeni staging checkout na aktuelnom main; puna provjera tipova svih paketa prolazi bez izuzimanja keša. Produkcija nije cilj ovog izdavanja.
+
 
 ## Android Ads modul — staging (5.12.2026)
 

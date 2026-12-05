@@ -449,9 +449,13 @@ export interface RaubPlayerView {
  * payload po `game: "raub"`.
  */
 export interface RaubGamePayload extends RaubPlayerView {
+  /** Echo only to the human whose continuation was accepted, for this hand. */
+  continuationActionId?: string;
   players: PublicPlayer[];
   /** Pauza ili glasanje; bez polja = sto teče. */
   interruption?: RaubInterruption | null;
   /** Kraj roka poteza (epoch ms) — i za bota, da tajmer izgleda isto za sve. */
   turnDeadline?: number;
+  /** Sljedeća ruka kreće sama (epoch ms) — rezultat ruke, bar dva čovjeka. */
+  nextHandAt?: number;
 }

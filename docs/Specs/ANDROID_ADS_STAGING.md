@@ -2,6 +2,8 @@
 
 Datum: 5.12.2026. Osnova: [plan](PLAN_ANDROID_ADS_SDK.md).
 
+Integracija je usklađena s novijim stagingom: uključuje i Remi završni rezultat, zadržava tutorijale i native orijentaciju, a Play pitanje za ocjenu potiskuje automatski fullscreen 20 minuta.
+
 ## Obuhvat ovog izdanja
 
 Implementirani su native AdMob/UMP adapter, sedam placementa, Firestore konfiguracija i prava, ciljanje, stabilne eksperimentalne grupe i web administracija. Web ne prikazuje oglase. Produkcijsko serviranje je zaključano i na serveru i u native adapteru; ovo izdanje služi za staging provjeru.

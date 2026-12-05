@@ -73,15 +73,16 @@ export const DEFAULT_RAUB_BOT_CONFIG: RaubBotConfig = {
   goLooseP: 0.1,
   blunderP: 0.05,
   keepSideRank: 7,
-  // Odluka 11: 2,5–7 s, nasumično (1–3 s je djelovalo mašinski).
-  thinkMinMs: 2500,
-  thinkMaxMs: 7000,
-  // Odluka 17: od 1 s poslije okretanja prve karte do 8 s, nasumično.
-  raubThinkMinMs: 1000,
-  raubThinkMaxMs: 8000,
-  // Odluka 18: kad nijedan čovjek ne igra ruku, 0,8–2 s.
-  idleThinkMinMs: 800,
-  idleThinkMaxMs: 2000,
+  // Odluka 39 (29.11.2026): sva vremena × 0,8 — botovi 20 % brži.
+  // Odluka 11: 2–5,6 s, nasumično (bilo 2,5–7 s; 1–3 s je djelovalo mašinski).
+  thinkMinMs: 2000,
+  thinkMaxMs: 5600,
+  // Odluka 17: od 0,8 s poslije okretanja prve karte do 6,4 s, nasumično (bilo 1–8 s).
+  raubThinkMinMs: 800,
+  raubThinkMaxMs: 6400,
+  // Odluka 18: kad nijedan čovjek ne igra ruku, 0,64–1,6 s (bilo 0,8–2 s).
+  idleThinkMinMs: 640,
+  idleThinkMaxMs: 1600,
 };
 
 const isHigh = (c: Card) => c.rank === "A" || c.rank === "K";

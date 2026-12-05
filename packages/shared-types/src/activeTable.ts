@@ -15,6 +15,8 @@ export type ActiveTableState =
   | { kind: "chips"; stack: number }
   /** Raub: bodovi do 0 (broji se nadolje). */
   | { kind: "toZero"; score: number }
+  /** Remi: kazneni bodovi (manje je bolje). */
+  | { kind: "points"; score: number }
   /** Lobi: zauzeta mjesta od ukupno. */
   | { kind: "seats"; taken: number; total: number };
 

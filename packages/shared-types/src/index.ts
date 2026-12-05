@@ -1,3 +1,6 @@
+import type { GameId } from "./poker";
+import type { RaubAnalyticsEvents, RaubMatchTelemetry, RaubEndTelemetry, RaubScoreSource } from "./raubAnalytics";
+export * from "./raubAnalytics";
 // Tipovi dijeljeni između web, server i game-core
 
 // ====================================================
@@ -77,6 +80,9 @@ export type PublicPlayer = {
  * isBot i botProfile su SAMO server-side — nikad se ne šalju klijentu (vidi PublicPlayer).
  */
 export type Player = {
+  /** Server-only telemetry request provenance; never public. */
+  playRequestId?: string;
+  startScoreSource?: RaubScoreSource;
   id: string;
   displayName: string;
   seatIndex: number;
@@ -440,6 +446,11 @@ export type PrivateGameStateView = {
    * pauze/glasanja. Postoji samo u `paused_for_reconnect` i `abandon_vote`.
    */
   pauseEndsAt?: number;
+  /**
+   * Kad sljedeća ruka kreće sama (epoch ms) — samo na rezultatu ruke za stolom
+   * sa bar dva čovjeka; klijent crta brojčanik. Opciono: stariji server ga ne šalje.
+   */
+  nextHandAt?: number;
   /** Glasovi o prekidu. Javni po dizajnu — modal prikazuje ko je kako glasao. */
   abandonVotes?: Record<string, AbandonVote>;
 };
@@ -480,6 +491,24 @@ export function isUpcomingGameSlug(value: unknown): value is UpcomingGameSlug {
 }
 
 /**
+ * Teme prijave: buduće igre i iOS lista čekanja (SPEC_IOS_LISTA). Odvojeno od
+ * `UPCOMING_GAME_SLUGS`, jer taj spisak pravi stranice `/igre/[slug]`.
+ */
+export const IOS_WAITLIST_TOPIC = "ios-app";
+export type SignupTopic = UpcomingGameSlug | typeof IOS_WAITLIST_TOPIC;
+
+export function isSignupTopic(value: unknown): value is SignupTopic {
+  return value === IOS_WAITLIST_TOPIC || isUpcomingGameSlug(value);
+}
+
+/** Gdje je iOS list prikazan: dolazak na početnu ili kraj prve završene partije. */
+export type IosWaitlistPlace = "landing" | "match_end";
+
+export function isIosWaitlistPlace(value: unknown): value is IosWaitlistPlace {
+  return value === "landing" || value === "match_end";
+}
+
+/**
  * Tekstovi saglasnosti, po id-ju. Prijava upisuje ID, pa se uvijek zna na koji
  * je TAČAN tekst igrač pristao.
  *
@@ -491,6 +520,9 @@ export function isUpcomingGameSlug(value: unknown): value is UpcomingGameSlug {
 export const CONSENT_TEXTS = {
   "signup-consent-2026-09":
     "Pristajem da mi pošaljete obavještenje o ranom pristupu u ovu igru.",
+  // Bez kvačice: tekst stoji uz dugme (odluka vlasnika 29.11.2026).
+  "ios-app-consent-2026-11":
+    "Dodirom na „Javi mi“ pristaješ da ti pošaljemo jedan mejl kad aplikacija izađe.",
 } as const;
 
 export type ConsentTextId = keyof typeof CONSENT_TEXTS;
@@ -498,18 +530,28 @@ export type ConsentTextId = keyof typeof CONSENT_TEXTS;
 /** Tekst koji forma trenutno prikazuje. */
 export const CURRENT_CONSENT_TEXT_ID: ConsentTextId = "signup-consent-2026-09";
 
+/** Tekst iOS lista čekanja. */
+export const IOS_CONSENT_TEXT_ID: ConsentTextId = "ios-app-consent-2026-11";
+
+/** Saglasnost važi samo za ono za šta je data: iOS tekst za iOS, ostali za igre. */
+export function consentCoversTopic(id: ConsentTextId, topic: SignupTopic): boolean {
+  return (id === IOS_CONSENT_TEXT_ID) === (topic === IOS_WAITLIST_TOPIC);
+}
+
 export function isConsentTextId(value: unknown): value is ConsentTextId {
   return typeof value === "string" && Object.hasOwn(CONSENT_TEXTS, value);
 }
 
 export type SignupRequest = {
-  game: UpcomingGameSlug;
+  game: SignupTopic;
   email: string;
   consentTextId: ConsentTextId;
   /** Za atribuciju u analitici (PostHog distinctId). Nikad e-adresa. */
   guestId?: string;
   /** Web ili APK — parametar analitike, isti kao na klijentskim događajima. */
   platform?: "web" | "native";
+  /** Samo iOS lista: mjesto na kojem je adresa ostavljena. */
+  source?: IosWaitlistPlace;
 };
 
 /** Najduža adresa koju SMTP dozvoljava (RFC 5321). */
@@ -569,7 +611,7 @@ export const FEEDBACK_LIMITS = {
  * Tema kratke prijave sa stola (spec C2): ide u naslov mejla, npr.
  * „[Kartaonica · Greška · Bela] ne mogu pozvat".
  */
-export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "drugo"] as const;
+export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "drugo"] as const;
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
 
 export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
@@ -631,7 +673,7 @@ type NoProps = Record<string, never>;
  * i bilo čega što je igrač ukucao.
  */
 /** `GET /api/signups` (samo uz `ADMIN_TOKEN`): pregled prijava za vlasnika. */
-export type SignupListItem = { game: UpcomingGameSlug; email: string; createdAt: number };
+export type SignupListItem = { game: SignupTopic; email: string; createdAt: number; source?: IosWaitlistPlace };
 export type SignupListResponse = { signups: SignupListItem[] };
 
 /** Odakle je igrač došao, iz adrese ili Play referrera. Samo vrijednosti iz našeg linka, nikad lični podaci. */
@@ -645,7 +687,13 @@ export type InstallCampaign = {
 /** Mjesto ponude aplikacije na webu. `home_open` je traka „Otvori", kad je aplikacija već na telefonu; `home_strip` je stalna traka „Igraj u aplikaciji" na web početnoj (15.11.2026). */
 export type AppOfferPlace = "home_top" | "home_open" | "match_end" | "home_strip";
 
-export type AnalyticsEvents = {
+export type AnalyticsEvents = RaubAnalyticsEvents & {
+  tutorial_exposed: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string; played_games_before: number };
+  tutorial_activity: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string };
+  tutorial_action: { experiment: "game-help-v1"; arm: "control" | "tutorial"; subject: string; game: GameId;
+    action: "opened" | "started" | "answer" | "completed" | "closed" | "play" | "rules";
+    step?: string; correct?: boolean };
+
   // — klijent —
   first_open: NoProps;
   /** Čovjek je vidio stranicu: prvi dodir ili 5 s vidljivosti. Jednom po guest ID-u. */
@@ -664,23 +712,27 @@ export type AnalyticsEvents = {
   /** `target_score`: Bela brza igra, do koliko se igra (501 ili 1001, od 1.5.2). */
   play_requested: {
     mode: MatchMode;
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     guest?: true;
+    play_request_id?: string;
     start_score?: number;
     target_score?: number;
   };
   /** Profil i Postavke (SPEC_PROFIL_POSTAVKE §7, D9/D14). */
   settings_opened: { from: "profile_pill" };
   /** SPEC_STATISTIKA §10 (C1): kartica statistike prikazana; `matches` = partije u toj igri. */
-  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela"; source: "profile" | "other_profile"; matches: number };
-  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela"; to: "zandar" | "poker" | "raub" | "bela" };
+  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; source: "profile" | "other_profile"; matches: number };
+  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi"; to: "zandar" | "poker" | "raub" | "bela" | "remi" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
-  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela"; outcome: "win" | "loss"; streak: number };
-  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela"; from: "profile" };
+  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; outcome: "win" | "loss"; streak: number };
+  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" | "home_raub" | "match_end" };
   game_setting_changed: {
-    game: "zandar" | "poker" | "raub" | "bela";
-    setting: "players" | "target" | "start_score" | "deck" | "table";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${string}`;
     value: string | number;
+    previous_value?: string | number;
+    from?: "profile" | "home_raub" | "match_end";
+    copy_version?: string;
   };
   /** Dodir na „Napravi nalog" / „Prijavi se" u kartici „Sačuvaj napredak" (D14). */
   account_cta_tapped: { action: "register" | "login"; from: "profile_card" };
@@ -697,6 +749,14 @@ export type AnalyticsEvents = {
   fake_door_viewed: { game: UpcomingGameSlug };
   fake_door_tapped: { game: UpcomingGameSlug; action: "play" | "create" };
   fake_door_signup: { game: UpcomingGameSlug };
+  /**
+   * iOS lista čekanja (samo web, SPEC_IOS_LISTA). `shown` = list je na ekranu,
+   * jednom po mjestu po pregledaču; `submitted` = server potvrdio adresu;
+   * `dismissed` = zatvoren bez prijave. Adresa NIKAD ne ide u analitiku.
+   */
+  ios_waitlist_shown: { place: IosWaitlistPlace };
+  ios_waitlist_dismissed: { place: IosWaitlistPlace };
+  ios_waitlist_submitted: { place: IosWaitlistPlace };
   /** Gost je postao nalog (isti `uid`). Prijava na postojeći nalog NIJE ovo. */
   account_registered: { method: "password" | "google" };
   /** Host je poslao link: sistemski meni (`share`) ili kopiranje (`copy`). Odustajanje nije ovo. */
@@ -720,7 +780,7 @@ export type AnalyticsEvents = {
    */
   table_load_stuck: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     phase: "shuffle" | "loading";
     room_status: string;
     is_public: boolean;
@@ -728,6 +788,34 @@ export type AnalyticsEvents = {
     subscribe_error?: string;
     ms_on_screen: number;
   };
+  /**
+   * Pokrenuta Google Play kartica za ocjenu (SPEC_OCJENE). Play ne javlja da li
+   * je prikazana ni šta je ocijenjeno; `launched: false` = poziv nije prošao,
+   * prilika se ne troši.
+   */
+  review_requested: {
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    days: number;
+    matches: number;
+    ask_no: number;
+    launched: boolean;
+  };
+  /** Igrač ispunjava dane, partije i pobjedu u brzoj igri, a nije pitan. Jednom po kraju partije. */
+  review_skipped: {
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    reason:
+      | "max_asks"
+      | "cooldown"
+      | "version"
+      | "bug"
+      | "friction"
+      | "disabled"
+      | "not_ready"
+      | "moved_on"
+      | "push_prompt";
+  };
+  /** Postavke → „Ocijeni na Google Play-u". */
+  store_rate_tapped: NoProps;
   // — server —
   /** Zahtjev za ulazak je primljen (lijevak pozivnice). Odbijen na serveru (sto pun) nije ovo. */
   join_requested: { room_id: string; platform?: AnalyticsPlatform };
@@ -738,21 +826,21 @@ export type AnalyticsEvents = {
     room_id: string;
     invited_count: number;
     source: "new_room" | "lobby";
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     platform?: AnalyticsPlatform;
   };
   /** Pozvani prijatelj ušao u sobu (bez odobrenja hosta). `wait_ms` = od poziva do ulaska. */
   friend_invite_accepted: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     wait_ms: number;
     platform?: AnalyticsPlatform;
   };
-  match_started: {
+  match_started: Partial<RaubMatchTelemetry> & {
     mode: MatchMode;
     match_id: string;
     /** Igra (od pokera). Događaji bez polja su Žandar. */
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     player_count: number;
     human_count: number;
     bot_count: number;
@@ -761,10 +849,10 @@ export type AnalyticsEvents = {
     is_rematch: boolean;
     platform?: AnalyticsPlatform;
   };
-  match_ended: {
+  match_ended: Partial<RaubMatchTelemetry & RaubEndTelemetry> & {
     mode: MatchMode;
     match_id: string;
-    game?: "zandar" | "poker" | "raub" | "bela";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
     end_reason: MatchEndReason;
     hands_played: number;
     duration_ms?: number;
@@ -790,6 +878,11 @@ export type AnalyticsEvents = {
      * čekanju); `duration_ms` je tada do kraja zadnje ruke, ne do zatvaranja.
      */
     stalled?: boolean;
+    /**
+     * Sam čovjek sa botovima: veza je pukla usred ruke i nije se vratio u roku
+     * (10 min, sto je stajao). `duration_ms` je tada do pucanja veze.
+     */
+    away?: boolean;
     platform?: AnalyticsPlatform;
   };
   hand_finished: {
@@ -802,7 +895,7 @@ export type AnalyticsEvents = {
     botsAtTable: number;
     botSeatShare: number;
   };
-  signup_succeeded: { game: UpcomingGameSlug; platform: AnalyticsPlatform };
+  signup_succeeded: { game: SignupTopic; platform: AnalyticsPlatform };
   /** Igrač je poslao utisak. Tekst i adresa NIKAD ne idu u analitiku. */
   feedback_sent: {
     kind: FeedbackKind;
@@ -813,6 +906,10 @@ export type AnalyticsEvents = {
   /** PRD §51 push. `type` je namjerno string, ne `PushType` — taj tip živi u apps/server/src/push. */
   push_sent: {
     type: string;
+    game?: GameId;
+    notification_id?: string;
+    sequence_id?: string;
+    experiment_version?: string;
     /** Samo podsjetnici (SPEC_PUSH_V2 B9). */
     step?: string;
     reason?: string;
@@ -824,11 +921,39 @@ export type AnalyticsEvents = {
    * podsjetnika (`capable: false`). Poređenje grupa ide na istom skupu igrača.
    */
   reminder_would_send: {
+    game?: GameId;
+    notification_id?: string;
+    sequence_id?: string;
+    experiment_version?: string;
     step: string;
     reason: string;
     arm: string;
     capable: boolean;
     enabled: boolean;
+  };
+  /** Before FCM, for BOTH arms, including attempts that subsequently fail. */
+  reminder_eligible: {
+    game: GameId;
+    step: string;
+    reason: string;
+    arm: string;
+    capable: boolean;
+    enabled: boolean;
+    notification_id: string;
+    sequence_id: string;
+    experiment_version: string;
+  };
+  /** FCM acceptance is not confirmed delivery to a phone. No raw errors/tokens. */
+  push_send_result: {
+    type: string;
+    notification_id: string;
+    game?: GameId;
+    step?: string;
+    reason?: string;
+    arm?: string;
+    sequence_id?: string;
+    experiment_version?: string;
+    outcome: "sent" | "unregistered" | "failed" | "disabled" | "error";
   };
   /**
    * „Vrati se za sto" (QA 10-24 P2): dodir na traku na početnoj (`bar`) ili
@@ -836,7 +961,7 @@ export type AnalyticsEvents = {
    * prelazi sa drugog uređaja istog naloga.
    */
   table_resume_click: {
-    game: "zandar" | "poker" | "raub" | "bela";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi";
     phase: "lobby" | "playing" | "finished";
     my_turn: boolean;
     place: "bar" | "sheet";
@@ -845,6 +970,13 @@ export type AnalyticsEvents = {
 };
 
 export type ClientAnalyticsEvent =
+  | "tutorial_exposed"
+  | "tutorial_activity"
+  | "tutorial_action"
+  | "raub_hand_review"
+  | "raub_continue_requested"
+  | "raub_continue_result"
+  | "raub_presence_changed"
   | "first_open"
   | "landing_engaged"
   | "app_offer_shown"
@@ -858,6 +990,9 @@ export type ClientAnalyticsEvent =
   | "fake_door_viewed"
   | "fake_door_tapped"
   | "fake_door_signup"
+  | "ios_waitlist_shown"
+  | "ios_waitlist_dismissed"
+  | "ios_waitlist_submitted"
   | "account_registered"
   | "invite_shared"
   | "invite_opened"
@@ -870,7 +1005,10 @@ export type ClientAnalyticsEvent =
   | "account_cta_tapped"
   | "stats_viewed"
   | "stats_game_switched"
-  | "match_end_stats_shown";
+  | "match_end_stats_shown"
+  | "review_requested"
+  | "review_skipped"
+  | "store_rate_tapped";
 
 export type ServerAnalyticsEvent = Exclude<keyof AnalyticsEvents, ClientAnalyticsEvent>;
 
@@ -1062,3 +1200,6 @@ export * from "./activeTable";
 export * from "./stats";
 
 export * from "./ads";
+// Remi — tipovi stanja i pogleda (docs/remi-spec.md).
+export * from "./remi";
+export * from "./remiHouse";

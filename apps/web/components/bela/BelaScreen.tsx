@@ -13,6 +13,7 @@ import type {
 } from "@zandar/shared-types";
 
 import { ReactionFab } from "@/components/ReactionFab";
+import { ReviewAsk } from "@/components/ReviewAsk";
 import { RulesModal } from "@/components/RulesModal";
 import { FeltHeader } from "@/components/felt/FeltHeader";
 import { PlayerSeat } from "@/components/felt/PlayerSeat";
@@ -46,6 +47,7 @@ import { sr } from "@/lib/sr";
 import { uiTrail, uiTrailLastError, uiTrailSnapshot, viewportInfo } from "@/lib/uiTrail";
 import { useCountdown } from "@/lib/useCountdown";
 import { trickSnapOf } from "@/lib/trickSound";
+import { trickStageVisible } from "@/lib/trickView";
 import { useTrickSound } from "@/lib/useTrickSound";
 
 import {
@@ -373,7 +375,9 @@ export function BelaScreen({
     );
   }
 
-  const inTricks = state.step === "tricks" || handOver;
+  const inTricks = trickStageVisible(state);
+  // Adut ostaje u zaglavlju dok se zadnji štih partije još gleda.
+  const showTrump = !matchOver || (inTricks && holding);
   const live = state.phase === "playing" && state.step === "tricks" ? teamPair(state.livePoints, state.myTeam) : null;
   const mode: "quick" | "host" | "guest" = isQuickPlay ? "quick" : me?.isHost ? "host" : "guest";
   const host = state.players.find((p) => p.isHost);
@@ -405,7 +409,7 @@ export function BelaScreen({
           <FeltHeader onMenu={() => setMenuOpen(true)}>
             <span className="rb-head bl-head">
               <b className="rb-head__phase">{belaPhaseLabel(state)}</b>
-              {!matchOver && state.trumpSuit ? <TrumpBadge trump={state.trumpSuit} offered={null} double={false} /> : null}
+              {showTrump && state.trumpSuit ? <TrumpBadge trump={state.trumpSuit} offered={null} double={false} /> : null}
               <BelaScore match={match} live={live} target={target} onOpen={() => setTableOpen(true)} />
             </span>
           </FeltHeader>
@@ -500,9 +504,19 @@ export function BelaScreen({
               target={target}
               isHost={me?.isHost === true}
               hostName={host?.displayName ?? ""}
+              nextHandAt={state.nextHandAt}
               busy={busy}
               onNextHand={() => void run(onNextHand)}
               onTable={() => setTableOpen(true)}
+            />
+          ) : null}
+
+          {state.phase === "match_finished" && !holding ? (
+            <ReviewAsk
+              game="bela"
+              matchId={state.matchId}
+              won={state.placements.some((p) => p.playerId === state.myPlayerId && p.place === 1)}
+              quickPlay={isQuickPlay}
             />
           ) : null}
 

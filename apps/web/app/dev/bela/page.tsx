@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   applyBelaAction,
   createBelaMatch,
@@ -38,6 +38,7 @@ import { useQueryParam } from "@/lib/useQuery";
  *   /dev/bela?s=handEnd  B9 · kraj ruke (&fail=1 → pad)
  *   /dev/bela?s=table    B10 · tabela
  *   /dev/bela?s=end      B11 · kraj meča (&quick=0 → Revanš)
+ *   /dev/bela?s=lastPlay&then=play  zadnja karta partije padne poslije 1,5 s (štih, pa rezultat)
  *   /dev/bela?s=pause | vote  prekid veze
  *   &beta=1   briše „viđeno" za beta prozor (on iskače prije stola: početna, /create, poziv, link)
  *   &table=wood|cloth · &seed=N
@@ -66,6 +67,10 @@ type Pred = (s: BelaGameState) => boolean;
 const myTurn = (step: BelaGameState["step"]): Pred => (s) =>
   s.phase === "playing" && s.step === step && s.currentPlayerId === ME;
 const doneTricks = (s: BelaGameState) => s.tricks.filter((t) => t.winnerId !== null).length;
+
+/** Sljedeći potez (u `lastPlay` jedini mogući). */
+const advance = (s: BelaGameState) =>
+  applyBelaAction(s, s.currentPlayerId!, selectBelaBotAction(getBelaView(s, s.currentPlayerId!), undefined, createSeededRandom(1)));
 
 const SCENARIOS: Record<string, Pred> = {
   deal: (s) => s.phase === "playing" && s.step === "calling" && s.currentPlayerId !== ME && s.seats.every((x) => x.call === null),
@@ -109,6 +114,7 @@ const SCENARIOS: Record<string, Pred> = {
   fail: (s) => s.phase === "hand_complete" && s.lastHand?.outcome === "fail",
   table: (s) => s.phase === "hand_complete" && s.history.length >= 5,
   end: (s) => s.phase === "match_finished",
+  lastPlay: (s) => s.phase === "playing" && s.step === "tricks" && s.tricks.length === 8 && advance(s).phase === "match_finished",
 };
 
 /** Bot vodi sve (i tebe) dok `pred` ne važi; nova ruka kreće sama. */
@@ -134,7 +140,7 @@ function drive(seed: number, pred: Pred, target: number): BelaGameState {
   return s;
 }
 
-function scenario(name: string, seed: number, now: number, target: number): BelaGamePayload {
+function scenario(name: string, seed: number, now: number, target: number, play: boolean): BelaGamePayload {
   const key = name === "pause" || name === "vote" ? "trick" : name;
   const pred = SCENARIOS[key] ?? SCENARIOS.call!;
   let s: BelaGameState | null = null;
@@ -143,6 +149,7 @@ function scenario(name: string, seed: number, now: number, target: number): Bela
     if (pred(candidate)) s = candidate;
   }
   s ??= drive(seed, () => false, target);
+  if (play) s = advance(s);
   const away = name === "pause" || name === "vote" ? "p3" : undefined;
   return {
     ...getBelaView(s, ME),
@@ -168,6 +175,16 @@ export default function BelaDevPage() {
   const target = s === "end" || s === "table" ? 1001 : 501;
   const [now] = useState(() => Date.now());
   // `beta=1`: zaboravi „viđeno" prije prvog crtanja stola (samo pregled).
+  // `auto=1`: brojčanik sljedeće ruke (sto sa bar dva čovjeka).
+  const auto = useQueryParam("auto") === "1";
+  // `then=play`: poslije 1,5 s padne sljedeća karta.
+  const then = useQueryParam("then");
+  const [stepped, setStepped] = useState(false);
+  useEffect(() => {
+    if (then !== "play") return;
+    const t = setTimeout(() => setStepped(true), 1500);
+    return () => clearTimeout(t);
+  }, [then]);
   const betaParam = useQueryParam("beta");
   useState(() => {
     if (betaParam !== "1" || typeof window === "undefined") return null;
@@ -178,12 +195,12 @@ export default function BelaDevPage() {
     }
     return null;
   });
-  const view = useMemo(() => scenario(s, seed, now, target), [s, seed, now, target]);
+  const view = useMemo(() => scenario(s, seed, now, target, stepped), [s, seed, now, target, stepped]);
   const log = (label: string) => async (...args: unknown[]) => console.info(`[bela dev] ${label}`, ...args);
   return (
     <BelaScreen
       key={`${s}-${seed}`}
-      state={view}
+      state={auto ? { ...view, nextHandAt: now + 30_000 } : view}
       tableTheme={table}
       isQuickPlay={quick}
       onAction={log("action")}

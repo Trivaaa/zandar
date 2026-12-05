@@ -21,6 +21,8 @@ import { PlayingCard } from "@/components/felt/PlayingCard";
 import { PokerAvatar } from "@/components/poker/PokerParts";
 import { withSuits } from "@/components/raub/RaubParts";
 import { huSuitIcon } from "@/lib/hungarianDeck";
+import { nextHandText } from "@/lib/nextHand";
+import { useCountdown } from "@/lib/useCountdown";
 import {
   belaHandRows,
   belaHandTable,
@@ -212,6 +214,7 @@ export function BelaHandSummary({
   target,
   isHost,
   hostName,
+  nextHandAt,
   busy,
   onNextHand,
   onTable,
@@ -222,10 +225,13 @@ export function BelaHandSummary({
   target: number;
   isHost: boolean;
   hostName: string;
+  /** Sljedeća ruka kreće sama (epoch ms) — sto sa bar dva čovjeka. */
+  nextHandAt?: number | undefined;
   busy: boolean;
   onNextHand: () => void;
   onTable: () => void;
 }) {
+  const auto = nextHandText(nextHandAt, useCountdown(nextHandAt, 30), sr.bela.summary.next);
   const outcome = belaOutcome(result, myTeam);
   const rows = belaHandTable(result, myTeam);
   const suit = result.trumpSuit ? `${suitTitle(result.trumpSuit).toLowerCase()} ${SUIT_SYMBOL[result.trumpSuit]}` : null;
@@ -272,10 +278,12 @@ export function BelaHandSummary({
         <div className="pk-card__actions">
           {isHost ? (
             <button type="button" className="pk-card__primary" disabled={busy} onClick={onNextHand}>
-              {sr.bela.summary.next}
+              {auto?.button ?? sr.bela.summary.next}
             </button>
           ) : (
-            <span className="pk-card__status">{sr.bela.summary.waitingHost(hostName)}</span>
+            <span className="pk-card__status" aria-live="polite">
+              {auto?.status ?? sr.bela.summary.waitingHost(hostName)}
+            </span>
           )}
           <button type="button" className="pk-card__secondary" onClick={onTable}>
             {sr.bela.summary.table}
@@ -485,22 +493,28 @@ export function ReportMenuRow({ onClick }: { onClick: () => void }) {
  * Bez prijave odmah — igrač još nije ni igrao (vlasnik, 21.11.2026).
  * Jednom po uređaju (`lib/belaBeta.ts`).
  */
-export function BelaBetaSheet({ onClose }: { onClose: () => void }) {
+export function BelaBetaSheet({
+  copy = sr.bela.beta,
+  onClose,
+}: {
+  copy?: { title: string; body: string; how: string; ok: string };
+  onClose: () => void;
+}) {
   return (
     <div className="pk-card-scrim bl-beta-scrim">
       <div className="pk-card bl-beta" role="dialog" aria-modal="true" aria-labelledby="bl-beta-title">
         <span className="game-beta bl-beta__tag">{sr.beta.tag}</span>
-        <h3 id="bl-beta-title">{sr.bela.beta.title}</h3>
-        <p>{sr.bela.beta.body}</p>
+        <h3 id="bl-beta-title">{copy.title}</h3>
+        <p>{copy.body}</p>
         <div className="bl-beta__how">
           <span className="table-sound bl-bug bl-beta__demo" aria-hidden="true">
             <BugIcon className="bl-bug__icon" />
           </span>
-          <p>{sr.bela.beta.how}</p>
+          <p>{copy.how}</p>
         </div>
         <div className="pk-card__actions">
           <button type="button" className="pk-card__primary" onClick={onClose}>
-            {sr.bela.beta.ok}
+            {copy.ok}
           </button>
         </div>
       </div>
@@ -512,15 +526,17 @@ export function BelaBetaSheet({ onClose }: { onClose: () => void }) {
 export function BelaReportSheet({
   context,
   snapshot,
+  topics,
   onClose,
 }: {
   context: string;
   snapshot?: FeedbackSnapshot;
+  topics?: "bela" | "remi";
   onClose: () => void;
 }) {
   return (
     <div className="bl-report" role="dialog" aria-modal="true" aria-label={sr.feedback.tableTitle}>
-      <FeedbackForm onBack={onClose} onDone={onClose} table={{ context, ...(snapshot ? { snapshot } : {}) }} />
+      <FeedbackForm onBack={onClose} onDone={onClose} table={{ context, ...(snapshot ? { snapshot } : {}), ...(topics ? { topics } : {}) }} />
     </div>
   );
 }

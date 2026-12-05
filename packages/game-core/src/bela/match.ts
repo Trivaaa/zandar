@@ -256,14 +256,29 @@ function isTrumpKQ(card: Card, trump: Suit | null): boolean {
   return card.suit === trump && (card.rank === "K" || card.rank === "Q");
 }
 
-/** Prijave redom prvog štiha (od onoga ko ga je otvorio). */
+/**
+ * Prijave redom prvog štiha (od onoga ko ga otvara, smjerom igre). Isti red
+ * kao bačene karte, pa radi i prije prve karte (odluka 20).
+ */
 function declarationsInOrder(state: BelaGameState): BelaPlayerDeclarations[] {
   const first = state.tricks[0];
   if (!first) return [];
-  return first.plays.map((p) => ({
-    playerId: p.playerId,
-    declarations: seatOf(state, p.playerId).declared ?? [],
-  }));
+  const out: BelaPlayerDeclarations[] = [];
+  let id = first.leaderId;
+  for (let i = 0; i < state.seats.length; i++) {
+    out.push({ playerId: id, declarations: seatOf(state, id).declared ?? [] });
+    id = nextBelaPlayerId(state, id);
+  }
+  return out;
+}
+
+function resolveDeclarations(state: BelaGameState): void {
+  state.scoredDeclarations = resolveBelaDeclarations(
+    declarationsInOrder(state),
+    (id) => seatOf(state, id).team,
+    state.trumpSuit,
+    state.rules.declarationsWinnerOnly,
+  );
 }
 
 function scoreHand(state: BelaGameState): void {
@@ -463,6 +478,11 @@ export function applyBelaAction(prev: BelaGameState, playerId: string, request: 
       const leader = state.rules.firstLead === "caller" ? playerId : nextBelaPlayerId(state, state.dealerId);
       state.tricks = [{ leaderId: leader, plays: [], winnerId: null }];
       state.currentPlayerId = leader;
+      // Odluka 20: svi prijavljuju odmah iz pune ruke od 8, prije prve karte.
+      if (state.rules.declareOnTrumpCall) {
+        for (const s of state.seats) s.declared = findBelaDeclarations(s.hand);
+        resolveDeclarations(state);
+      }
       break;
     }
     case "play": {
@@ -470,7 +490,8 @@ export function applyBelaAction(prev: BelaGameState, playerId: string, request: 
       const card = seat.hand.find((c) => c.id === request.cardId);
       if (!card) throw new Error("ILLEGAL_CARD");
       if (!belaLegalCards(state, playerId).some((c) => c.id === card.id)) throw new Error("ILLEGAL_CARD");
-      // Zvanja uz prvu kartu (P-6): prijavljuje se iz pune ruke od 8.
+      // Zvanja uz prvu kartu (odluka 9, partije bez odluke 20): iz pune ruke od 8.
+      // Uz odluku 20 je `declared` već upisan, pa se `declare` ignoriše.
       if (state.tricks.length === 1 && seat.declared === null) {
         seat.declared = request.declare === false ? [] : findBelaDeclarations(seat.hand);
       }
@@ -487,14 +508,7 @@ export function applyBelaAction(prev: BelaGameState, playerId: string, request: 
       }
       const winner = trick.plays[belaTrickWinnerIndex(trick.plays.map((p) => p.card), state.trumpSuit)]!;
       trick.winnerId = winner.playerId;
-      if (state.tricks.length === 1) {
-        state.scoredDeclarations = resolveBelaDeclarations(
-          declarationsInOrder(state),
-          (id) => seatOf(state, id).team,
-          state.trumpSuit,
-          state.rules.declarationsWinnerOnly,
-        );
-      }
+      if (state.tricks.length === 1 && !state.scoredDeclarations) resolveDeclarations(state);
       if (state.tricks.length >= BELA_TRICKS_PER_HAND) {
         scoreHand(state);
       } else {

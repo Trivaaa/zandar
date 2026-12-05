@@ -15,7 +15,7 @@ export type AdsConfig = {
   minVersion: number;
   minCompletedMatches: number;
   maxCompletedMatches: number | null;
-  games: ("zandar" | "poker" | "raub" | "bela")[];
+  games: ("zandar" | "poker" | "raub" | "bela" | "remi")[];
   rewards: AdsRewards;
   interstitial: { dailyCap: number; cooldownMinutes: number; everyMatches: number; graceHours: number; graceMatches: number };
   experiment: { id: string; enabled: boolean; controlPercent: number; aPercent: number };
@@ -24,7 +24,7 @@ export const defaultAdsConfig = (): AdsConfig => ({
   schema: 1, enabled: false,
   placements: { "IN-01": false, "BN-01A": false, "BN-01B": false, "RW-01": false, "RW-02": false, "RW-03": false, "RW-04": false },
   audience: "testers", testers: [], excluded: [], rolloutPercent: 100, minVersion: 16,
-  minCompletedMatches: 0, maxCompletedMatches: null, games: ["zandar", "poker", "raub", "bela"],
+  minCompletedMatches: 0, maxCompletedMatches: null, games: ["zandar", "poker", "raub", "bela", "remi"],
   rewards: { themeHours: 24, frameDays: 7, noAdsMinutes: 60, bonusCoins: 10, goldFrameCoins: 100 },
   interstitial: { dailyCap: 2, cooldownMinutes: 20, everyMatches: 2, graceHours: 24, graceMatches: 2 },
   experiment: { id: "ads-v1", enabled: false, controlPercent: 34, aPercent: 33 },
@@ -61,7 +61,7 @@ export function validateAdsConfig(value: unknown): AdsConfig {
   const bounded = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
   if (!bounded(c.rolloutPercent, 0, 100) || !bounded(c.minVersion, 16, 100000)) throw new Error("Nevažeći rollout/verzija");
   if (!bounded(c.minCompletedMatches, 0, 1000000) || (c.maxCompletedMatches !== null && !bounded(c.maxCompletedMatches, c.minCompletedMatches, 1000000))) throw new Error("Nevažeći raspon partija");
-  if (!Array.isArray(c.games) || c.games.length > 4 || c.games.some(g => !["zandar", "poker", "raub", "bela"].includes(g))) throw new Error("Nepoznata igra");
+  if (!Array.isArray(c.games) || c.games.length > 5 || c.games.some(g => !["zandar", "poker", "raub", "bela", "remi"].includes(g))) throw new Error("Nepoznata igra");
   const r = c.rewards;
   if (!r || !bounded(r.themeHours, 1, 168) || !bounded(r.frameDays, 1, 30) || !bounded(r.noAdsMinutes, 15, 1440) || !bounded(r.bonusCoins, 1, 100) || !bounded(r.goldFrameCoins, 10, 10000)) throw new Error("Nevažeći katalog nagrada");
   const i = c.interstitial;

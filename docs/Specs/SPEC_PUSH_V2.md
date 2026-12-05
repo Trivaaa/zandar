@@ -1,5 +1,7 @@
 # SPEC — Push v2: povratak neaktivnih igrača i uključivanje obavještenja · NACRT v1
 
+> **Dopuna 4.12.2026:** mjerenje i plan narednog eksperimenta opisani su u [dopuni retention mjerenja](../PUSH_RETENTION_MJERENJE.md). Kod dodaje identifikatore poruke/niza, priliku prije slanja za obje grupe i ishod FCM-a; ispravlja stvarnu igru u analitici. Trenutak pitanja je dokumentovan kao naredni test, bez promjene aktivnog direct/soft testa. Datum dopune nije datum produkcijskog deploya.
+
 > **Status:** odobreno 22.11.2026 (aplikacija je izuzetak; kontrolna grupa 50 % → 10 %; tap → početna sa igrom). F1 i F2 implementirani na `feat/push-v2` (changelog 211); A4, A6 i novi tekstovi (changelog 213).
 > **Zamjenjuje:** PRD §51.5 (v2, podsjetnici na neaktivnost). PRD §51.1–51.4 (principi, v1 katalog, dozvola, arhitektura) i dalje važe.
 > **Vezano:** SPEC_RANG §5.8 (tekstovi podsjetnika iz lige — uključuju se u isti mehanizam kad liga bude gotova), `docs/analytics.md`, memorija o PMF pragovima (D1 35 / D7 15 / D30 6).

@@ -27,6 +27,16 @@ export type AfkConfig = {
   minManualShare: number;
   /** Rok za „Sljedeća ruka" — poslije toga je partija napuštena (`stalled`). */
   nextHandIdleMs: number;
+  /**
+   * Sto sa bar dva čovjeka: sljedeća ruka kreće sama poslije ovoliko, host je
+   * može pokrenuti ranije (odluka vlasnika 29.11.2026, prijava 20261129-162559).
+   */
+  nextHandAutoMs: number;
+  /**
+   * Sam čovjek sa botovima: kad mu usred ruke pukne veza, sto stoji ovoliko i
+   * čeka ga (odluka vlasnika 1.12.2026).
+   */
+  soloPauseMs: number;
 };
 
 function envMs(name: string, fallback: number): number {
@@ -37,15 +47,44 @@ function envMs(name: string, fallback: number): number {
 export const AFK_CONFIG: AfkConfig = {
   minManualShare: 0.5,
   nextHandIdleMs: envMs("NEXT_HAND_IDLE_MS", 10 * 60_000),
+  nextHandAutoMs: envMs("NEXT_HAND_AUTO_MS", 30_000),
+  soloPauseMs: envMs("SOLO_PAUSE_MS", 10 * 60_000),
 };
 
 /**
+ * Tačno jedan čovjek, a svi ostali su botovi. Broje se SJEDIŠTA, ne veza: sto
+ * sa dva čovjeka od kojih je jedan otišao ili pao ostaje sto sa dva čovjeka.
+ */
+export function soloWithBots(players: readonly { isBot?: boolean | undefined }[]): boolean {
+  return players.length > 1 && players.filter((p) => !p.isBot).length === 1;
+}
+
+/**
  * Rok za „Sljedeća ruka" važi samo kad čovjek igra sam protiv botova
- * (odluka vlasnika 27.11.2026). Čim za stolom sjede dva čovjeka, sljedeću
- * ruku kontroliše host, bez roka — zaglavljen sto tada zatvara samo sweeper.
+ * (odluka vlasnika 27.11.2026). Čim za stolom sjede dva čovjeka, sljedeća
+ * ruka kreće sama (`nextHandAt`), jer host koji ode ne smije zaglaviti ostale.
  */
 export function stallApplies(players: readonly { isBot?: boolean | undefined }[]): boolean {
-  return players.filter((p) => !p.isBot).length === 1;
+  return soloWithBots(players);
+}
+
+/** Bar dva čovjeka za stolom: sljedeću ruku pokreće i server, ne samo host. */
+export function autoNextHandApplies(players: readonly { isBot?: boolean | undefined }[]): boolean {
+  return players.filter((p) => !p.isBot).length >= 2;
+}
+
+/**
+ * Kad sljedeća ruka kreće sama (epoch ms), ili `undefined` kad je ne pokreće
+ * server (jedan čovjek protiv botova — tada samo host, uz rok `nextHandIdleMs`).
+ * Računa se od `handEndedAt` na sobi, pa rok preživi restart.
+ */
+export function nextHandAt(
+  room: { handEndedAt?: number | undefined },
+  players: readonly { isBot?: boolean | undefined }[],
+  cfg: AfkConfig = AFK_CONFIG,
+): number | undefined {
+  if (room.handEndedAt === undefined || !autoNextHandApplies(players)) return undefined;
+  return room.handEndedAt + cfg.nextHandAutoMs;
 }
 
 type RoomWithCounts ={ moveCounts?: MoveCounts | undefined };

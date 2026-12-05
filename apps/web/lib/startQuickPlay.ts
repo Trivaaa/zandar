@@ -2,6 +2,7 @@ import type { TableTheme } from "@zandar/shared-types";
 
 import { quickPlay } from "@/lib/api";
 import { readBelaTarget } from "@/lib/belaTarget";
+import { readRemiHouse } from "@/lib/remiHouse";
 import type { GameSlug } from "@/lib/games";
 import { markGamePlayed } from "@/lib/homePrefs";
 import { normalizePlayerName, savePlayerName } from "@/lib/playerName";
@@ -47,11 +48,13 @@ export async function startQuickPlay(
       ...prefs,
       tableTheme,
       // Poker, Raub i Bela šalju `game`; veličinu i cilj server za njih ignoriše (uvijek 4).
-      ...(game === "poker" || game === "raub" || game === "bela" ? { game } : {}),
+      ...(game === "poker" || game === "raub" || game === "bela" || game === "remi" ? { game } : {}),
       // Raub: od koliko se kreće, iz podešavanja Rauba (11 ili 21).
       ...(game === "raub" ? { startScore: prefs.targetScore } : {}),
       // Bela: do 501 ili 1001, iz Profila (od 1.5.2).
       ...(game === "bela" ? { belaTarget: readBelaTarget() } : {}),
+      // Remi: pravila brze igre iz Profila.
+      ...(game === "remi" ? { remiHouse: readRemiHouse("quick") } : {}),
     },
     saveName ? {} : { guest: true },
   );

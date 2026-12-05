@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import type { HandScore, PublicPlayer } from "@zandar/shared-types";
 import { breakdownRows } from "@/lib/handBreakdown";
+import { nextHandText } from "@/lib/nextHand";
+import { useCountdown } from "@/lib/useCountdown";
 import { pilesOf } from "@/lib/piles";
 import { sr } from "@/lib/sr";
 import { MatchStatsRow } from "@/components/MatchStatsRow";
@@ -19,6 +21,8 @@ export type RoundEndOverlayProps = {
   /** match_finished only; the parent computes it. */
   winnerPileId?: string;
   isHost: boolean;
+  /** Sljedeća ruka kreće sama (epoch ms, server) — sto sa bar dva čovjeka. */
+  nextHandAt?: number | undefined;
   /** An action is in flight — the parent's word. Nothing is tracked here. */
   pending: boolean;
   onNextHand?: () => void;
@@ -38,6 +42,7 @@ export function RoundEndOverlay({
   targetScore,
   winnerPileId,
   isHost,
+  nextHandAt,
   pending,
   onNextHand,
   onRematch,
@@ -48,6 +53,8 @@ export function RoundEndOverlay({
 }: RoundEndOverlayProps) {
   const piles = pilesOf(players);
   const isMatch = phase === "match_finished";
+  const remaining = useCountdown(isMatch ? undefined : nextHandAt, 30);
+  const auto = isMatch ? null : nextHandText(nextHandAt, remaining, sr.end.nextHand);
   const labelOf = (id?: string) => piles.find((p) => p.id === id)?.label ?? sr.score.nobody;
 
   const headline = isMatch
@@ -175,11 +182,11 @@ export function RoundEndOverlay({
             disabled={pending}
             onClick={isMatch ? onRematch : onNextHand}
           >
-            {pending ? sr.end.pending : isMatch ? sr.end.rematch : sr.end.nextHand}
+            {pending ? sr.end.pending : isMatch ? sr.end.rematch : (auto?.button ?? sr.end.nextHand)}
           </button>
         ) : (
-          <p className="roundend__waiting font-sans text-base">
-            {isMatch ? sr.end.waitingRematch : sr.end.waitingHand}
+          <p className="roundend__waiting font-sans text-base" aria-live="polite">
+            {isMatch ? sr.end.waitingRematch : (auto?.status ?? sr.end.waitingHand)}
           </p>
         )}
 

@@ -3,9 +3,10 @@ import { Fragment } from "react";
 import { InlineAd } from "@/components/ads/InlineAd";
 import { adsBuild, useAds } from "@/lib/ads";
 
+import { TutorialInfoButton } from "@/components/home/TutorialInfoButton";
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
-import { ArrowRightIcon, FriendsIcon } from "@/components/icons";
+import { HomeActions } from "@/components/home/HomeActions";
 import type { GameBadge, GameConfig } from "@/lib/games";
 import { sr } from "@/lib/sr";
 import { useSeenOnce } from "@/lib/useSeenOnce";
@@ -31,6 +32,7 @@ export function GameList({
   onPlay,
   onCreate,
   onSeen,
+  onInfo,
 }: {
   items: readonly GameListItem[];
   /**
@@ -44,6 +46,7 @@ export function GameList({
   error?: string | undefined;
   onPlay: (game: GameConfig) => void;
   onCreate: (game: GameConfig) => void;
+  onInfo?: ((game: GameConfig) => void) | undefined;
   /** Kartica je stvarno viđena (lažna vrata: analitika). Jednom po prikazu. */
   onSeen?: ((game: GameConfig) => void) | undefined;
 }) {
@@ -57,6 +60,7 @@ export function GameList({
         return (
           <Fragment key={game.slug}>
           <SeenLi key={game.slug} className="home-list__card" tint={game.tint} onSeen={onSeen ? () => onSeen(game) : undefined}>
+            {onInfo && game.status === "live" ? <TutorialInfoButton name={name} disabled={busy} onOpen={() => onInfo(game)} /> : null}
             <div className="home-list__art">
               {/* Greška traženja ima prednost nad oznakom: tekst raste nagore. */}
               {badge && !compact && !(mine && error) ? (
@@ -85,28 +89,8 @@ export function GameList({
                 </p>
               </div>
             </div>
-            <div className="home-list__actions">
-              <button
-                type="button"
-                className="home-list__play"
-                onClick={() => onPlay(game)}
-                disabled={busy}
-                aria-busy={mine && busy}
-                aria-label={sr.home.playGame(name)}
-              >
-                {mine && busy ? sr.home.playLoading : sr.home.play}
-                {mine && busy ? null : <ArrowRightIcon className="home-list__icon" />}
-              </button>
-              <button
-                type="button"
-                className="home-list__create"
-                onClick={() => onCreate(game)}
-                aria-label={sr.home.createGame(name)}
-              >
-                <FriendsIcon className="home-list__icon" />
-                {sr.home.create}
-              </button>
-            </div>
+            <HomeActions game={game} hints={index === 0} loading={mine && busy} disabled={busy}
+              onPlay={() => onPlay(game)} onCreate={() => onCreate(game)} />
           </SeenLi>
           {index === 1 && items.length > 2 && adsBuild && ads?.placements["BN-01B"] ? <li><InlineAd placement="BN-01B" /></li> : null}
           </Fragment>

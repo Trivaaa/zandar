@@ -155,7 +155,7 @@ type AnalyticsGame = AnalyticsEvents["friend_invite_sent"]["game"];
 
 /** Bez polja = Žandar (isto kao soba). */
 function analyticsGame(game: string | undefined): AnalyticsGame {
-  return game === "poker" || game === "raub" || game === "bela" ? game : "zandar";
+  return game === "poker" || game === "raub" || game === "bela" || game === "remi" ? game : "zandar";
 }
 
 type IdentityLike = { guestId?: string | undefined; platform?: AnalyticsPlatform | undefined };
@@ -266,6 +266,8 @@ export type MatchEndOpts = {
   /** Ručni/auto potezi po playerId-u (`afk.ts`); bez njih se AFK ne procjenjuje. */
   counts?: Record<string, MoveCount> | undefined;
   stalled?: boolean | undefined;
+  /** Jedini čovjek je otpao i nije se vratio u roku (`AFK_CONFIG.soloPauseMs`). */
+  away?: boolean | undefined;
 };
 
 /** Razlog i dodatna svojstva za jednog igrača (`left`, `afk`, potezi, `stalled`). */
@@ -282,6 +284,7 @@ function endFor(
       ...(own.afk ? { afk: true } : {}),
       ...(count ? { manual_moves: count.manual, auto_moves: count.auto } : {}),
       ...(opts.stalled ? { stalled: true } : {}),
+      ...(opts.away ? { away: true } : {}),
     },
   };
 }
@@ -308,7 +311,7 @@ type SeatMatchLike = {
   seats: readonly { playerId: string; place: number | null }[];
 };
 
-type SeatGame = "poker" | "raub" | "bela";
+type SeatGame = "poker" | "raub" | "bela" | "remi";
 
 /** Raub stanje u obliku koji dijeli sa pokerom (`dealNo` = broj ruke). */
 export function raubMatchLike(s: {

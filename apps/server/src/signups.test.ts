@@ -8,6 +8,7 @@ import { isUpcomingGameSlug, normalizeEmail } from "@zandar/shared-types";
 
 import {
   listSignups,
+  parseSignup,
   removeSignupsForEmail,
   saveSignup,
   SIGNUP_MAX_AGE_MS,
@@ -52,6 +53,40 @@ describe("igre za prijavu", () => {
     assert.equal(isUpcomingGameSlug("tablic"), true);
     assert.equal(isUpcomingGameSlug("remi"), true);
     assert.equal(isUpcomingGameSlug("preferans"), false);
+  });
+});
+
+describe("parseSignup", () => {
+  const game = { game: "remi", email: " Ana@Primjer.com ", consentTextId: "signup-consent-2026-09" };
+  const ios = { game: "ios-app", email: "ana@primjer.com", consentTextId: "ios-app-consent-2026-11", source: "landing" };
+
+  test("igra kao dosad, bez source", () => {
+    assert.deepEqual(parseSignup(game), {
+      ok: true,
+      input: { game: "remi", email: "ana@primjer.com", consentTextId: "signup-consent-2026-09" },
+    });
+    assert.deepEqual(parseSignup({ ...game, source: "landing" }), parseSignup(game));
+  });
+
+  test("iOS lista nosi mjesto; nepoznato mjesto se odbacuje, prijava prolazi", () => {
+    assert.deepEqual(parseSignup(ios), { ok: true, input: ios });
+    const odd = parseSignup({ ...ios, source: "x" });
+    assert.ok(odd.ok && odd.input.source === undefined);
+  });
+
+  test("saglasnost važi samo za svoju temu", () => {
+    assert.equal(parseSignup({ ...ios, consentTextId: "signup-consent-2026-09" }).ok, false);
+    assert.equal(parseSignup({ ...game, consentTextId: "ios-app-consent-2026-11" }).ok, false);
+    assert.equal(parseSignup({ ...ios, consentTextId: undefined }).ok, false);
+  });
+
+  test("nepoznata tema i neispravna adresa", () => {
+    assert.deepEqual(parseSignup({ ...ios, game: "android-app" }), { ok: false, error: "Nepoznata igra" });
+    assert.deepEqual(parseSignup({ ...ios, email: "ana@primjer" }), { ok: false, error: "Neispravna e-adresa" });
+  });
+
+  test("iOS lista ne pravi stranicu /igre", () => {
+    assert.equal(isUpcomingGameSlug("ios-app"), false);
   });
 });
 
@@ -103,7 +138,7 @@ describe("signupsToCsv", () => {
   test("zaglavlje, tekst saglasnosti i ISO vrijeme", () => {
     const csv = signupsToCsv([record()]);
     const [header, row] = csv.trim().split("\n");
-    assert.equal(header, '"game","email","consentTextId","consentText","consentedAt","createdAt"');
+    assert.equal(header, '"game","email","consentTextId","consentText","consentedAt","createdAt","source"');
     assert.ok(row?.includes('"Pristajem da mi pošaljete obavještenje o ranom pristupu u ovu igru."'));
     assert.ok(row?.includes(new Date(1_789_000_000_000).toISOString()));
   });

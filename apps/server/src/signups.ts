@@ -3,7 +3,19 @@ import { link, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 
 import type { FastifyInstance } from "fastify";
-import { CONSENT_TEXTS, type ConsentTextId, type SignupListResponse, type UpcomingGameSlug } from "@zandar/shared-types";
+import {
+  CONSENT_TEXTS,
+  consentCoversTopic,
+  IOS_WAITLIST_TOPIC,
+  isConsentTextId,
+  isIosWaitlistPlace,
+  isSignupTopic,
+  normalizeEmail,
+  type ConsentTextId,
+  type IosWaitlistPlace,
+  type SignupListResponse,
+  type SignupTopic,
+} from "@zandar/shared-types";
 
 /**
  * Prijave za obavještenje o budućim igrama — jedan JSON fajl po (e-adresa, igra).
@@ -24,14 +36,40 @@ import { CONSENT_TEXTS, type ConsentTextId, type SignupListResponse, type Upcomi
  * (`GET /api/signups/export`) je jedina kopija van servera.
  */
 export type SignupRecord = {
-  game: UpcomingGameSlug;
+  /** Buduća igra ili iOS lista čekanja (`ios-app`). */
+  game: SignupTopic;
   /** Već normalizovana (`normalizeEmail`). */
   email: string;
   consentTextId: ConsentTextId;
   /** Serversko vrijeme saglasnosti — ne klijentsko, klijentu se ne vjeruje. */
   consentedAt: number;
   createdAt: number;
+  /** Samo iOS lista; stari zapisi ga nemaju. */
+  source?: IosWaitlistPlace;
 };
+
+type SignupInput = Pick<SignupRecord, "game" | "email" | "consentTextId" | "source">;
+
+/** Tijelo `POST /api/signups` → provjeren unos ili poruka greške (400). */
+export function parseSignup(body: {
+  game?: unknown;
+  email?: unknown;
+  consentTextId?: unknown;
+  source?: unknown;
+}): { ok: true; input: SignupInput } | { ok: false; error: string } {
+  if (!isSignupTopic(body.game)) return { ok: false, error: "Nepoznata igra" };
+  const email = normalizeEmail(body.email);
+  if (!email) return { ok: false, error: "Neispravna e-adresa" };
+  // Nepoznat id = ustajao klijent ili lažna saglasnost; bez teksta nema pristanka.
+  if (!isConsentTextId(body.consentTextId) || !consentCoversTopic(body.consentTextId, body.game)) {
+    return { ok: false, error: "Nedostaje saglasnost" };
+  }
+  const source = body.game === IOS_WAITLIST_TOPIC && isIosWaitlistPlace(body.source) ? body.source : null;
+  return {
+    ok: true,
+    input: { game: body.game, email, consentTextId: body.consentTextId, ...(source ? { source } : {}) },
+  };
+}
 
 export function signupsDir(): string {
   if (process.env.SIGNUPS_DIR) return resolve(process.env.SIGNUPS_DIR);
@@ -44,7 +82,7 @@ export function signupsDir(): string {
  * `ab@c.om` sveo na isto ime, a adresa u imenu fajla bi se vidjela u svakom
  * `ls`-u volumena.
  */
-export function signupId(email: string, game: UpcomingGameSlug): string {
+export function signupId(email: string, game: SignupTopic): string {
   return createHash("sha256").update(`${game}:${email}`).digest("hex").slice(0, 40);
 }
 
@@ -159,7 +197,12 @@ export function registerSignupListRoute(app: FastifyInstance, dir: () => string 
     if (!isAdmin(request.headers.authorization)) {
       return reply.callNotFound();
     }
-    const signups = (await listSignups(dir())).map(({ game, email, createdAt }) => ({ game, email, createdAt }));
+    const signups = (await listSignups(dir())).map(({ game, email, createdAt, source }) => ({
+      game,
+      email,
+      createdAt,
+      ...(source ? { source } : {}),
+    }));
     const body: SignupListResponse = { signups };
     return reply.header("cache-control", "no-store").send(body);
   });
@@ -170,7 +213,7 @@ export function signupsToCsv(records: readonly SignupRecord[]): string {
     const safe = /^[=+@-]/.test(value) ? `'${value}` : value;
     return `"${safe.replaceAll('"', '""')}"`;
   };
-  const header = ["game", "email", "consentTextId", "consentText", "consentedAt", "createdAt"];
+  const header = ["game", "email", "consentTextId", "consentText", "consentedAt", "createdAt", "source"];
   const rows = records.map((r) =>
     [
       r.game,
@@ -179,6 +222,7 @@ export function signupsToCsv(records: readonly SignupRecord[]): string {
       CONSENT_TEXTS[r.consentTextId] ?? "",
       new Date(r.consentedAt).toISOString(),
       new Date(r.createdAt).toISOString(),
+      r.source ?? "",
     ].map(cell),
   );
   return [header.map(cell), ...rows].map((row) => row.join(",")).join("\n") + "\n";

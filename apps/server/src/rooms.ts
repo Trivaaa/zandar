@@ -1,7 +1,10 @@
+import type { RaubTelemetry } from "./raub/telemetry";
 import { randomBytes, createHash } from "node:crypto";
 import type {
   AnalyticsPlatform,
   BelaGameState,
+  RemiGameState,
+  RemiHouse,
   GameId,
   GameState,
   PokerGameState,
@@ -38,6 +41,8 @@ export type JoinRequest = {
 };
 
 export type LobbyRoom = {
+  /** Persisted Raub analytics guards/counters; never public. */
+  raubTelemetry?: RaubTelemetry;
   id: string;
   status: "waiting" | "playing" | "finished";
   hostPlayerId: string;
@@ -90,6 +95,10 @@ export type LobbyRoom = {
    * Bela soba NIKAD nema `gameState` (docs/bela-spec.md).
    */
   bela?: BelaGameState | null;
+  /** Stanje Remi meča (samo server); Remi soba NIKAD nema `gameState` (docs/remi-spec.md). */
+  remi?: RemiGameState | null;
+  /** Kućna pravila stola (odluka 13); čita se kroz `parseRemiHouse`. */
+  remiHouse?: RemiHouse;
   /** Poker, Raub i Bela Quick Play: do kad sto čeka druge prave igrače prije botova (epoch ms). */
   matchingUntil?: number;
   /**

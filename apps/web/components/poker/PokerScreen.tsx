@@ -12,6 +12,7 @@ import type {
 } from "@zandar/shared-types";
 
 import { ReactionFab } from "@/components/ReactionFab";
+import { ReviewAsk } from "@/components/ReviewAsk";
 import { RulesModal } from "@/components/RulesModal";
 import { FeltHeader } from "@/components/felt/FeltHeader";
 import { TableSoundButton } from "@/components/felt/TableSoundButton";
@@ -548,6 +549,15 @@ export function PokerScreen({
             onNewMatch={() => void run(onNewTable)}
             onWatch={() => setBustSeen(true)}
             onLeave={onLeave}
+          />
+        ) : null}
+
+        {state.phase === "match_finished" && !playing ? (
+          <ReviewAsk
+            game="poker"
+            matchId={state.matchId}
+            won={sortedPlacements(state).some((r) => r.playerId === state.myPlayerId && r.place === 1)}
+            quickPlay={isQuickPlay}
           />
         ) : null}
 

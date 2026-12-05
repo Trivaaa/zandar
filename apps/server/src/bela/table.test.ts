@@ -1,6 +1,6 @@
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { createRulesConfig } from "@zandar/game-core";
+import { BELA_BOT_CONFIGS, createRulesConfig } from "@zandar/game-core";
 import { clientSupportsGame, inviteSummary, parseGameId, type BelaGamePayload, type Player } from "@zandar/shared-types";
 import type { LobbyRoom } from "../rooms";
 import { belaMatchLike, pokerMatchEndedEvents, pokerMatchStartedEvents } from "../analytics";
@@ -8,6 +8,7 @@ import { describeSeat } from "../activeTable";
 import { parseRoomTargetScore } from "../input";
 import {
   BelaTables,
+  belaBotConfig,
   belaPausePhase,
   belaTargetFor,
   parseBelaAction,
@@ -58,6 +59,17 @@ function room(players: Player[], extra: Partial<LobbyRoom> = {}): LobbyRoom {
   };
 }
 
+test("bot partner čovjeka ne griješi namjerno, protivnici griješe (odluka 21)", () => {
+  const players = [human("a", 0), bot("b", 1), bot("c", 2), bot("d", 3)];
+  const seats = players.map((p, i) => ({ playerId: p.id, team: (i % 2) as 0 | 1 })) as Parameters<typeof belaBotConfig>[1]["seats"];
+  const cfg = (id: string) => belaBotConfig({ players }, { seats }, id);
+  assert.equal(cfg("c"), BELA_BOT_CONFIGS.partner);
+  assert.equal(cfg("c").blunderP, 0);
+  assert.equal(cfg("b"), BELA_BOT_CONFIGS.opponent);
+  assert.equal(cfg("d"), BELA_BOT_CONFIGS.opponent);
+  assert.ok(cfg("b").blunderP > 0);
+});
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, ms = 8000): Promise<void> {
   const end = Date.now() + ms;
@@ -82,6 +94,7 @@ function setup(
   const rooms = new Map([[r.id, r]]);
   const ended: string[] = [];
   const stalledEnds: boolean[] = [];
+  const awayEnds: (number | undefined)[] = [];
   const started: string[] = [];
   const roomEvents: Emitted[] = [];
   let botSeq = 0;
@@ -109,11 +122,12 @@ function setup(
     onMatchEnded: (_room, reason, extra) => {
       ended.push(reason);
       stalledEnds.push(extra?.stalled === true);
+      awayEnds.push(extra?.awaySince);
     },
     ...extra,
   });
   tables.push(t);
-  return { t, ended, stalledEnds, started, roomEvents };
+  return { t, ended, stalledEnds, awayEnds, started, roomEvents };
 }
 
 const lastState = (s: { log: Emitted[] }) =>
@@ -291,15 +305,40 @@ describe("bela: sto", () => {
     assert.deepEqual(stalledEnds, [true]);
   });
 
-  test("rok za „Sljedeća ruka” ne važi za sto sa dva čovjeka — host kontroliše", async () => {
+  test("više ljudi: rok zaglavljenog stola ne važi, svi vide `nextHandAt` (29.11.2026)", async () => {
     const r = room(fourHumans());
-    const { t, ended } = setup(r, [], { turnMs: 2, nextHandIdleMs: 30 });
+    const sock = fakeSocket("g");
+    const { t, ended } = setup(r, [sock], { turnMs: 2, nextHandIdleMs: 30, nextHandAutoMs: 10_000 });
     t.start(r);
     await until(() => r.bela!.phase === "hand_complete");
-    assert.equal(typeof r.handEndedAt, "number", "početak čekanja se i dalje bilježi (sweeper)");
+    assert.equal(typeof r.handEndedAt, "number");
+    const last = [...sock.log].reverse().find((e) => e.event === "game:state")?.payload as
+      | { nextHandAt?: number }
+      | undefined;
+    assert.equal(last?.nextHandAt, r.handEndedAt! + 10_000);
     await wait(150);
     assert.equal(r.bela!.phase, "hand_complete");
     assert.deepEqual(ended, []);
+  });
+
+  test("više ljudi: niko ne pritisne → nova ruka poslije roka", async () => {
+    const r = room(fourHumans());
+    const { t, ended } = setup(r, [], { turnMs: 2, nextHandAutoMs: 40 });
+    t.start(r);
+    await until(() => r.bela!.phase === "hand_complete");
+    const dealNo = r.bela!.dealNo;
+    await until(() => r.bela!.dealNo === dealNo + 1);
+    assert.deepEqual(ended, []);
+  });
+
+  test("jedan čovjek + botovi: nova ruka ne kreće sama", async () => {
+    const r = room(four());
+    const { t } = setup(r, [], { turnMs: 2, nextHandAutoMs: 20 });
+    t.start(r);
+    await until(() => r.bela!.phase === "hand_complete");
+    const dealNo = r.bela!.dealNo;
+    await wait(100);
+    assert.equal(r.bela!.dealNo, dealNo);
   });
 
   test("akcija van reda i nevažeća akcija se odbijaju kodom", async () => {
@@ -317,15 +356,96 @@ describe("bela: sto", () => {
 });
 
 describe("bela: prekid veze, pauza i glasanje", () => {
-  test("jedini čovjek otpadne: poslije roka sto se raspušta bez glasanja", async () => {
-    const r = room(four());
-    const { t, ended } = setup(r, [], { graceMs: 20 }, { botThinkMs: () => 60_000 });
+  test("sam sa botovima otpadne usred ruke: sto odmah stane, server ne igra umjesto njega", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended } = setup(r, [], { turnMs: 5, graceMs: 5 }, { botThinkMs: () => 60_000 });
     t.start(r);
     await t.onDisconnect(r.id, "h");
     assert.equal(r.players[0]!.connectionStatus, "reconnecting");
+    assert.equal(r.bela!.interruption?.kind, "paused");
+    const version = r.bela!.stateVersion;
+    await new Promise((ok) => setTimeout(ok, 60));
+    assert.equal(r.bela!.stateVersion, version);
+    assert.equal(r.moveCounts, undefined);
+    assert.deepEqual(ended, []);
+    const it = r.bela!.interruption!;
+    assert.equal(it.endsAt - it.startedAt, 10 * 60_000);
+  });
+
+  test("sam sa botovima: povratak u roku nastavlja istu ruku", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended } = setup(r, [], { soloPauseMs: 40 }, { botThinkMs: () => 60_000 });
+    t.start(r);
+    const dealNo = r.bela!.dealNo;
+    await t.onDisconnect(r.id, "h");
+    await t.onSubscribe(r.id, "h", fakeSocket("h"));
+    assert.equal(r.players[0]!.connectionStatus, "connected");
+    assert.equal(r.bela!.interruption, null);
+    await new Promise((ok) => setTimeout(ok, 80)); // stari rok pauze ne smije prekinuti
+    assert.notEqual(r.bela!.phase, "abandoned");
+    assert.equal(r.bela!.dealNo, dealNo);
+    assert.deepEqual(ended, []);
+  });
+
+  test("sam sa botovima: ne vrati se → prekid bez glasanja, trajanje do pucanja veze", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended, awayEnds } = setup(r, [], { soloPauseMs: 20 }, { botThinkMs: () => 60_000 });
+    t.start(r);
+    const before = Date.now();
+    await t.onDisconnect(r.id, "h");
     await until(() => r.bela!.phase === "abandoned");
     assert.equal(r.status, "finished");
+    assert.equal(r.players[0]!.connectionStatus, "abandoned");
     assert.deepEqual(ended, ["abandoned"]);
+    assert.equal(awayEnds.length, 1);
+    assert.ok(awayEnds[0]! >= before && awayEnds[0]! <= Date.now() - 15);
+  });
+
+  test("sam sa botovima: izlazak dok sto čeka → prekid odmah, nije `away`", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended, awayEnds } = setup(r, [], {}, { botThinkMs: () => 60_000 });
+    t.start(r);
+    await t.onDisconnect(r.id, "h");
+    await t.leave(r.id, "h");
+    assert.equal(r.bela!.phase, "abandoned");
+    assert.deepEqual(ended, ["abandoned"]);
+    assert.deepEqual(awayEnds, [undefined]);
+  });
+
+  test("sam sa botovima: restart usred pauze drži rok; istekao rok → prekid", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended } = setup(r, [], { graceMs: 5 }, { botThinkMs: () => 60_000 });
+    t.start(r);
+    r.players[0]!.connectionStatus = "reconnecting";
+    const endsAt = Date.now() + 60;
+    r.bela = { ...r.bela!, interruption: { kind: "paused", startedAt: Date.now(), endsAt } };
+    t.rearm(r);
+    await new Promise((ok) => setTimeout(ok, 30)); // dvostruki grace je prošao
+    assert.equal(r.bela!.interruption?.endsAt, endsAt);
+    await until(() => r.bela!.phase === "abandoned");
+    assert.deepEqual(ended, ["abandoned"]);
+  });
+
+  test("sam sa botovima: restart usred ruke, ne vrati se u grace roku → sto stane", async () => {
+    const r = room([human("h", 0), bot("b1", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended } = setup(r, [], { graceMs: 5 }, { botThinkMs: () => 60_000 });
+    t.start(r);
+    t.rearm(r);
+    await until(() => r.bela!.interruption?.kind === "paused");
+    assert.deepEqual(ended, []);
+  });
+
+  test("dva čovjeka uz botove, oba otpadnu: kao prije, prekid poslije grace roka", async () => {
+    const r = room([human("h", 0), human("g", 1), bot("b2", 2), bot("b3", 3)]);
+    const { t, ended, awayEnds } = setup(r, [], { graceMs: 20 }, { botThinkMs: () => 60_000 });
+    t.start(r);
+    await t.onDisconnect(r.id, "h");
+    assert.equal(r.bela!.interruption ?? null, null); // partija teče
+    await t.onDisconnect(r.id, "g");
+    assert.equal(r.bela!.interruption ?? null, null);
+    await until(() => r.bela!.phase === "abandoned");
+    assert.deepEqual(ended, ["abandoned"]);
+    assert.deepEqual(awayEnds, [undefined]);
   });
 
   test("drugi čovjek otpadne: pauza, akcije stoje; povratak nastavlja", async () => {

@@ -81,8 +81,9 @@ export const DEFAULT_POKER_BOT_CONFIG: PokerBotConfig = {
   slowplayP: 0.2,
   semiBluffP: 0.45,
   noise: 1,
-  thinkMinMs: 1000,
-  thinkMaxMs: 5000,
+  // 29.11.2026: × 0,8 — botovi 20 % brži (bilo 1–5 s).
+  thinkMinMs: 800,
+  thinkMaxMs: 4000,
 };
 
 /**

@@ -16,12 +16,19 @@ import { ArrowLeftIcon, BugIcon, ChatIcon, CloseIcon, ImageIcon, SmileIcon } fro
 import { sendFeedback } from "@/lib/api";
 import { getAuthInstance } from "@/lib/auth";
 import { compressImage } from "@/lib/imageCompress";
+import { noteReviewTrouble } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
 
 const KIND_ICONS: Record<FeedbackKind, ComponentType<{ className?: string }>> = {
   bug: BugIcon,
   idea: ChatIcon,
   praise: SmileIcon,
+};
+
+/** Teme prijave po stolu; Bela teme ostaju kakve jesu. */
+const TABLE_TOPICS: Record<"bela" | "remi", readonly FeedbackTopic[]> = {
+  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi"),
+  remi: ["remi", "prijatelji", "drugo"],
 };
 
 type Status = "idle" | "sending" | "done";
@@ -35,7 +42,7 @@ export type FeedbackFormProps = {
    * a uz prijavu ide red o partiji (`context`, bez tuđih karata) i snimak
    * stanja (`snapshot`, spec C1: moje karte + javno stanje).
    */
-  table?: { context: string; snapshot?: FeedbackSnapshot } | undefined;
+  table?: { context: string; snapshot?: FeedbackSnapshot; topics?: "bela" | "remi" } | undefined;
 };
 
 /**
@@ -137,6 +144,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
         ...(table?.snapshot ? { snapshot: table.snapshot } : {}),
         ...(showTopics && topic ? { topic } : {}),
       });
+      if (kind === "bug") noteReviewTrouble("bug");
       setStatus("done");
     } catch (err) {
       const message = err instanceof Error && err.message !== "Greška" ? err.message : sr.feedback.error;
@@ -222,7 +230,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
           <fieldset className="fbform__field">
             <legend className="fbform__label">{sr.feedback.topicLabel}</legend>
             <div className="fbform__topics">
-              {FEEDBACK_TOPICS.map((t) => (
+              {TABLE_TOPICS[table?.topics ?? "bela"].map((t) => (
                 <button
                   key={t}
                   type="button"

@@ -1,3 +1,5 @@
+import { enrichRaubCaptures, initRaubTelemetry, observeRaub } from "./raub/telemetry";
+import { telemetryId, raubScoreSource, type RaubEndTrigger } from "@zandar/shared-types";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { Server as SocketIOServer } from "socket.io";
@@ -11,6 +13,8 @@ import {
   ZANDAR_BOT_TIERS,
   zandarBotTier,
   DEFAULT_POKER_CONFIG,
+  DEFAULT_REMI_RULES,
+  resolveRemiPace,
   DEFAULT_RAUB_RULES,
   DEFAULT_BELA_RULES,
   generateTableIdentities,
@@ -20,10 +24,10 @@ import {
 import {
   clientSupportsGame,
   parseGameId,
-  isConsentTextId,
-  isUpcomingGameSlug,
   normalizeEmail,
   parseTableTheme,
+  parseRemiHouse,
+  remiHouseKey,
   type BotMoveTiming,
   type BotSkillTier,
   type GameId,
@@ -55,8 +59,10 @@ import {
 } from "./rooms";
 import { buildPrivateGameStateView } from "./gameStateView";
 import {
+  afterDisconnect,
   afterGrace,
   afterLeave,
+  afterPauseDeadline,
   isMatchOpen,
   connectedHumans,
   hasReconnectingHuman,
@@ -83,13 +89,14 @@ import {
   type Capture,
   type MatchEndOpts,
 } from "./analytics";
-import { AFK_CONFIG, countMove, countsFor, stallApplies } from "./afk";
+import { AFK_CONFIG, countMove, countsFor, nextHandAt, stallApplies } from "./afk";
 import { SlidingWindowLimiter } from "./rateLimit";
 import {
   isAdmin,
   listSignups,
   registerSignupListRoute,
   removeSignupsForEmail,
+  parseSignup,
   saveSignup,
   signupsToCsv,
   sweepExpiredSignups,
@@ -143,6 +150,8 @@ import { toPublicPlayer } from "./publicPlayer";
 import { profileStore } from "./profile/store";
 import { PokerTables } from "./poker/table";
 import { RaubTables } from "./raub/table";
+import { RemiTables } from "./remi/table";
+import { remiServerEnabled } from "./remi/release";
 import { BelaTables, belaTargetFor } from "./bela/table";
 
 /**
@@ -203,6 +212,7 @@ const isProduction =
 
 /** Koje okruzenje ovaj proces vrti — cita ga `/health` i analitika (§43). */
 export const APP_ENV = process.env.APP_ENV ?? "development";
+const REMI_ENABLED = remiServerEnabled({ appEnv: process.env.APP_ENV, flag: process.env.REMI_ENABLED });
 const LAN_ORIGIN =
   /^https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
 
@@ -386,6 +396,8 @@ fastify.post<{ Body: { pushId?: unknown } }>("/api/push/devices/unbind", async (
 // ---- ROOMS ----
 
 type CreateRoomBody = {
+  /** Remi: kućna pravila (odluka 13). */
+  remiHouse?: unknown;
   displayName?: unknown;
   playerCount?: unknown;
   targetScore?: unknown;
@@ -393,6 +405,8 @@ type CreateRoomBody = {
   startScore?: unknown;
   tableTheme?: unknown; // podloga stola; stari klijenti je ne šalju
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
   game?: unknown; // "poker" | "raub"; bez polja = Žandar
 };
@@ -412,6 +426,7 @@ fastify.post<{ Body: CreateRoomBody }>(
         .send({ error: "playerCount mora biti 2, 3 ili 4" });
     }
     const game = parseGameId(body.game);
+    if (game === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
     // Bela je samo 2 na 2 (spec, odluka 1).
     if (game === "bela" && playerCount !== 4) {
       return reply.code(400).send({ error: "Bela se igra u 4 igrača" });
@@ -431,11 +446,19 @@ fastify.post<{ Body: CreateRoomBody }>(
       tableTheme: body.tableTheme,
       identity,
       game,
+      remiHouse: body.remiHouse,
     });
 
     return { roomId: room.id, playerId, playerSessionToken: sessionToken };
   },
 );
+
+const REMI_OFF = { error: "Remi još nije dostupan" } as const;
+
+/** Polja Remi sobe. Broj ruku ide i u `rulesConfig.targetScore` (lobi, poziv). */
+function remiRoomFields(house: unknown) {
+  return { game: "remi" as const, remi: null, remiHouse: parseRemiHouse(house) };
+}
 
 /**
  * Privatna soba sa hostom — dijele je „Igraj s prijateljima" (`/api/rooms`) i
@@ -446,8 +469,9 @@ async function createPrivateRoom(opts: {
   playerCount: 2 | 3 | 4;
   targetScore: number;
   tableTheme: unknown;
-  identity: Pick<Player, "guestId" | "platform" | "uid">;
+  identity: Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">;
   game?: GameId;
+  remiHouse?: unknown;
 }): Promise<{ room: LobbyRoom; playerId: string; sessionToken: string }> {
   const roomId = createRoomId();
   const playerId = createPlayerId();
@@ -455,6 +479,8 @@ async function createPrivateRoom(opts: {
 
   const rulesConfig = createRulesConfig(opts.playerCount);
   rulesConfig.targetScore = opts.targetScore;
+  const remi = opts.game === "remi" ? remiRoomFields(opts.remiHouse) : null;
+  if (remi) rulesConfig.targetScore = remi.remiHouse.hands;
 
   const hostPlayer: Player = {
     id: playerId,
@@ -485,6 +511,7 @@ async function createPrivateRoom(opts: {
     ...(opts.game === "poker" ? { game: "poker" as const, poker: null } : {}),
     ...(opts.game === "raub" ? { game: "raub" as const, raub: null } : {}),
     ...(opts.game === "bela" ? { game: "bela" as const, bela: null } : {}),
+    ...(remi ?? {}),
   };
 
   storeRoom(room);
@@ -519,6 +546,7 @@ fastify.get<{ Params: { roomId: string } }>(
       tableTheme: parseTableTheme(room.tableTheme),
       // E3: pozvani koji još nisu sjeli — samo javno lice.
       invites: publicInvites(room, Date.now()),
+      ...(room.game === "remi" ? { remiHouse: parseRemiHouse(room.remiHouse) } : {}),
     };
   },
 );
@@ -530,6 +558,8 @@ type JoinRequestBody = {
   games?: unknown; // igre koje klijent zna (poker); stari klijenti ne šalju
   pushId?: unknown;
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
 };
 
@@ -755,6 +785,7 @@ fastify.post<{ Params: { roomId: string }; Body: ApproveBody }>(
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
 
     fastify.log.info(
       `→ Approved ${requestId} → player ${playerId} (${req.displayName})`,
@@ -858,11 +889,14 @@ function pushPendingInvites(uid: string): void {
 }
 
 type InviteBody = {
+  remiHouse?: unknown;
   profileIds?: unknown;
   playerCount?: unknown;
   targetScore?: unknown;
   tableTheme?: unknown;
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
   game?: unknown;
 };
@@ -878,6 +912,7 @@ fastify.post<{ Body: InviteBody }>("/api/invites", async (request, reply) => {
     return reply.code(400).send({ error: "playerCount mora biti 2, 3 ili 4" });
   }
   const game = parseGameId(body.game);
+  if (game === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
   if (game === "bela" && playerCount !== 4) {
     return reply.code(400).send({ error: "Bela se igra u 4 igrača" });
   }
@@ -907,6 +942,7 @@ fastify.post<{ Body: InviteBody }>("/api/invites", async (request, reply) => {
     tableTheme: body.tableTheme,
     identity: { ...analyticsIdentity(body), uid: me.uid },
     game,
+    remiHouse: body.remiHouse,
   });
   addInvites(room, invitees);
   persistRoom(room);
@@ -978,6 +1014,7 @@ fastify.post<{
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
     return { roomId: room.id, playerId: admitted.playerId, sessionToken: admitted.sessionToken };
   },
 );
@@ -989,7 +1026,7 @@ fastify.post<{
  */
 async function admitPlayer(
   room: LobbyRoom,
-  who: { displayName: string } & Pick<Player, "guestId" | "platform" | "uid">,
+  who: { displayName: string } & Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">,
 ): Promise<{ playerId: string; sessionToken: string } | null> {
   // Ljudi imaju prioritet nad botovima: kad je bot-fill uključen, oslobodi
   // bot-sjedišta da bi novi čovjek mogao da uđe (kasnije se opet popuni).
@@ -1176,6 +1213,8 @@ fastify.get<{
 // ---- QUICK PLAY ----
 
 type QuickPlayBody = {
+  /** Remi: pravila brze igre iz podešavanja; spajaju se samo igrači istog izbora. */
+  remiHouse?: unknown;
   displayName?: unknown;
   game?: unknown; // "poker" | "raub" | "bela"; bez polja = Žandar (stari klijenti)
   /** Bela: 501 ili 1001 iz Profila (od 1.5.2); bez polja 501. */
@@ -1186,6 +1225,8 @@ type QuickPlayBody = {
   startScore?: unknown;
   tableTheme?: unknown; // podloga stola; stari klijenti je ne šalju
   guestId?: unknown; // analitika (PostHog distinctId)
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
 };
 
@@ -1198,10 +1239,11 @@ fastify.post<{ Body: QuickPlayBody }>(
     }
     const identity = { ...analyticsIdentity(request.body), ...(await optionalUid(request)) };
     const qpGame = parseGameId(request.body.game);
-    if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela") {
+    if (qpGame === "remi" && !REMI_ENABLED) return reply.code(400).send(REMI_OFF);
+    if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela" || qpGame === "remi") {
       const raubStart = qpGame === "raub" ? parseRaubQuickStartScore(request.body.startScore) : undefined;
       const belaTarget = qpGame === "bela" ? parseBelaQuickTarget(request.body.belaTarget) : undefined;
-      return seatGameQuickPlay(qpGame, displayName, request.body.tableTheme, identity, raubStart, belaTarget);
+      return seatGameQuickPlay(qpGame, displayName, request.body.tableTheme, identity, raubStart, belaTarget, request.body.remiHouse);
     }
     // Veličinu stola i cilj bira igrač (ekran `/igraj`) — oba su korisnički unos.
     const parsed = parseQuickPlayConfig(request.body);
@@ -1306,14 +1348,16 @@ fastify.post<{ Body: QuickPlayBody }>(
  * igre koji stignu, a ostala mjesta tada popunjavaju botovi.
  */
 async function seatGameQuickPlay(
-  game: "poker" | "raub" | "bela",
+  game: "poker" | "raub" | "bela" | "remi",
   displayName: string,
   tableTheme: unknown,
-  identity: Pick<Player, "guestId" | "platform" | "uid">,
+  identity: Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">,
   /** Raub: od koliko se kreće (11 ili 21); spajaju se samo igrači istog izbora. */
   raubStart: number = RAUB_QUICK_START_SCORE,
   /** Bela: do koliko se igra (501 ili 1001); spajaju se samo igrači istog izbora. */
   belaTarget: number = 501,
+  /** Remi: kućna pravila; spajaju se samo igrači istog izbora (odluka 13). */
+  remiHouse: unknown = null,
 ): Promise<{ roomId: string; playerId: string; playerSessionToken: string }> {
   const playerId = createPlayerId();
   const sessionToken = createSessionToken();
@@ -1328,7 +1372,8 @@ async function seatGameQuickPlay(
     ...identity,
   });
 
-  const tables = game === "poker" ? pokerTables : game === "raub" ? raubTables : belaTables;
+  const tables = game === "poker" ? pokerTables : game === "raub" ? raubTables : game === "remi" ? remiTables : belaTables;
+  const remi = game === "remi" ? remiRoomFields(remiHouse) : null;
   const open = getAllRooms().find(
     (r) =>
       r.game === game &&
@@ -1337,7 +1382,8 @@ async function seatGameQuickPlay(
       (r.matchingUntil ?? 0) > now &&
       r.players.length < r.rulesConfig.playerCount &&
       (game !== "raub" || r.rulesConfig.targetScore === raubStart) &&
-      (game !== "bela" || belaTargetFor(r) === belaTarget),
+      (game !== "bela" || belaTargetFor(r) === belaTarget) &&
+      (!remi || remiHouseKey(parseRemiHouse(r.remiHouse)) === remiHouseKey(remi.remiHouse)),
   );
   if (open) {
     const player = seat(open.players.length, false);
@@ -1358,6 +1404,7 @@ async function seatGameQuickPlay(
   if (game === "raub") rulesConfig.targetScore = raubStart;
   // Bela: izbor iz Profila (od 1.5.2); `belaTargetFor` čita cilj iz sobe.
   if (game === "bela") rulesConfig.targetScore = belaTarget;
+  if (remi) rulesConfig.targetScore = remi.remiHouse.hands;
   const room: LobbyRoom = {
     id: createRoomId(),
     status: "waiting",
@@ -1374,7 +1421,7 @@ async function seatGameQuickPlay(
       ? { game: "poker" as const, poker: null }
       : game === "raub"
         ? { game: "raub" as const, raub: null }
-        : { game: "bela" as const, bela: null }),
+        : (remi ?? { game: "bela" as const, bela: null })),
   };
   storeRoom(room);
   tables.openMatching(room);
@@ -1420,14 +1467,15 @@ fastify.post<{ Params: { roomId: string }; Body: StartBody }>(
       });
     }
 
-    if (room.game === "poker" || room.game === "raub" || room.game === "bela") {
+    if (room.game === "poker" || room.game === "raub" || room.game === "bela" || room.game === "remi") {
       if (room.game === "poker") pokerTables.start(room);
       else if (room.game === "raub") raubTables.start(room);
+      else if (room.game === "remi") remiTables.start(room);
       else belaTables.start(room);
       notifyDevices(
         gameStartRecipients(room),
         buildGameStartedPush({ roomId }),
-        `game_started:${room.poker?.matchId ?? room.raub?.matchId ?? room.bela?.matchId ?? roomId}`,
+        `game_started:${room.poker?.matchId ?? room.raub?.matchId ?? room.bela?.matchId ?? room.remi?.matchId ?? roomId}`,
       );
       return { success: true };
     }
@@ -1500,6 +1548,7 @@ fastify.post<{ Params: { roomId: string }; Body: BotFillBody }>(
     pokerTables.startIfFull(room);
     raubTables.startIfFull(room);
     belaTables.startIfFull(room);
+    remiTables.startIfFull(room);
 
     fastify.log.info(
       `→ Bot-fill ${enabled ? "ON" : "OFF"} room ${roomId} (${room.players.length}/${room.rulesConfig.playerCount})`,
@@ -1529,7 +1578,10 @@ type SignupBody = {
   email?: unknown;
   consentTextId?: unknown;
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
+  source?: unknown;
 };
 
 fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply) => {
@@ -1540,34 +1592,21 @@ fastify.post<{ Body: SignupBody | null }>("/api/signups", async (request, reply)
   if (!signupIpLimiter.tryHit(request.ip) || (guestId && !signupGuestLimiter.tryHit(guestId))) {
     return reply.code(429).send({ error: "Previše pokušaja. Pokušaj ponovo kasnije." });
   }
-  if (!isUpcomingGameSlug(body.game)) {
-    return reply.code(400).send({ error: "Nepoznata igra" });
-  }
-  const email = normalizeEmail(body.email);
-  if (!email) {
-    return reply.code(400).send({ error: "Neispravna e-adresa" });
-  }
-  // Nepoznat id = ustajao klijent ili lažna saglasnost; bez teksta nema pristanka.
-  if (!isConsentTextId(body.consentTextId)) {
-    return reply.code(400).send({ error: "Nedostaje saglasnost" });
+  const parsed = parseSignup(body);
+  if (!parsed.ok) {
+    return reply.code(400).send({ error: parsed.error });
   }
 
   const now = Date.now();
-  const { created } = await saveSignup({
-    game: body.game,
-    email,
-    consentTextId: body.consentTextId,
-    consentedAt: now,
-    createdAt: now,
-  });
+  const { created } = await saveSignup({ ...parsed.input, consentedAt: now, createdAt: now });
 
   // ⚠ E-adresa NIKAD u log ni u analitiku. Ponovljena prijava ne šalje događaj.
   if (created) {
     track(guestId, "signup_succeeded", {
-      game: body.game,
+      game: parsed.input.game,
       platform: parsePlatform(body.platform) ?? "web",
     });
-    fastify.log.info(`✉ Nova prijava za ${body.game}`);
+    fastify.log.info(`✉ Nova prijava za ${parsed.input.game}`);
   }
   return { created };
 });
@@ -1763,6 +1802,7 @@ const raubTables = new RaubTables({
     waitExtensionMs: WAIT_EXTENSION_MS,
     matchWindowMs: ms("RAUB_MATCH_WINDOW_MS", 2000),
   },
+  onTelemetry: (capture) => sendCaptures([capture]),
   onMatchStarted: (room) => emitMatchStarted(room),
   onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
 });
@@ -1789,29 +1829,64 @@ const belaTables = new BelaTables({
   onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
 });
 
+// ---- REMI (docs/remi-spec.md) ----
+// Tempo prikaza: REMI_PACE_PERCENT (150 = 50 % sporije) i REMI_PACE_JSON
+// ({"meldMs":1200}); klijent ga dobija u svakom stanju, pa važi i bez novog paketa.
+function remiPaceFromEnv() {
+  let overrides: unknown = {};
+  try {
+    overrides = JSON.parse(process.env.REMI_PACE_JSON || "{}");
+  } catch {
+    console.error("[remi] REMI_PACE_JSON nije ispravan JSON — koristi se podrazumijevan tempo");
+  }
+  return resolveRemiPace(ms("REMI_PACE_PERCENT", 100), overrides);
+}
+const remiTables = new RemiTables({
+  getRoom,
+  socketsIn: (roomId) => io.in(roomId).fetchSockets(),
+  persist: persistRoom,
+  fillBots: (room) => fillSeatsWithBots(room, 2),
+  emitToRoom: (roomId, event, payload) => io.to(roomId).emit(event, payload),
+  log: { info: (m) => fastify.log.info(m), error: (m) => fastify.log.error(m) },
+  timing: {
+    turnMs: ms("REMI_TURN_MS", DEFAULT_REMI_RULES.turnTimeoutSeconds * 1000),
+    pace: remiPaceFromEnv(),
+    graceMs: GRACE_MS,
+    handEndGraceMs: HAND_END_GRACE_MS,
+    pauseMs: PAUSE_MS,
+    voteMs: VOTE_MS,
+    waitExtensionMs: WAIT_EXTENSION_MS,
+    matchWindowMs: ms("REMI_MATCH_WINDOW_MS", 2000),
+  },
+  onMatchStarted: (room) => emitMatchStarted(room),
+  onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
+});
+
 // ---- BOT MOVE TIMERS ----
 // roomId → timeout. Kad je bot na potezu, server interno odigra potez.
 const botMoveTimers = new Map<string, NodeJS.Timeout>();
 
-// Kašnjenje bot poteza po situaciji i tieru (§41.1). Globalni okviri (zahtjev):
-//   firstMove 3–5s, normal 2.5–7s, lastCard 1.5–2.5s — randomizirano unutar benda.
+// Kašnjenje bot poteza po situaciji i tieru (§41.1). Globalni okviri:
+//   firstMove 2.4–4s, normal 2–5.6s, lastCard 1.2–2s — randomizirano unutar benda.
+// 29.11.2026: sve × 0,8 (odluka vlasnika, „botovi 20 % brži"; prije 3–5 / 2.5–7 / 1.5–2.5 s).
 // Tier zadržava "ličnost": tier 1 = impulsivan (brži kraj), tier 3 = promišljen
-// (sporiji kraj), uvijek unutar globalnih okvira.
+// (sporiji kraj), uvijek unutar globalnih okvira. Bot upisuje timing u snapshot,
+// pa hidrirane sobe zadržavaju staru brzinu do kraja partije.
 const BOT_MOVE_TIMING: Record<BotSkillTier, BotMoveTiming> = {
   1: {
-    firstMove: { minMs: 3000, maxMs: 4000 },
-    normal:    { minMs: 2500, maxMs: 5000 },
-    lastCard:  { minMs: 1500, maxMs: 2000 },
+    firstMove: { minMs: 2400, maxMs: 3200 },
+    normal:    { minMs: 2000, maxMs: 4000 },
+    lastCard:  { minMs: 1200, maxMs: 1600 },
   },
   2: {
-    firstMove: { minMs: 3300, maxMs: 4500 },
-    normal:    { minMs: 3000, maxMs: 6000 },
-    lastCard:  { minMs: 1600, maxMs: 2200 },
+    firstMove: { minMs: 2640, maxMs: 3600 },
+    normal:    { minMs: 2400, maxMs: 4800 },
+    lastCard:  { minMs: 1280, maxMs: 1760 },
   },
   3: {
-    firstMove: { minMs: 3800, maxMs: 5000 },
-    normal:    { minMs: 3500, maxMs: 7000 },
-    lastCard:  { minMs: 1800, maxMs: 2500 },
+    firstMove: { minMs: 3040, maxMs: 4000 },
+    normal:    { minMs: 2800, maxMs: 5600 },
+    lastCard:  { minMs: 1440, maxMs: 2000 },
   },
 };
 
@@ -2129,6 +2204,10 @@ async function handlePlayerDisconnect(
     await raubTables.onDisconnect(roomId, playerId);
     return;
   }
+  if (getRoom(roomId)?.game === "remi") {
+    await remiTables.onDisconnect(roomId, playerId);
+    return;
+  }
   if (getRoom(roomId)?.game === "bela") {
     await belaTables.onDisconnect(roomId, playerId);
     return;
@@ -2142,6 +2221,15 @@ async function handlePlayerDisconnect(
   if (player.connectionStatus === "abandoned") return;
 
   player.connectionStatus = "reconnecting";
+  // Sam sa botovima: sto odmah stane i čeka ga (`afterDisconnect`).
+  if (afterDisconnect(room.gameState) === "pause_solo") {
+    const pending = disconnectTimers.get(playerId);
+    if (pending) clearTimeout(pending);
+    disconnectTimers.delete(playerId);
+    fastify.log.info(`📶 Player ${playerId} reconnecting (sam sa botovima, sto čeka)`);
+    await enterPause(roomId, AFK_CONFIG.soloPauseMs);
+    return;
+  }
   // Potez se ne mijenja → sat teče dalje (B2), samo stolu javi status.
   await emitGameState(roomId);
   fastify.log.info(`📶 Player ${playerId} reconnecting...`);
@@ -2186,6 +2274,8 @@ async function onGraceExpired(
   if (outcome === "abandon") {
     // Sto pun botova: nema koga pitati, raspusti bez glasanja (PRD v3.1 #5).
     await enterAbandoned(roomId);
+  } else if (outcome === "pause_solo") {
+    await enterPause(roomId, AFK_CONFIG.soloPauseMs);
   } else if (outcome === "pause") {
     await enterPause(roomId);
   } else if (outcome === "wait_hand_end") {
@@ -2223,20 +2313,24 @@ async function handleTurnTimeout(roomId: string): Promise<void> {
 
 // ---- ANALITIKA (docs/analytics.md) ----
 // Odluke (ko, šta, sa kojim parametrima) žive u `analytics.ts`; ovdje su samo
-// guard-ovi i slanje. Guard je in-memory: restart ga briše, ali hidrirana soba
-// ne ponavlja prelaz faze koji okida događaj, pa duplikat traži rijedak slučaj.
+// guard-ovi i slanje. Raub dodatno čuva guard u snapshotu; ostali su in-memory.
 const analyticsEmitted = new Set<string>();
-/** Kad je meč počeo — za `duration_ms`. Restart ga briše; tad trajanje izostaje. */
+/** Kad je meč počeo — Raub dodatno čuva vrijeme u snapshotu sobe. */
 const matchStartTimes = new Map<string, number>();
 
 /** guestId + platforma iz tijela zahtjeva, samo ako su ispravni. */
 function analyticsIdentity(body: {
   guestId?: unknown;
+  playRequestId?: unknown;
+  startScoreSource?: unknown;
   platform?: unknown;
-}): Pick<Player, "guestId" | "platform"> {
+}): Pick<Player, "guestId" | "platform" | "playRequestId" | "startScoreSource"> {
   const guestId = parseGuestId(body.guestId);
   const platform = parsePlatform(body.platform);
-  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}) };
+  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}),
+    ...(telemetryId(body.playRequestId) ? { playRequestId: telemetryId(body.playRequestId)! } : {}),
+    startScoreSource: raubScoreSource(body.startScoreSource),
+  };
 }
 
 function roomMode(room: LobbyRoom): MatchMode {
@@ -2261,11 +2355,23 @@ function emitMatchStarted(room: LobbyRoom): void {
     return;
   }
   if (room.raub) {
+    const telemetry = initRaubTelemetry(room, Date.now(), false);
+    if (telemetry.startSent) return;
+    telemetry.startSent = true;
+    persistRoom(room);
     const key = `start:${room.raub.matchId}`;
     if (analyticsEmitted.has(key)) return;
     analyticsEmitted.add(key);
     matchStartTimes.set(room.raub.matchId, Date.now());
-    sendCaptures(pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub"));
+    sendCaptures(enrichRaubCaptures(room, pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub")));
+    return;
+  }
+  if (room.remi) {
+    const key = `start:${room.remi.matchId}`;
+    if (analyticsEmitted.has(key)) return;
+    analyticsEmitted.add(key);
+    matchStartTimes.set(room.remi.matchId, Date.now());
+    sendCaptures(pokerMatchStartedEvents(raubMatchLike(room.remi), room.players, roomMode(room), "remi"));
     return;
   }
   if (room.bela) {
@@ -2317,12 +2423,13 @@ function endMatchCaptures(
  * a napuštanje onima koji su otišli ili su bili AFK — isto pravilo kao PostHog.
  *
  * `stalled`: niko nije pritisnuo „Sljedeća ruka" u roku; trajanje se računa
- * do kraja zadnje ruke (`handEndedAt`), ne do zatvaranja.
+ * do kraja zadnje ruke (`handEndedAt`), ne do zatvaranja. `awaySince`: jedini
+ * čovjek je otpao i nije se vratio; trajanje se računa do tada (`away`).
  */
 function emitMatchEnded(
   room: LobbyRoom,
   reason: MatchEndReason,
-  extra: { stalled?: boolean } = {},
+  extra: { stalled?: boolean; awaySince?: number | undefined; endTrigger?: RaubEndTrigger } = {},
 ): void {
   const seat = room.poker
     ? { game: "poker" as const, like: room.poker, seats: room.poker.seats }
@@ -2330,13 +2437,22 @@ function emitMatchEnded(
       ? { game: "raub" as const, like: raubMatchLike(room.raub), seats: room.raub.seats }
       : room.bela
         ? { game: "bela" as const, like: belaMatchLike(room.bela), seats: room.bela.seats }
-        : null;
+        : room.remi
+          ? { game: "remi" as const, like: raubMatchLike(room.remi), seats: room.remi.seats }
+          : null;
   const matchId = seat ? seat.like.matchId : room.gameState?.matchId;
   if (!matchId) return;
+  const rt = room.raub ? initRaubTelemetry(room, Date.now(), false) : undefined;
+  if (rt?.endSent) return;
+  if (room.raub) {
+    sendCaptures(observeRaub(room));
+    rt!.endSent = true;
+    persistRoom(room);
+  }
   const key = `end:${matchId}`;
   if (analyticsEmitted.has(key)) return;
   analyticsEmitted.add(key);
-  const startedAt = matchStartTimes.get(matchId);
+  const startedAt = rt?.startedAt ?? matchStartTimes.get(matchId);
   matchStartTimes.delete(matchId);
 
   const stalled = extra.stalled === true;
@@ -2344,7 +2460,8 @@ function emitMatchEnded(
     mode: roomMode(room),
     reason,
     startedAt,
-    now: stalled && room.handEndedAt !== undefined ? room.handEndedAt : Date.now(),
+    now: extra.awaySince ?? (stalled && room.handEndedAt !== undefined ? room.handEndedAt : Date.now()),
+    away: extra.awaySince !== undefined,
     counts: countsFor(room, matchId),
     stalled,
   };
@@ -2355,7 +2472,9 @@ function emitMatchEnded(
   const outcomeBase = { reason, counts: opts.counts, mode: opts.mode, startedAt, now: opts.now };
 
   if (seat) {
-    endMatchCaptures(room, pokerMatchEndedEvents(seat.like, room.players, opts, seat.game), seat.game, startedAt);
+    const captures = pokerMatchEndedEvents(seat.like, room.players, opts, seat.game);
+    const trigger = extra.endTrigger ?? rt?.endTrigger ?? (reason === "completed" ? "target_reached" : "unknown");
+    endMatchCaptures(room, seat.game === "raub" ? enrichRaubCaptures(room, captures, trigger) : captures, seat.game, startedAt);
     const seatNo = new Map(seat.seats.map((x, i) => [x.playerId, "seatNo" in x ? x.seatNo : i]));
     const placeById = new Map(seat.like.seats.map((x) => [x.playerId, x.place]));
     const outcomes = matchOutcomes({
@@ -2367,7 +2486,7 @@ function emitMatchEnded(
         .filter((p) => seatNo.has(p.id))
         .map((p) => ({ ...p, teamId: seat.game === "bela" ? seatNo.get(p.id)! % 2 : undefined })),
       hands: seat.like.handNo,
-      target: room.raub?.rules.startScore ?? room.bela?.rules.targetScore,
+      target: room.raub?.rules.startScore ?? room.bela?.rules.targetScore ?? (room.remi ? room.rulesConfig.targetScore : undefined),
       placeOf: (id) => placeById.get(id) ?? null,
       raubScores: room.raub ? Object.fromEntries(room.raub.seats.map((x) => [x.playerId, x.score])) : undefined,
     });
@@ -2475,9 +2594,9 @@ function routeTurnTimers(roomId: string): void {
   } else {
     clearTurnTimer(roomId);
     clearBotTimer(roomId);
-    // Kraj ruke NE napreduje automatski — HOST pokreće sljedeću ruku dugmetom
-    // ("Sljedeća ruka →" → game:nextHand). Ranije: auto-advance posle 4s u bot
-    // partijama; uklonjeno na zahtjev (igrač kontroliše tempo).
+    // Kraj ruke: sljedeću ruku pokreće HOST dugmetom (game:nextHand). Kad za
+    // stolom sjede bar dva čovjeka, kreće i sama poslije `nextHandAutoMs`
+    // (armStallTimer); sam protiv botova — samo host, uz rok `nextHandIdleMs`.
   }
 }
 
@@ -2494,8 +2613,24 @@ function armStallTimer(roomId: string): void {
   const gs = room?.gameState;
   if (!room || !gs || gs.phase !== "hand_finished" || stallTimers.has(roomId)) return;
   room.handEndedAt ??= Date.now();
-  if (!stallApplies(gs.players)) return; // ljudi za stolom: host kontroliše, bez roka
   const handNumber = gs.handNumber;
+  const autoAt = nextHandAt(room, gs.players);
+  if (autoAt !== undefined) {
+    // Bar dva čovjeka: ruka kreće sama, da host koji ode ne zaglavi ostale.
+    stallTimers.set(
+      roomId,
+      setTimeout(() => {
+        stallTimers.delete(roomId);
+        const r = getRoom(roomId);
+        if (r?.gameState?.phase !== "hand_finished" || r.gameState.handNumber !== handNumber) return;
+        fastify.log.info(`⏭ Room ${roomId}: sljedeća ruka sama (rok ${AFK_CONFIG.nextHandAutoMs} ms)`);
+        startNextHand(r);
+        void broadcastGameState(roomId);
+      }, Math.max(0, autoAt - Date.now())),
+    );
+    return;
+  }
+  if (!stallApplies(gs.players)) return;
   const delay = Math.max(0, room.handEndedAt + AFK_CONFIG.nextHandIdleMs - Date.now());
   stallTimers.set(
     roomId,
@@ -2509,6 +2644,13 @@ function armStallTimer(roomId: string): void {
   );
 }
 
+/** Kad sljedeća ruka Žandara kreće sama (za brojčanik), samo na rezultatu ruke. */
+function zandarNextHandAt(room: NonNullable<ReturnType<typeof getRoom>>): number | undefined {
+  const gs = room.gameState;
+  if (gs?.phase !== "hand_finished") return undefined;
+  return nextHandAt(room, gs.players);
+}
+
 function clearStallTimer(roomId: string): void {
   const t = stallTimers.get(roomId);
   if (t) clearTimeout(t);
@@ -2520,7 +2662,9 @@ function clearStallTimer(roomId: string): void {
  *
  *  playing ──disconnect──▶ playing + "reconnecting"   (grace, partija teče)
  *          ──GRACE_MS───▶ paused_for_reconnect        (ili odmah abandoned
- *                                                      ako nema drugog čovjeka)
+ *                                                      ako nema povezanog čovjeka)
+ *  Sam čovjek sa botovima (`soloWithBots`): disconnect ──▶ paused_for_reconnect
+ *  odmah, `soloPauseMs` (10 min), pa abandoned bez glasanja.
  *          ──PAUSE_MS───▶ abandon_vote
  *          ──VOTE_MS────▶ abandoned  (osim ako neko glasa "čekaj")
  *
@@ -2563,7 +2707,9 @@ async function onPauseDeadline(roomId: string): Promise<void> {
   if (!gs) return;
 
   if (gs.phase === "paused_for_reconnect") {
-    await enterVote(roomId);
+    if (afterPauseDeadline(gs) === "abandon") {
+      await enterAbandoned(roomId, { awaySince: gs.pauseStartedAt });
+    } else await enterVote(roomId);
     return;
   }
   if (gs.phase === "abandon_vote") {
@@ -2616,6 +2762,10 @@ async function leaveSeat(roomId: string, playerId: string): Promise<void> {
     await raubTables.leave(roomId, playerId);
     return;
   }
+  if (room?.game === "remi") {
+    await remiTables.leave(roomId, playerId);
+    return;
+  }
   if (room?.game === "bela") {
     await belaTables.leave(roomId, playerId);
     return;
@@ -2661,7 +2811,10 @@ async function enterVote(roomId: string): Promise<void> {
   fastify.log.info(`🗳 Room ${roomId} abandon vote started`);
 }
 
-async function enterAbandoned(roomId: string, extra: { stalled?: boolean } = {}): Promise<void> {
+async function enterAbandoned(
+  roomId: string,
+  extra: { stalled?: boolean; awaySince?: number | undefined } = {},
+): Promise<void> {
   const room = getRoom(roomId);
   if (!room?.gameState) return;
   const gs = room.gameState;
@@ -2753,12 +2906,17 @@ async function emitGameState(roomId: string): Promise<void> {
 
   const deadline =
     gs.phase === "playing" ? turnDeadlines.get(roomId) : undefined;
+  const nextHand = zandarNextHandAt(room);
   const socketsInRoom = await io.in(roomId).fetchSockets();
   for (const socket of socketsInRoom) {
     const viewerPlayerId = socket.data.playerId;
     if (typeof viewerPlayerId !== "string") continue;
     const privateState = buildPrivateGameStateView(gs, viewerPlayerId);
-    socket.emit("game:state", { ...privateState, turnDeadline: deadline });
+    socket.emit("game:state", {
+      ...privateState,
+      turnDeadline: deadline,
+      ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
+    });
   }
 
   // §43: hand/match završetak (jednom po matchId, po svakom čovjeku, sa sastavom
@@ -2929,6 +3087,7 @@ io.on("connection", (socket) => {
       if (room.poker) await pokerTables.onSubscribe(roomId, playerId, socket);
       if (room.raub) await raubTables.onSubscribe(roomId, playerId, socket);
       if (room.bela) await belaTables.onSubscribe(roomId, playerId, socket);
+      if (room.remi) await remiTables.onSubscribe(roomId, playerId, socket);
 
       if (room.gameState) {
         // Svježa soba jos nije prošla kroz broadcastGameState, pa rok ne postoji.
@@ -2940,6 +3099,7 @@ io.on("connection", (socket) => {
           await emitGameState(roomId);
         } else {
           const deadline = turnDeadlines.get(roomId);
+          const nextHand = zandarNextHandAt(room);
           const privateState = buildPrivateGameStateView(
             room.gameState,
             playerId,
@@ -2947,6 +3107,7 @@ io.on("connection", (socket) => {
           socket.emit("game:state", {
             ...privateState,
             turnDeadline: deadline,
+            ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
           });
         }
 
@@ -2986,6 +3147,19 @@ io.on("connection", (socket) => {
         return;
       }
       ack?.(await raubTables.act(roomId, playerId, raw));
+    }),
+  );
+
+  socket.on(
+    "remi:action",
+    guarded("remi:action", fastify.log, async (raw, ack) => {
+      const playerId = socket.data.playerId;
+      const roomId = socket.data.roomId;
+      if (typeof playerId !== "string" || typeof roomId !== "string") {
+        ack?.({ ok: false, error: "NOT_SUBSCRIBED" });
+        return;
+      }
+      ack?.(await remiTables.act(roomId, playerId, raw));
     }),
   );
 
@@ -3072,7 +3246,11 @@ io.on("connection", (socket) => {
 
       const room = getRoom(roomId);
       if (room?.game === "raub") {
-        ack?.(await raubTables.nextHand(roomId, playerId));
+        ack?.(await raubTables.nextHand(roomId, playerId, _payload));
+        return;
+      }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.nextHand(roomId, playerId));
         return;
       }
       if (room?.game === "bela") {
@@ -3140,6 +3318,10 @@ io.on("connection", (socket) => {
       }
       if (room?.game === "raub") {
         ack?.(raubTables.rematch(roomId, playerId));
+        return;
+      }
+      if (room?.game === "remi") {
+        ack?.(remiTables.rematch(roomId, playerId));
         return;
       }
       if (room?.game === "bela") {
@@ -3236,6 +3418,10 @@ io.on("connection", (socket) => {
         ack?.(await raubTables.waitMore(roomId));
         return;
       }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.waitMore(roomId));
+        return;
+      }
       if (room?.game === "bela") {
         ack?.(await belaTables.waitMore(roomId));
         return;
@@ -3273,6 +3459,10 @@ io.on("connection", (socket) => {
       const room = getRoom(roomId);
       if (room?.game === "raub") {
         ack?.(await raubTables.castVote(roomId, playerId, vote));
+        return;
+      }
+      if (room?.game === "remi") {
+        ack?.(await remiTables.castVote(roomId, playerId, vote));
         return;
       }
       if (room?.game === "bela") {
@@ -3339,6 +3529,10 @@ try {
         raubTables.rearm(room);
         continue;
       }
+      if (room?.game === "remi") {
+        remiTables.rearm(room);
+        continue;
+      }
       if (room?.game === "bela") {
         belaTables.rearm(room);
         continue;
@@ -3358,7 +3552,12 @@ try {
         armPauseTimer(id);
       }
       // Rok za „Sljedeća ruka" teče od `handEndedAt` (soba bez njega: od sad).
-      if (phase === "hand_finished") armStallTimer(id);
+      if (room?.gameState && phase === "hand_finished") {
+        if (stallApplies(room.gameState.players)) armStallTimer(id);
+        // Bar dva čovjeka: rok kreće iznova kad se prvi vrati (room:subscribe).
+        // Od starog `handEndedAt` ruka bi krenula odmah i server bi igrao za odsutne.
+        else delete room.handEndedAt;
+      }
     }
   }
 } catch (err) {
@@ -3379,7 +3578,11 @@ const closeSweptMatch = (room: LobbyRoom) => {
   if (pokerPhase === "betting" || pokerPhase === "hand_complete") emitMatchEnded(room, "abandoned");
   const raubPhase = room.raub?.phase;
   if (raubPhase === "playing" || raubPhase === "hand_complete") {
-    emitMatchEnded(room, "abandoned", { stalled: raubPhase === "hand_complete" });
+    emitMatchEnded(room, "abandoned", { stalled: raubPhase === "hand_complete", endTrigger: "sweeper" });
+  }
+  const remiPhase = room.remi?.phase;
+  if (remiPhase === "playing" || remiPhase === "hand_complete") {
+    emitMatchEnded(room, "abandoned", { stalled: remiPhase === "hand_complete" });
   }
   const belaPhase = room.bela?.phase;
   if (belaPhase === "playing" || belaPhase === "hand_complete") {

@@ -141,7 +141,7 @@ Svaka faza ima ulazni uslov, rad i izlaz. Iznose budžeta određuje vlasnik; ovd
 ### Faza 2 — povratak na glavnoj igri (ulaz: izabrana glavna igra)
 - Iz podataka izvesti prag aktivacije (§2.1).
 - Smanjiti napuštene mečeve (22.11.2026: Raub 41 %, Žandar 38 %). Razložiti ih na izlazak, vezu i tajmer.
-- Push v2 podsjetnici (`PUSH_REMINDERS=1`) sa kontrolnom grupom, presuda o D7 sa n ≥ 100 po grupi (SPEC_PUSH_V2).
+- Push v2 podsjetnici (`PUSH_REMINDERS=1`) sa kontrolnom grupom. **Dopuna 4.12.2026:** [plan mjerenja](PUSH_RETENTION_MJERENJE.md) definiše primarni povratak igranju u 24h od prve kvalifikovane prilike, na svim dodijeljenim korisnicima, uz kasniji retention. Sam n ≥ 100 nije dovoljan za dokaz malog efekta; potreban uzorak odrediti unaprijed. PMF D7 ostaje zaseban cilj. Test trenutka pitanja (prva/druga partija ili naredni dan) ide poslije zaključivanja direct/soft testa.
 - Prvi dan igrača: tempo botova i težina za nove igrače (DDA i kriva pobjeda su u PRD-u, nisu urađene).
 - **Izlaz:** D1 ≥ 35 % i D7 ≥ 15 % na glavnoj igri, n ≥ 100.
 

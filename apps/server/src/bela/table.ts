@@ -2,6 +2,7 @@ import {
   BELA_QUICKPLAY_TARGET,
   DEFAULT_BELA_BOT_CONFIG,
   applyBelaAction,
+  belaBotConfigFor,
   belaBotThinkMs,
   createBelaMatch,
   createBelaRules,
@@ -11,6 +12,7 @@ import {
   selectBelaBotAction,
   startBelaHand,
 } from "@zandar/game-core";
+import type { BelaBotConfig } from "@zandar/game-core";
 import type {
   AbandonVote,
   BelaActionRequest,
@@ -22,15 +24,17 @@ import type {
 import type { LobbyRoom } from "../rooms";
 import { toPublicPlayer } from "../publicPlayer";
 import {
+  afterDisconnect,
   afterGrace,
   afterLeave,
+  afterPauseDeadline,
   connectedHumans,
   hasReconnectingHuman,
   resolveVote,
   resolveVoteTimeout,
 } from "../pause";
 import { cryptoRng } from "../poker/table";
-import { AFK_CONFIG, countMove, stallApplies } from "../afk";
+import { AFK_CONFIG, countMove, nextHandAt, stallApplies } from "../afk";
 
 /**
  * Bela sto na serveru (docs/bela-spec.md, faza 3).
@@ -41,7 +45,8 @@ import { AFK_CONFIG, countMove, stallApplies } from "../afk";
  *
  *  - uvijek 4 igrača, 2 na 2; timovi po redu ulaska: mjesta 0 i 2 protiv 1 i 3
  *    (isto kao 4P Žandar, `seatIndex % 2`)
- *  - sljedeću ruku pokreće host (`game:nextHand`), kao Žandar i Raub
+ *  - sljedeću ruku pokreće host (`game:nextHand`), kao Žandar i Raub; sa bar
+ *    dva čovjeka kreće i sama poslije 30 s (29.11.2026, `nextHandAt`)
  *  - prekid veze i izlazak: pauza i glasanje kao Žandar (PRD v2 §32); odluke su
  *    iste čiste funkcije iz `pause.ts`, rokovi su apsolutni u stanju
  */
@@ -64,6 +69,10 @@ export interface BelaTiming {
   waitExtensionMs: number;
   /** Rok za „Sljedeća ruka" (`AFK_CONFIG.nextHandIdleMs`); opciono — testovi ga skraćuju. */
   nextHandIdleMs?: number;
+  /** Bar dva čovjeka: sljedeća ruka kreće sama (`AFK_CONFIG.nextHandAutoMs`); opciono. */
+  nextHandAutoMs?: number;
+  /** Sam sa botovima, veza pukla usred ruke (`AFK_CONFIG.soloPauseMs`); opciono. */
+  soloPauseMs?: number;
   /** Quick Play: prozor za druge prave igrače (isto kao Raub). */
   matchWindowMs: number;
 }
@@ -82,7 +91,7 @@ export interface BelaDeps {
   /** Test: brže odluke bota. */
   botThinkMs?: () => number;
   onMatchStarted?(room: LobbyRoom): void;
-  onMatchEnded?(room: LobbyRoom, reason: "completed" | "abandoned", extra?: { stalled?: boolean }): void;
+  onMatchEnded?(room: LobbyRoom, reason: "completed" | "abandoned", extra?: { stalled?: boolean; awaySince?: number | undefined }): void;
 }
 
 /** Ciljevi koje privatni sto prihvata (P-16); Quick Play 501 ili 1001 (od 1.5.2). */
@@ -102,6 +111,13 @@ export function belaTargetFor(room: Pick<LobbyRoom, "isPublic" | "rulesConfig">)
 }
 
 const SUITS: readonly Suit[] = ["hearts", "spades", "diamonds", "clubs"];
+
+/** Config bota po ulozi: partner čovjeka ne griješi namjerno (odluka 21). */
+export function belaBotConfig(room: Pick<LobbyRoom, "players">, state: Pick<BelaGameState, "seats">, playerId: string): BelaBotConfig {
+  const humans = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
+  const humanTeams = new Set(state.seats.filter((s) => humans.has(s.playerId)).map((s) => s.team as number));
+  return belaBotConfigFor(state.seats.find((s) => s.playerId === playerId)!.team, humanTeams);
+}
 
 /** Mrežni ulaz → namjera. Nevalidno = null (nikad izuzetak u handleru). */
 export function parseBelaAction(raw: unknown): BelaActionRequest | null {
@@ -154,6 +170,8 @@ export class BelaTables {
   private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Sobe koje se upravo zatvaraju kao zaglavljene — `stalled` u `match_ended`. */
   private readonly stalled = new Set<string>();
+  /** Sobe koje se zatvaraju jer se jedini čovjek nije vratio → kad je otpao. */
+  private readonly awaySince = new Map<string, number>();
   /** roomId → za koji potez je tajmer naoružan (da broadcast ne resetuje sat). */
   private readonly armedFor = new Map<string, string>();
   private readonly deadlines = new Map<string, number>();
@@ -229,13 +247,25 @@ export class BelaTables {
     const s = room.bela;
     if (!s) return null;
     const deadline = s.phase === "playing" && !s.interruption ? this.deadlines.get(room.id) : undefined;
+    const nextHand = this.autoNextHandAt(room);
     return {
       ...getBelaView(s, viewerId),
       // `teamId` ostaje: Bela je timska, a soba ga daje po `seatIndex % 2` — isto kao motor.
       players: room.players.map((p) => toPublicPlayer(p)),
       interruption: s.interruption ?? null,
       ...(deadline !== undefined ? { turnDeadline: deadline } : {}),
+      ...(nextHand !== undefined ? { nextHandAt: nextHand } : {}),
     };
+  }
+
+  /** Kad sljedeća ruka kreće sama (bar dva čovjeka), samo dok se čeka na rezultatu ruke. */
+  private autoNextHandAt(room: LobbyRoom): number | undefined {
+    const s = room.bela;
+    if (!s || s.phase !== "hand_complete" || s.interruption) return undefined;
+    return nextHandAt(room, room.players, {
+      ...AFK_CONFIG,
+      nextHandAutoMs: this.deps.timing.nextHandAutoMs ?? AFK_CONFIG.nextHandAutoMs,
+    });
   }
 
   async broadcast(roomId: string): Promise<void> {
@@ -299,6 +329,7 @@ export class BelaTables {
       }
       this.deps.onMatchEnded?.(room, s.phase === "match_finished" ? "completed" : "abandoned", {
         stalled: this.stalled.has(room.id),
+        awaySince: this.awaySince.get(room.id),
       });
     }
   }
@@ -318,10 +349,22 @@ export class BelaTables {
     }
     if (this.stallTimers.has(room.id)) return;
     room.handEndedAt ??= Date.now();
-    if (!stallApplies(room.players)) return; // ljudi za stolom: host kontroliše, bez roka
+    const dealNo = s.dealNo;
+    const autoAt = this.autoNextHandAt(room);
+    if (autoAt !== undefined) {
+      // Bar dva čovjeka: ruka kreće sama, da host koji ode ne zaglavi ostale.
+      this.stallTimers.set(
+        room.id,
+        setTimeout(() => {
+          this.stallTimers.delete(room.id);
+          void this.autoNextHand(room.id, dealNo);
+        }, Math.max(0, autoAt - Date.now())),
+      );
+      return;
+    }
+    if (!stallApplies(room.players)) return;
     const idleMs = this.deps.timing.nextHandIdleMs ?? AFK_CONFIG.nextHandIdleMs;
     const delay = Math.max(0, room.handEndedAt + idleMs - Date.now());
-    const dealNo = s.dealNo;
     this.stallTimers.set(
       room.id,
       setTimeout(() => {
@@ -347,6 +390,15 @@ export class BelaTables {
     this.stalled.delete(roomId);
   }
 
+  private async autoNextHand(roomId: string, dealNo: number): Promise<void> {
+    const room = this.deps.getRoom(roomId);
+    const s = room?.bela;
+    if (!room || !s || s.phase !== "hand_complete" || s.interruption || s.dealNo !== dealNo) return;
+    this.deps.log.info(`⏭ Bela sto ${roomId}: sljedeća ruka sama`);
+    this.dealNext(room);
+    await this.broadcast(roomId);
+  }
+
   private botAct(roomId: string, pid: string): void {
     this.actTimers.delete(roomId);
     this.armedFor.delete(roomId);
@@ -354,7 +406,8 @@ export class BelaTables {
     const s = room?.bela;
     if (!room || !s || s.phase !== "playing" || s.interruption || s.currentPlayerId !== pid) return;
     try {
-      room.bela = applyBelaAction(s, pid, selectBelaBotAction(getBelaView(s, pid), DEFAULT_BELA_BOT_CONFIG, this.rng));
+      const config = belaBotConfig(room, s, pid);
+      room.bela = applyBelaAction(s, pid, selectBelaBotAction(getBelaView(s, pid), config, this.rng));
     } catch (err) {
       // Bot nema AFK rok: pad odluke ne smije zaglaviti sto.
       this.deps.log.error(`Bela bot ${pid} u ${roomId}: ${err} — auto akcija`);
@@ -539,6 +592,7 @@ export class BelaTables {
     if (!room || !s || player?.connectionStatus !== "reconnecting") return;
     const outcome = afterGrace({ phase: belaPausePhase(s), players: room.players }, handEndWaited);
     if (outcome === "abandon") await this.abandon(roomId);
+    else if (outcome === "pause_solo") await this.pauseSolo(roomId);
     else if (outcome === "pause") await this.pause(roomId);
     else if (outcome === "wait_hand_end") {
       this.armGrace(roomId, playerId, this.deps.timing.handEndGraceMs, true);
@@ -552,6 +606,11 @@ export class BelaTables {
     const player = room.players.find((p) => p.id === playerId);
     if (!player || player.isBot || player.connectionStatus === "abandoned") return;
     player.connectionStatus = "reconnecting";
+    if (afterDisconnect({ phase: belaPausePhase(room.bela), players: room.players }) === "pause_solo") {
+      this.clearGrace(roomId, playerId);
+      await this.pauseSolo(roomId);
+      return;
+    }
     await this.broadcast(roomId);
     this.armGrace(roomId, playerId, this.deps.timing.graceMs, false);
   }
@@ -604,7 +663,11 @@ export class BelaTables {
     const it = room?.bela?.interruption;
     if (!room || !it) return;
     if (it.kind === "paused") {
-      await this.vote(roomId);
+      if (afterPauseDeadline(room) === "abandon") {
+        this.awaySince.set(roomId, it.startedAt);
+        await this.abandon(roomId);
+        this.awaySince.delete(roomId);
+      } else await this.vote(roomId);
       return;
     }
     const voterIds = connectedHumans(room.players).map((p) => p.id);
@@ -620,6 +683,11 @@ export class BelaTables {
     await this.broadcast(roomId); // gasi sat poteza (route)
     this.armPause(roomId);
     this.deps.log.info(`⏸ Bela ${roomId} pauza ${Math.round(durationMs / 1000)}s`);
+  }
+
+  /** Sam sa botovima: sto čeka jedinog čovjeka (samo tada — `soloWithBots`). */
+  private pauseSolo(roomId: string): Promise<void> {
+    return this.pause(roomId, this.deps.timing.soloPauseMs ?? AFK_CONFIG.soloPauseMs);
   }
 
   private async vote(roomId: string): Promise<void> {

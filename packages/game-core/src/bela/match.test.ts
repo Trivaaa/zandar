@@ -96,6 +96,9 @@ const DECL_DEAL: Record<string, Card[]> = {
   d: [H("Q"), H("K"), S("K"), D("9"), D("J"), D("K"), C("J"), C("Q")],
 };
 
+/** Partija prije odluke 20 (stari snapshot): prijava uz vlastitu prvu kartu. */
+const ODLUKA_9 = { declareOnTrumpCall: false } as const;
+
 const ids = (cards: Card[]) => cards.map((x) => x.id).sort();
 
 // ---- dijeljenje i zvanje aduta ----
@@ -260,8 +263,8 @@ describe("bela tok ruke i bodovanje", () => {
     }
   });
 
-  it("zvanja: prijava uz prvu kartu, pokazuju se tek poslije prvog štiha (P-6)", () => {
-    let s = match({ deck: deckFor("d", DECL_DEAL) });
+  it("odluka 9 (stari snapshot): prijava uz prvu kartu, karte poslije prvog štiha (P-6)", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL), rules: ODLUKA_9 });
     s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
     expect(getBelaView(s, "a").myDeclarations.map((d) => d.points)).toEqual([50]);
     s = applyBelaAction(s, "a", getBelaAutoAction(s, "a")!);
@@ -272,8 +275,8 @@ describe("bela tok ruke i bodovanje", () => {
     expect(shown.find((p) => p.playerId === "a")!.declarations[0]!.points).toBe(50);
   });
 
-  it("„”: igrač se odriče zvanja", () => {
-    let s = match({ deck: deckFor("d", DECL_DEAL) });
+  it("odluka 9: igrač se odriče zvanja („Ne zovem“)", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL), rules: ODLUKA_9 });
     s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
     const auto = getBelaAutoAction(s, "a")!;
     s = applyBelaAction(s, "a", { ...auto, declare: false } as typeof auto);
@@ -367,7 +370,7 @@ describe("bela tok ruke i bodovanje", () => {
 
 describe("bela pogled: zvanja i bela", () => {
   it("canDeclare: svi u prvom štihu do svoje prve karte, bez obzira na potez", () => {
-    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    let s = match({ deck: deckFor("d", DECL_DEAL), rules: ODLUKA_9 });
     expect(getBelaView(s, "a").canDeclare).toBe(false);
     s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
     expect(s.currentPlayerId).toBe("a");
@@ -436,5 +439,51 @@ describe("bela auto-potez (istek roka)", () => {
     const a = getBelaAutoAction(s, "a")!;
     expect(a).toMatchObject({ type: "play", declare: true });
     expect(getBelaAutoAction(s, "b")).toBeNull();
+  });
+});
+
+// ---- odluka 20: zvanja se vide prije prve karte ----
+
+describe("bela odluka 20: zvanja čim je adut zvan", () => {
+  it("svi vide „Zove 50” i ko boduje prije ijedne karte, karte tek poslije prvog štiha", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    expect(s.tricks[0]!.plays).toHaveLength(0);
+    for (const viewer of IDS) {
+      const v = getBelaView(s, viewer);
+      expect(v.seats.map((x) => x.declaredPoints)).toEqual([50, 0, 0, 0]);
+      expect(v.canDeclare).toBe(false);
+      expect(v.myDeclarations).toEqual([]);
+      expect(v.shownDeclarations).toEqual([]);
+    }
+    expect(s.scoredDeclarations!.map((p) => p.playerId)).toEqual(["a"]);
+    for (const id of ["a", "b", "c", "d"]) s = applyBelaAction(s, id, getBelaAutoAction(s, id)!);
+    const shown = getBelaView(s, "c").shownDeclarations;
+    expect(shown.map((p) => [p.playerId, p.declarations[0]!.points])).toEqual([["a", 50]]);
+  });
+
+  it("declare: false se ignoriše — zvanje je već prijavljeno", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    const auto = getBelaAutoAction(s, "a")!;
+    s = applyBelaAction(s, "a", { ...auto, declare: false } as typeof auto);
+    expect(s.seats[0]!.declared!.map((d) => d.points)).toEqual([50]);
+  });
+
+  it("zvanje se boduje na kraju ruke", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    s = playOut(s);
+    expect(s.lastHand!.declarations.map((p) => p.playerId)).toEqual(["a"]);
+    expect(s.lastHand!.teams.reduce((n, t) => n + t.declarationPoints, 0)).toBe(50);
+  });
+
+  it("bez polja u pravilima (stari snapshot) ostaje prijava uz prvu kartu", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    delete (s.rules as { declareOnTrumpCall?: boolean }).declareOnTrumpCall;
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    expect(s.seats.every((x) => x.declared === null)).toBe(true);
+    expect(getBelaView(s, "a").canDeclare).toBe(true);
+    expect(getBelaView(s, "b").seats[0]!.declaredPoints).toBeNull();
   });
 });

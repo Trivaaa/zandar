@@ -1,5 +1,7 @@
 import type { GameState, AbandonVote } from "@zandar/shared-types";
 
+import { soloWithBots } from "./afk";
+
 /**
  * Čiste odluke za prekid partije (PRD v2 §32). Bez timera, bez socket-a, bez
  * mutacija — stanje unutra, odluka napolje. Ovdje živi sve što se može pročitati
@@ -123,22 +125,46 @@ export function isMatchOpen(phase: GameState["phase"]): boolean {
  * `match_ended`.
  *
  * - `abandon`       — nema više nijednog povezanog čovjeka, raspusti.
+ * - `pause_solo`    — partija teče, čovjek je sam sa botovima → sto ga čeka.
  * - `pause`         — partija teče, a neko je ostao → pauza za ostale.
  * - `wait_hand_end` — rezultat ruke bez povezanih ljudi, sačekaj duži rok.
  * - `ignore`        — sto već stoji ili neko čeka na rezultatu ruke.
  */
-export type GraceOutcome = "abandon" | "pause" | "wait_hand_end" | "ignore";
+export type GraceOutcome = "abandon" | "pause_solo" | "pause" | "wait_hand_end" | "ignore";
 
 export function afterGrace(
   gs: Pick<GameState, "phase" | "players">,
   handEndWaited: boolean,
 ): GraceOutcome {
   const nobodyLeft = nextPhaseAfterGrace(gs) === "abandoned";
-  if (gs.phase === "playing") return nobodyLeft ? "abandon" : "pause";
+  if (gs.phase === "playing") {
+    if (!nobodyLeft) return "pause";
+    return soloWithBots(gs.players) ? "pause_solo" : "abandon";
+  }
   if (gs.phase === "hand_finished" && nobodyLeft) {
     return handEndWaited ? "abandon" : "wait_hand_end";
   }
   return "ignore";
+}
+
+/**
+ * Šta čim čovjeku pukne veza (odluka vlasnika 1.12.2026).
+ *
+ * - `pause_solo` — usred ruke, sam sa botovima: sto odmah stane i čeka ga
+ *   `AFK_CONFIG.soloPauseMs`. Dok bi rok tekao a sto igrao, server bi vukao
+ *   poteze umjesto njega. Pauzu niko ne vidi: jedini čovjek nije na vezi.
+ * - `grace`      — sve ostalo (bar dva čovjeka, rezultat ruke): partija teče,
+ *   a rok za povratak kreće.
+ */
+export function afterDisconnect(
+  gs: Pick<GameState, "phase" | "players">,
+): "pause_solo" | "grace" {
+  return gs.phase === "playing" && soloWithBots(gs.players) ? "pause_solo" : "grace";
+}
+
+/** Istek pauze: sam čovjek sa botovima nema s kim da glasa → prekid. */
+export function afterPauseDeadline(gs: Pick<GameState, "players">): "abandon" | "vote" {
+  return soloWithBots(gs.players) && connectedHumans(gs.players).length === 0 ? "abandon" : "vote";
 }
 
 export function afterLeave(

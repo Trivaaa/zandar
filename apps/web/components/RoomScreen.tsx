@@ -38,7 +38,10 @@ import { GameScreen } from "@/components/GameScreen";
 import { PokerScreen } from "@/components/poker/PokerScreen";
 import { RaubScreen } from "@/components/raub/RaubScreen";
 import { BelaScreen } from "@/components/bela/BelaScreen";
+import { RemiScreen } from "@/components/remi/RemiScreen";
 import { TableLoadStuckActions, useTableLoadStuck } from "@/components/TableLoadWatch";
+import { noteReviewTrouble } from "@/lib/playReview";
+import { CONNECTION_FRICTION_MS, isMatchOverPhase } from "@/lib/reviewAsk";
 import { tableWaitPhase } from "@/lib/tableLoadWatch";
 import { usePlayerInfo } from "@/components/profile/PlayerInfo";
 import { RoomInviteSheet } from "@/components/friends/InviteGuestSheet";
@@ -51,6 +54,8 @@ import type {
   AbandonVote,
   BelaAction,
   BelaGamePayload,
+  RemiAction,
+  RemiGamePayload,
   PokerActionRequest,
   PokerGamePayload,
   RaubAction,
@@ -119,6 +124,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   const [raubState, setRaubState] = useState<RaubGamePayload | null>(null);
   // Bela sto (`game: "bela"`) — isto kao Raub, zaseban oblik stanja.
   const [belaState, setBelaState] = useState<BelaGamePayload | null>(null);
+  const [remiState, setRemiState] = useState<RemiGamePayload | null>(null);
   const [starting, setStarting] = useState(false);
   const [botFillLoading, setBotFillLoading] = useState(false);
   const [activeReactions, setActiveReactions] = useState<ActiveReaction[]>([]);
@@ -311,7 +317,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     function handleJoinRequested() {
       setRefreshTrigger((n) => n + 1);
     }
-    function handleGameState(state: GameStateWithDeadline | PokerGamePayload | RaubGamePayload | BelaGamePayload) {
+    function handleGameState(state: GameStateWithDeadline | PokerGamePayload | RaubGamePayload | BelaGamePayload | RemiGamePayload) {
       // Singleton socket: stanje druge sobe (stari server još nije napustio
       // prethodnu socket sobu, B10) ne smije se nacrtati pod ovom rutom.
       if (state.roomId !== roomId) return;
@@ -328,6 +334,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       if ("game" in state && state.game === "poker") setPokerState(state);
       else if ("game" in state && state.game === "raub") setRaubState(state);
       else if ("game" in state && state.game === "bela") setBelaState(state);
+      else if ("game" in state && state.game === "remi") setRemiState(state);
       else setGameState(state as GameStateWithDeadline);
       // Kraj viđen za stolom → početna ne nudi „PARTIJA ZAVRŠENA" (V6) za nju.
       if (state.phase === "match_finished") markTableSeen(state);
@@ -502,8 +509,8 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     });
   }
 
-  async function handleNextHand(): Promise<void> {
-    await emitAction("game:nextHand", {});
+  async function handleNextHand(request?: import("@zandar/shared-types").RaubContinueRequest): Promise<void> {
+    await emitAction("game:nextHand", request ?? {});
   }
 
   async function handleRematch(): Promise<void> {
@@ -539,6 +546,12 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     });
   }
 
+  /** Remi potez — namjera; legalnost provjerava server (`remi:action`). */
+  async function handleRemiAction(action: RemiAction): Promise<void> {
+    if (!remiState) throw new Error("Igra nije aktivna");
+    await emitAction("remi:action", { ...action, clientKnownStateVersion: remiState.stateVersion });
+  }
+
   /** "Sačekaj još" — resetuje rok pauze na serveru (§32.3). */
   /**
    * Izlazak sa stola (QA B1): serveru javi da igrač odlazi, pa ostali odmah
@@ -546,6 +559,9 @@ export function RoomScreen({ roomId }: { roomId: string }) {
    * Ne čeka mrežu duže od 1,5 s — izlaz ne smije zaglaviti bez veze.
    */
   async function handleLeave(): Promise<void> {
+    // Napuštena partija (ne igrač koji je u pokeru već ispao) — SPEC_OCJENE §5.
+    const bankrupt = pokerState?.seats.some((s) => s.playerId === pokerState.myPlayerId && s.status === "bankrupt");
+    if (matchRunning && !bankrupt) noteReviewTrouble("friction");
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, 1500);
       getSocket().emit("room:leave", {}, () => {
@@ -570,12 +586,12 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   async function handleFindNewTable(): Promise<void> {
     if (findingTable.current) return;
     findingTable.current = true;
-    const finished = gameState ?? pokerState ?? raubState ?? belaState;
+    const finished = gameState ?? pokerState ?? raubState ?? belaState ?? remiState;
     if (room?.isPublic && finished?.phase === "match_finished") await beforeNextMatch(finished.matchId, () => adsRoom.current === roomId);
     if (adsRoom.current !== roomId) { findingTable.current = false; return; }
     // Napusti ovaj sto i nađi novi (Quick Play sa novim igračima).
     const myName =
-      (gameState ?? pokerState ?? raubState ?? belaState)?.players.find((p) => p.id === session?.playerId)?.displayName ??
+      (gameState ?? pokerState ?? raubState ?? belaState ?? remiState)?.players.find((p) => p.id === session?.playerId)?.displayName ??
       readPlayerName() ??
       "Igrač";
     try {
@@ -583,7 +599,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       // ko je igrao u dvoje do 11, „novi sto" očekuje opet takav.
       const prefs = readQuickPlayPrefs();
       const seatGame =
-        room?.game === "poker" || room?.game === "raub" || room?.game === "bela" ? room.game : null;
+        room?.game === "poker" || room?.game === "raub" || room?.game === "bela" || room?.game === "remi" ? room.game : null;
       const res = await quickPlay({
         displayName: myName,
         // Poker i Raub: server sam postavlja 4 mjesta, cilj ne postoji.
@@ -593,6 +609,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
         ...(room?.tableTheme ? { tableTheme: room.tableTheme } : {}),
         ...(seatGame ? { game: seatGame } : {}),
         // Bela: novi sto do istog cilja kao odigrani (501 ili 1001).
+        ...(seatGame === "remi" && room?.remiHouse ? { remiHouse: room.remiHouse } : {}),
         ...(seatGame === "bela" ? { belaTarget: room?.targetScore === 1001 ? 1001 : 501 } : {}),
       });
       saveSession({
@@ -646,7 +663,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   const tableWait = tableWaitPhase({
     showIntro: showIntro && (!room || !!session),
     hasSession: !!session,
-    hasTableState: !!(gameState || pokerState || raubState || belaState),
+    hasTableState: !!(gameState || pokerState || raubState || belaState || remiState),
     room,
   });
   const tableStuck = useTableLoadStuck({
@@ -656,6 +673,24 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     room,
     subscribeError,
   });
+
+  // SPEC_OCJENE §5: prekinuta partija ili duži prekid veze usred partije = dan
+  // bez pitanja za ocjenu (samo aplikacija). Skriven ekran nije prekid: Android
+  // pozadinskoj aplikaciji sam ugasi vezu.
+  const connectionLost = isConnectionLost({ browserOnline, socketStatus });
+  const tablePhase = (gameState ?? pokerState ?? raubState ?? belaState ?? remiState)?.phase ?? null;
+  const matchRunning = tablePhase !== null && !isMatchOverPhase(tablePhase);
+  useEffect(() => {
+    if (tablePhase === "abandoned") noteReviewTrouble("friction");
+  }, [tablePhase]);
+  useEffect(() => {
+    if (!connectionLost || !matchRunning) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) noteReviewTrouble("friction");
+    }, CONNECTION_FRICTION_MS);
+    return () => clearTimeout(timer);
+  }, [connectionLost, matchRunning]);
+
   const retryTableLoad = () => {
     const s = getSocket();
     if (!s.connected) s.connect(); // `connect` handler sam ponovi pretplatu
@@ -729,7 +764,30 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     );
   }
 
-  const connectionLost = isConnectionLost({ browserOnline, socketStatus });
+  if (remiState) {
+    return (
+      <AdsMatchContext.Provider value={room.isPublic && remiState.phase === "match_finished" ? remiState.matchId : null}>
+        <ConnectionBanner show={connectionLost} />
+        <RemiScreen
+          offline={connectionLost}
+          state={remiState}
+          tableTheme={room.tableTheme}
+          isQuickPlay={room.isPublic}
+          onAction={handleRemiAction}
+          onNextHand={handleNextHand}
+          onRematch={handleRematch}
+          onNewTable={handleFindNewTable}
+          onReact={handleReact}
+          onLeave={() => void handleLeave()}
+          onWaitMore={handleWaitMore}
+          onAbandonVote={handleAbandonVote}
+          activeReactions={activeReactions}
+          onPlayerTap={onPlayerTap}
+        />
+        {playerInfo.layer}
+      </AdsMatchContext.Provider>
+    );
+  }
 
   if (belaState) {
     return (
@@ -809,6 +867,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
         <ConnectionBanner show={connectionLost} />
         <GameScreen
           offline={connectionLost}
+          isQuickPlay={room.isPublic}
           state={gameState}
           onPlayCard={handlePlayCard}
           onNextHand={handleNextHand}

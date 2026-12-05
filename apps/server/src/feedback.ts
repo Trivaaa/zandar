@@ -335,6 +335,7 @@ export const FEEDBACK_TOPIC_LABELS: Record<FeedbackTopic, string> = {
   zvanja: "Zvanja",
   adut: "Adut",
   prijatelji: "Poziv prijatelja",
+  remi: "Remi",
   drugo: "Nešto drugo",
 };
 

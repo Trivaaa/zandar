@@ -47,7 +47,7 @@ export {
 } from "./match";
 export type { CreateBelaMatchParams, BelaRng, StartBelaHandOptions } from "./match";
 export { getBelaView, getBelaAutoAction, belaStrongestSuit } from "./view";
-export { selectBelaBotAction, belaBotThinkMs, belaSuitStrength, DEFAULT_BELA_BOT_CONFIG } from "./bot";
+export { selectBelaBotAction, belaBotThinkMs, belaSuitStrength, belaBotConfigFor, BELA_BOT_CONFIGS, DEFAULT_BELA_BOT_CONFIG } from "./bot";
 export type { BelaBotConfig } from "./bot";
 export { simulateBelaMatches } from "./simulate";
 export type { BelaSimOptions, BelaSimResult, BelaSimMatch } from "./simulate";

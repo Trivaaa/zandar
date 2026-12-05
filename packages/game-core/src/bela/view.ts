@@ -3,8 +3,13 @@ import { belaCardPoints, belaCheapestCard } from "./cards";
 import { declarationTotal, findBelaDeclarations } from "./declarations";
 import { BELA_SUITS, belaCallableSuits, belaLegalCards, belaLivePoints, belaMustCall } from "./match";
 
-/** Pokazana zvanja (P-6). Prije odluke o bodovanju vidi se samo uz `revealDeclarationsAfterFirstTrick: false`. */
+/**
+ * Pokazana zvanja (P-6). Uz odluku 20 je bodovanje poznato od početka ruke, ali
+ * karte i dalje čekaju kraj prvog štiha; vidi se samo broj („Zove 50").
+ */
 function shownDeclarations(state: BelaGameState): BelaPlayerDeclarations[] {
+  const firstDone = (state.tricks[0]?.winnerId ?? null) !== null;
+  if (state.rules.revealDeclarationsAfterFirstTrick && !firstDone) return [];
   if (state.scoredDeclarations) return structuredClone(state.scoredDeclarations);
   if (state.rules.revealDeclarationsAfterFirstTrick) return [];
   return state.seats

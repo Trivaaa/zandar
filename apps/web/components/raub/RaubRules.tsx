@@ -26,7 +26,7 @@ export function RaubRulesBody({ SectionTitle }: { SectionTitle: (p: { children: 
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <b>Štih:</b> kad je na talonu sedmica, djelilac smije reći „Štih”: nosi tu boju i mora 1 štih. Štih smije samo djelilac. Ako kaže „Dalje”, ostali na tu sedmicu mogu samo „Moja” (mora 2) ili „Dalje”; kad svi kažu „Dalje”, okreće se nova karta. Sedmica ostaje na stolu dok nosilac ne zamijeni karte i odbaci jednu iz ruke; tek tada je uzima.
-            Nije obavezno — ako kaže „Dalje”, okreće se nova karta.
+            Štih nije obavezan.
           </li>
           <li>
             <b>Raub:</b> smije samo djelilac, samo na prvoj okrenutoj karti, i to kad je A, K, O ili U. Nosi tu boju i

@@ -33,11 +33,16 @@ export function track<E extends ServerAnalyticsEvent>(
   event: E,
   properties: AnalyticsEvents[E],
 ): void {
-  if (!isAnalyticsEnabled() || !distinctId) return;
+  if (!distinctId) return;
+  if (process.env.APP_ENV === "staging" && process.env.RAUB_ANALYTICS_DEBUG === "1" && "game" in properties && properties.game === "raub") {
+    try { console.info("[raub-analytics]", JSON.stringify({ event, properties })); } catch { /* no-op */ }
+  }
+  if (!isAnalyticsEnabled()) return;
   try {
     posthog.capture({
       distinctId,
       event,
+      ...("event_id" in properties && typeof properties.event_id === "string" ? { uuid: properties.event_id } : {}),
       properties: {
         game: "zandar",
         app_env: APP_ENV,

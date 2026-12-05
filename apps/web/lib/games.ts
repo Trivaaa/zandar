@@ -9,6 +9,7 @@ import type { CardDeck } from "@/lib/hungarianDeck";
 import { pokerLive } from "@/lib/pokerRelease";
 import { raubLive } from "@/lib/raubRelease";
 import { belaLive } from "@/lib/belaRelease";
+import { remiLive } from "@/lib/remiRelease";
 import { sr } from "@/lib/sr";
 
 /**
@@ -149,8 +150,9 @@ export const GAMES: readonly GameConfig[] = [
     slug: "raub",
     letter: "R",
     suit: "clubs",
-    // Simulacija (changelog 136): 4 igrača, botovi 2,5–7 s, medijan ~34 min.
-    minutes: 35,
+    // Simulacija: 4 igrača od 21, botovi 2–5,6 s (29.11.2026, × 0,8), medijan ~32 min
+    // (bilo 2,5–7 s → ~37 min, changelog 136).
+    minutes: 30,
     // Iza prekidača izdanja (odluka 8) — vidi `lib/raubRelease.ts`.
     status: raubLive ? "live" : "upcoming",
     releasedAt: raubLive ? "2026-11-07" : null,
@@ -219,10 +221,12 @@ export const GAMES: readonly GameConfig[] = [
     letter: "R",
     suit: "clubs",
     minutes: 20,
-    status: "door",
-    releasedAt: null,
+    // Iza prekidača izdanja; ugašen ostaje lažna vrata — vidi `lib/remiRelease.ts`.
+    status: remiLive ? "live" : "door",
+    releasedAt: remiLive ? "2026-11-30" : null,
     heroCards: null,
-    hasRules: false,
+    hasRules: remiLive,
+    ...(remiLive ? { beta: true as const } : {}),
     tint: "remi",
     tileCards: [
       { rank: "7", suit: "clubs" },

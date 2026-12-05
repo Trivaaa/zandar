@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AnalyticsEvents } from "@zandar/shared-types";
 
 import type { DeviceStore, ReminderArm } from "./devices";
@@ -24,7 +25,7 @@ import {
  * Nikad ne baca: greška jednog slanja ne zaustavlja ostale ni server.
  */
 
-export type ReminderTrack = <E extends "push_sent" | "reminder_would_send">(
+export type ReminderTrack = <E extends "push_sent" | "reminder_would_send" | "reminder_eligible" | "push_send_result">(
   distinctId: string | undefined,
   event: E,
   props: AnalyticsEvents[E],
@@ -73,7 +74,13 @@ export function runReminderTick(deps: SchedulerDeps, now: number = Date.now()): 
     }
     deps.store.updateReminders(target.idHash, { reminders: next, ...(arm ? { arm } : {}) });
 
-    const props = { step, reason, arm: arm ?? "none" };
+    // Stable across ticks/restarts; never expose a device secret or account ID.
+    const sequence_id = createHash("sha256").update(`${group.key}:${next.streakStartedAt}`).digest("hex");
+    const notification_id = createHash("sha256").update(`${sequence_id}:${step}`).digest("hex");
+    const props = { step, reason, game, arm: arm ?? "none", sequence_id, notification_id,
+      experiment_version: "reminders-v1" };
+    const enabled = deps.sendingEnabled && deps.fcm.enabled;
+    deps.track(target.guestId, "reminder_eligible", { ...props, capable, enabled });
     const send = deps.sendingEnabled && deps.fcm.enabled && capable && arm === "treatment";
     if (!send) {
       result.withheld += 1;
@@ -86,13 +93,19 @@ export function runReminderTick(deps: SchedulerDeps, now: number = Date.now()): 
     }
 
     result.sent += 1;
+    const message = buildReminderPush({ step, reason, game }, cfg);
     void deps.fcm
-      .send(target.token, buildReminderPush({ step, reason, game }, cfg))
+      .send(target.token, { ...message, data: { ...message.data, notification_id, sequence_id,
+        experiment_version: props.experiment_version } })
       .then((outcome) => {
+        deps.track(target.guestId, "push_send_result", { type: "reminder", ...props, outcome });
         if (outcome === "unregistered") deps.store.removeByHash(target.idHash);
         if (outcome === "sent") deps.track(target.guestId, "push_sent", { type: "reminder", ...props });
       })
-      .catch((err) => console.error("[reminders] slanje nije uspjelo:", err));
+      .catch((err) => {
+        deps.track(target.guestId, "push_send_result", { type: "reminder", ...props, outcome: "error" });
+        console.error("[reminders] slanje nije uspjelo:", err);
+      });
   }
   return result;
 }

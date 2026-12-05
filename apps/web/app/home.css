@@ -2661,3 +2661,384 @@ button.resume-bar:focus-visible {
   background-color: var(--surface);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
 }
+
+/* ==================================================================
+ * iOS lista čekanja (tabla `UI_IosLista`, J1–J9). SAMO web na iOS-u.
+ * Na kraju fajla, ne zaseban import (changelog 129).
+ * Tokeni su OVDJE, ne u globals.css: Vercel je iz keša spojio stari globals.css
+ * sa novim home.css, pa je list bio providan i bez fonta (changelog 242).
+ * Dugme je tamnije od sistemske plave zbog kontrasta bijelog teksta (4,5:1).
+ * ================================================================== */
+
+.ios-scrim {
+  --ios-font:    -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --ios-bg:      #1c1c1e;
+  --ios-field:   #2c2c2e;
+  --ios-label:   #ffffff;
+  --ios-label-2: #aeaeb2;
+  --ios-hint:    #98989f;
+  --ios-link:    #5fb0ff;
+  --ios-go:      #0071e3;
+  --ios-on-go:   #ffffff;
+  --ios-error:   #ff7a72;
+  --ios-grip:    #5a5a5e;
+  --ios-x:       #3a3a3c;
+  --ios-x-ink:   #c7c7cc;
+  --ios-ok:      #30d158;
+  --ios-on-ok:   #0b2612;
+  --t-ios-sheet: 380ms;
+  --t-ios-spin:  800ms;
+  --ease-ios-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: var(--kb-top, 0px);
+  padding-bottom: var(--kb-inset, 0px);
+  background-color: color-mix(in oklab, black 48%, transparent);
+  overscroll-behavior: contain;
+  animation: fade-in var(--t-screen-fade) var(--ease-out-soft);
+}
+
+.ios-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 30rem);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0.375rem 1.25rem calc(var(--safe-bottom) + 1.375rem);
+  border-radius: 1.75rem 1.75rem 0 0;
+  outline: none;
+  background-color: var(--ios-bg);
+  color: var(--ios-label);
+  font-family: var(--ios-font);
+  text-align: center;
+  animation: ios-sheet-in var(--t-ios-sheet) var(--ease-ios-sheet);
+}
+
+@keyframes ios-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.ios-sheet__grip {
+  flex: none;
+  width: 2.25rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background-color: var(--ios-grip);
+}
+
+.ios-sheet__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+}
+
+.ios-sheet__close-dot {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  background-color: var(--ios-x);
+  color: var(--ios-x-ink);
+}
+
+.ios-sheet__close-dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.ios-sheet__form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.ios-sheet__icon {
+  width: 4rem;
+  height: 4rem;
+  margin-top: 1.125rem;
+  border-radius: 0.9rem;
+}
+
+.ios-sheet__title {
+  margin: 0.875rem 1.875rem 0;
+  font: 700 1.375rem / 1.75rem var(--ios-font);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.ios-sheet__sub {
+  margin: 0.375rem 0.5rem 0;
+  font: 400 1rem / 1.375rem var(--ios-font);
+  letter-spacing: -0.01em;
+  color: var(--ios-label-2);
+  text-wrap: balance;
+}
+
+.ios-sheet__sub--done {
+  margin-bottom: 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.ios-sheet__sub b {
+  font-weight: 600;
+  color: var(--ios-label);
+}
+
+/* Najmanje 16px: ispod toga Safari zumira stranicu na fokus. */
+.ios-sheet__input {
+  flex: none;
+  width: 100%;
+  height: 3.25rem;
+  margin-top: 1.125rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 0.8125rem;
+  outline: none;
+  background-color: var(--ios-field);
+  color: var(--ios-label);
+  font: 400 1.0625rem / 1.25 var(--ios-font);
+  letter-spacing: -0.015em;
+}
+
+.ios-sheet__input::placeholder {
+  color: var(--ios-hint);
+  opacity: 1;
+}
+
+.ios-sheet__input:focus {
+  box-shadow: inset 0 0 0 2px var(--ios-go);
+}
+
+.ios-sheet__input[aria-invalid] {
+  box-shadow: inset 0 0 0 1.5px var(--ios-error);
+}
+
+.ios-sheet__problem {
+  align-self: flex-start;
+  margin: 0.4375rem 0.25rem 0;
+  font: 500 0.875rem / 1.125rem var(--ios-font);
+  color: var(--ios-error);
+  text-align: left;
+}
+
+.ios-sheet__go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.75rem;
+  border-radius: 0.875rem;
+  background-color: var(--ios-go);
+  color: var(--ios-on-go);
+  font: 600 1.0625rem / 1.2 var(--ios-font);
+  letter-spacing: -0.015em;
+}
+
+.ios-sheet__later {
+  flex: none;
+  min-height: 2.875rem;
+  margin-top: 0.25rem;
+  padding-inline: 1.5rem;
+  color: var(--ios-link);
+  font: 400 1.0625rem / 1.2 var(--ios-font);
+  letter-spacing: -0.015em;
+}
+
+.ios-sheet__go:active,
+.ios-sheet__later:active {
+  opacity: 0.75;
+}
+
+.ios-sheet__legal {
+  margin: 0.25rem 0.25rem 0;
+  font: 400 0.75rem / 1rem var(--ios-font);
+  color: var(--ios-label-2);
+  text-wrap: balance;
+}
+
+.ios-sheet__legal a {
+  color: var(--ios-link);
+}
+
+.ios-sheet__ok {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-top: 1.375rem;
+  border-radius: 999px;
+  background-color: var(--ios-ok);
+  color: var(--ios-on-ok);
+}
+
+.ios-sheet__ok svg {
+  width: 2.125rem;
+  height: 2.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ios-sheet__spin {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2.5px solid color-mix(in oklab, var(--ios-on-go) 35%, transparent);
+  border-top-color: var(--ios-on-go);
+  border-radius: 999px;
+  animation: ios-spin var(--t-ios-spin) linear infinite;
+}
+
+@keyframes ios-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ios-sheet :focus-visible:not(input) {
+  outline: 2px solid var(--ios-link);
+  outline-offset: 2px;
+}
+
+/* Tastatura (J3): ikona i „Ne sada" se sklanjaju da „Javi mi" ostane vidljivo;
+   × ostaje. J9 (mali iPhone): sklanja se i podnaslov. */
+.ios-scrim:is([data-kb="open"], [data-kb="tight"]) {
+  & .ios-sheet {
+    padding: 0.375rem 1rem 0.75rem;
+  }
+
+  & .ios-sheet__icon,
+  & .ios-sheet__later {
+    display: none;
+  }
+
+  & .ios-sheet__close {
+    top: 0;
+  }
+
+  & .ios-sheet__title {
+    margin-top: 0.625rem;
+    font-size: 1.1875rem;
+    line-height: 1.5rem;
+  }
+
+  & .ios-sheet__sub {
+    margin-top: 0.1875rem;
+    font-size: 0.875rem;
+    line-height: 1.1875rem;
+  }
+
+  & .ios-sheet__input {
+    height: 3rem;
+    margin-top: 0.625rem;
+  }
+
+  & .ios-sheet__go {
+    min-height: 3rem;
+    margin-top: 0.5rem;
+  }
+
+  & .ios-sheet__legal {
+    margin-top: 0.5rem;
+  }
+}
+
+.ios-scrim[data-kb="tight"] .ios-sheet__sub:not(.ios-sheet__sub--done) {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  .ios-scrim {
+    --ios-bg: #f2f2f7;
+    --ios-field: #ffffff;
+    --ios-label: #000000;
+    --ios-label-2: #5b5b60;
+    --ios-hint: #6f6f75;
+    --ios-link: #0062c4;
+    --ios-error: #c5000f;
+    --ios-grip: #c4c4c8;
+    --ios-x: #e1e1e6;
+    --ios-x-ink: #5b5b60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-scrim,
+  .ios-sheet {
+    animation: none;
+  }
+}
+
+/* Web početna: javne stranice na dnu. */
+.web-home__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+}
+.web-home__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text-soft);
+  text-decoration: underline;
+}
+
+/* Shared web/app actions: equal columns; explanations on the first card. */
+.home-actions { display: flex; gap: 0.5rem; width: 100%; }
+.home-actions button {
+  flex: 1 1 0; min-width: 0; min-height: 3.125rem;
+  display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: 0.25rem; padding: 0.75rem;
+  border: 0; border-radius: 0.75rem; text-align: left;
+  font: 700 1rem / 1.2 var(--font-sans-stack);
+  cursor: pointer; transition: transform var(--t-card-play) var(--ease-snap);
+}
+.home-actions[data-hints] button { min-height: 4.25rem; }
+.home-actions small { font: 400 0.6875rem / 1.35 var(--font-sans-stack); }
+.home-actions__play { background: var(--accent); color: var(--accent-contrast); }
+.home-actions__create {
+  background: transparent; color: var(--text);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--text) 30%, transparent);
+}
+.home-actions button:disabled { opacity: 0.6; cursor: default; }
+.home-actions button:active:not(:disabled) { transform: scale(0.98); }
+.web-card__hit { cursor: default; }
+.web-card__hit:active { transform: none; }
+.web-card__art-button {
+  display: block; width: 100%; padding: 0; border: 0; border-radius: 0.75rem;
+  background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.web-card__art-button:disabled { cursor: default; }
+@media (hover: hover) {
+  .home-actions__play:not(:disabled):hover {
+    background: color-mix(in oklab, var(--accent) 88%, var(--card-face));
+  }
+  .home-actions__create:not(:disabled):hover {
+    background: color-mix(in oklab, var(--card-face) 8%, transparent);
+  }
+}

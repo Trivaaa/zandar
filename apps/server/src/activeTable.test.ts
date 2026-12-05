@@ -194,6 +194,18 @@ describe("describeSeat — Raub", () => {
     assert.deepEqual(t?.state, { kind: "toZero", score: 9 });
   });
 
+  test("sto stoji jer sam otpao: sto me čeka, nisam na potezu", () => {
+    const away = players.map((p) => (p.id === "a" ? { ...p, connectionStatus: "reconnecting" as const } : p));
+    const r = room(away, {
+      status: "playing",
+      game: "raub",
+      raub: raub({ currentPlayerId: "a", interruption: { kind: "paused", startedAt: 0, endsAt: 1 } }),
+    });
+    const t = describeSeat(r, "a");
+    assert.equal(t?.waitingForMe, true);
+    assert.equal(t?.myTurn, false);
+  });
+
   test("kraj: pobjeda iz plasmana", () => {
     const r = room(players, {
       status: "finished",

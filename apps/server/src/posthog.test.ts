@@ -47,3 +47,20 @@ describe("analitika šalje samo produkcija", () => {
     });
   }
 });
+
+
+test("staging Raub debug stays local and omits distinctId", () => {
+  const capture = mock.method(posthog, "capture", () => {});
+  const log = mock.method(console, "info", () => {});
+  const oldDebug = process.env.RAUB_ANALYTICS_DEBUG;
+  setAppEnv("staging"); process.env.RAUB_ANALYTICS_DEBUG = "1";
+  try {
+    track("private-guest-id", "match_started", { game: "raub", match_id: "m", mode: "quick_play", player_count: 2, human_count: 1, bot_count: 1, is_rematch: false });
+    assert.equal(capture.mock.callCount(), 0);
+    assert.equal(log.mock.callCount(), 1);
+    assert.ok(!JSON.stringify(log.mock.calls).includes("private-guest-id"));
+  } finally {
+    capture.mock.restore(); log.mock.restore(); setAppEnv(originalAppEnv);
+    if (oldDebug === undefined) delete process.env.RAUB_ANALYTICS_DEBUG; else process.env.RAUB_ANALYTICS_DEBUG = oldDebug;
+  }
+});

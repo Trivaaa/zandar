@@ -124,7 +124,7 @@ export function ProfileScreen() {
   }
 
   function openGame(game: GameConfig) {
-    track("game_settings_opened", { game: game.slug as "zandar" | "poker" | "raub" | "bela", from: "profile" });
+    track("game_settings_opened", { game: game.slug as "zandar" | "poker" | "raub" | "bela" | "remi", from: "profile" });
     setSheet({ kind: "game", game });
   }
 

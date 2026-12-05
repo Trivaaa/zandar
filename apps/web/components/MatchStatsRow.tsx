@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 
 import type { GameId } from "@zandar/shared-types";
 
+import { IosWaitlistMatchEnd } from "@/components/IosWaitlist";
 import { CardsIcon, FlameIcon, TrophyIcon } from "@/components/icons";
+import { isNative } from "@/lib/platform";
 import { sr } from "@/lib/sr";
 import { matchEndLine, type MatchEndLine } from "@/lib/statsView";
 import { useMatchEndStats } from "@/lib/statsUpdates";
@@ -31,8 +33,14 @@ export function MatchStatsRow({ game }: { game: GameId }) {
     });
   }, [update, line, game]);
 
-  if (!line) return null;
-  return <MatchStatsLineView line={line} />;
+  return (
+    <>
+      {line ? <MatchStatsLineView line={line} /> : null}
+      {/* Jedina tačka koju dijele završni ekrani sve četiri igre, a ne crta se
+          za napuštenu partiju (SPEC_IOS_LISTA §11). */}
+      {isNative ? null : <IosWaitlistMatchEnd />}
+    </>
+  );
 }
 
 /** Sam izgled reda (i za `/dev/stats`). */

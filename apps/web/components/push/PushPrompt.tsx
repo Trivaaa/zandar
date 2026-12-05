@@ -25,6 +25,7 @@ import {
   MATCH_END_DIRECT_DELAY_MS,
   MATCH_END_DIRECT_KEY,
 } from "@/lib/pushAsk";
+import { noteMatchEndPush } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
 import { suppressAutomaticAds } from "@/lib/ads";
 
@@ -99,6 +100,7 @@ export function PushPrompt({
           // Ključ tek u trenutku pitanja: zatvoren ekran u pauzi ne troši priliku.
           directTimer = setTimeout(() => {
             if (cancelled) return;
+            noteMatchEndPush();
             markPromptShownOnce(MATCH_END_DIRECT_KEY);
             suppressAutomaticAds();
             if (ask === "direct") {
@@ -112,6 +114,7 @@ export function PushPrompt({
           return;
         }
         if (ask === null) return;
+        noteMatchEndPush();
         notePromptCardShown(context);
         suppressAutomaticAds();
         setVisible(true);

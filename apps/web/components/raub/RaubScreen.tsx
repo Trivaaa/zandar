@@ -12,6 +12,7 @@ import type {
 } from "@zandar/shared-types";
 
 import { ReactionFab } from "@/components/ReactionFab";
+import { ReviewAsk } from "@/components/ReviewAsk";
 import { RulesModal } from "@/components/RulesModal";
 import { FeltHeader } from "@/components/felt/FeltHeader";
 import { TableSoundButton } from "@/components/felt/TableSoundButton";
@@ -58,6 +59,9 @@ import { CardDeckContext } from "@/components/felt/cardDeck";
 import { sr } from "@/lib/sr";
 import { useCountdown } from "@/lib/useCountdown";
 import { trickSnapOf } from "@/lib/trickSound";
+import { trickStageVisible } from "@/lib/trickView";
+import { useRaubTelemetry } from "@/lib/useRaubTelemetry";
+import type { RaubContinueRequest } from "@zandar/shared-types";
 import { useTrickSound } from "@/lib/useTrickSound";
 
 import {
@@ -89,7 +93,7 @@ export type RaubScreenProps = {
   /** Javni sto (Quick Play): kraj meča nudi „Igraj ponovo", ne revanš. */
   isQuickPlay: boolean;
   onAction: (action: RaubAction) => Promise<void>;
-  onNextHand: () => Promise<void>;
+  onNextHand: (request?: RaubContinueRequest) => Promise<void>;
   onRematch: () => Promise<void>;
   /** Novi javni Raub sto (Igraj ponovo). */
   onNewTable: () => Promise<void>;
@@ -218,6 +222,10 @@ export function RaubScreen({
   const shownTrick = currentOpen ?? (holding && lastDoneIdx >= 0 ? tricks[lastDoneIdx]! : null);
   const collectTo =
     !currentOpen && shownTrick?.winnerId && collecting === doneKey ? dirOf(shownTrick.winnerId) : null;
+
+  const inTricks = trickStageVisible(state);
+  // Adut ostaje u zaglavlju dok se zadnji štih partije još gleda.
+  const showTrump = !matchOver || (inTricks && holding);
 
   // ---- karta s talona leti nosiocu (Raub, Štih, Moja sa sedmicom) ----
   // Samo na prelaz „niko → igrač" u ovoj sesiji: prvo crtanje, reconnect i
@@ -447,7 +455,7 @@ export function RaubScreen({
           <SeatTags
             dealer={state.dealerId === player.id && !matchOver}
             declarer={side ? null : decl}
-            tricks={state.step === "tricks" || handOver ? seat.tricks : null}
+            tricks={inTricks ? seat.tricks : null}
           />
         }
         caption={
@@ -466,9 +474,15 @@ export function RaubScreen({
   }
 
   const hasSides = Boolean(seats.oppL || seats.oppR);
-  const inTricks = state.step === "tricks" || handOver;
   const biddingNow = state.phase === "playing" && (state.step === "seven_choice" || state.step === "bidding" || (state.step === "swap_seven" && state.exchangeOrder === null));
   const showSummary = handOver && !holding && state.lastHand !== null;
+  const trackedNextHand = useRaubTelemetry({
+    matchId: state.matchId, roomId: state.roomId, handNo: state.dealNo, stateVersion: state.stateVersion,
+    phase: state.phase, step: state.step ?? "unknown", review: showSummary && !matchOver,
+    details: tableOpen || rulesOpen || menuOpen || leaveOpen || interrupted,
+    host: me?.isHost === true, countdown: state.nextHandAt !== undefined, offline,
+    continuationActionId: state.continuationActionId,
+  });
   const mode: "quick" | "host" | "guest" = isQuickPlay ? "quick" : me?.isHost ? "host" : "guest";
   const host = state.players.find((p) => p.isHost);
 
@@ -495,20 +509,24 @@ export function RaubScreen({
       >
         <FeltHeader onMenu={() => setMenuOpen(true)}>
           <span className="rb-head">
-            <b className="rb-head__phase">{phaseLabel(state)}</b>
+            {/* Refa na čekanju je ispod faze: u redu je na 360 px imala 38 px od
+                potrebnih 54–70, pa se na užem telefonu broj nije vidio. */}
+            <span className="rb-head__left">
+              <b className="rb-head__phase">{phaseLabel(state)}</b>
+              {state.pendingRefas > 0 && !matchOver && !(state.phase === "playing" && state.multiplier === 2) ? (
+                <span className="rb-x2" aria-label={sr.raub.summary.pending(state.pendingRefas)}>
+                  {sr.raub.refaChip(state.pendingRefas)}
+                </span>
+              ) : null}
+            </span>
             {/* Adut u zaglavlju: vidljiv na svakoj visini ekrana i ne pokriva sto
                 (u uglu stola je na 360×640 pokrivao talon i štih). */}
-            {!matchOver ? (
+            {showTrump ? (
               <TrumpBadge
                 trump={state.trumpSuit}
                 offered={state.offeredSuit}
                 double={state.phase === "playing" && state.multiplier === 2}
               />
-            ) : null}
-            {state.pendingRefas > 0 && !matchOver && !(state.phase === "playing" && state.multiplier === 2) ? (
-              <span className="rb-x2" aria-label={sr.raub.summary.pending(state.pendingRefas)}>
-                {sr.raub.refaChip(state.pendingRefas)}
-              </span>
             ) : null}
             <button type="button" className="rb-head__table" onClick={() => setTableOpen(true)}>
               {sr.raub.table.title}
@@ -619,9 +637,19 @@ export function RaubScreen({
             myPlayerId={state.myPlayerId}
             isHost={me?.isHost === true}
             hostName={host?.displayName ?? ""}
+            nextHandAt={state.nextHandAt}
             busy={busy}
-            onNextHand={() => void run(onNextHand)}
+            onNextHand={() => void run(() => trackedNextHand(onNextHand))}
             onTable={() => setTableOpen(true)}
+          />
+        ) : null}
+
+        {state.phase === "match_finished" && !holding ? (
+          <ReviewAsk
+            game="raub"
+            matchId={state.matchId}
+            won={sortedRaubPlacements(state).some((r) => r.playerId === state.myPlayerId && r.place === 1)}
+            quickPlay={isQuickPlay}
           />
         ) : null}
 

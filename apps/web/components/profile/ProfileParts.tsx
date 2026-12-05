@@ -8,6 +8,7 @@ import type { GameConfig } from "@/lib/games";
 import { gameSettingsSummary } from "@/lib/profileView";
 import { useQuickPlayPrefs } from "@/lib/quickPlayPrefs";
 import { useBelaTarget } from "@/lib/belaTarget";
+import { useRemiHouse } from "@/lib/remiHouse";
 import { useRaubDeck } from "@/lib/settings";
 import { sr } from "@/lib/sr";
 import { myGameLine } from "@/lib/statsView";
@@ -191,6 +192,7 @@ function GameRow({
   const tableTheme = useTableTheme(game.slug);
   const [deck] = useRaubDeck();
   const belaTarget = useBelaTarget();
+  const house = useRemiHouse("quick");
   return (
     <button type="button" className="profile__game" data-tint={game.tint} onClick={onOpen}>
       <span className="profile__game-dot" aria-hidden="true">
@@ -198,7 +200,7 @@ function GameRow({
       </span>
       <span className="profile__game-text">
         <span className="profile__game-name">{sr.games[game.slug].name}</span>
-        <span className="profile__game-sub">{gameSettingsSummary(game.slug, { prefs, tableTheme, deck, belaTarget })}</span>
+        <span className="profile__game-sub">{gameSettingsSummary(game.slug, { prefs, tableTheme, deck, belaTarget, house })}</span>
         {line ? <span className="profile__game-stats">{sr.stats.myGame(line.matches, line.percent)}</span> : null}
       </span>
       <ChevronRightIcon className="profile__item-chevron" />
