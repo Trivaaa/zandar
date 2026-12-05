@@ -1,0 +1,16 @@
+.ads-inline { margin: 24px 0; padding: 16px 0; min-height: 108px; text-align: center; border-block: 1px solid #ffffff14; }
+.ads-inline > span { display: block; font-size: 11px; color: #a1a1aa; margin-bottom: 8px; }
+.ads-inline__slot { height: 50px; width: 100%; min-width: 0; }
+.ads-profile, .ads-reward { display: grid; gap: 10px; margin-block: 16px; }
+.ads-profile { border: 1px solid #ffffff20; border-radius: 16px; padding: 18px; }
+.ads-profile small, .ads-reward small, .ads-profile details { font-size: 12px; color: #a1a1aa; overflow-wrap: anywhere; }
+.ads-button { border: 1px solid #ffffff30; background: #27272a; padding: 12px 16px; border-radius: 12px; color: #fafafa; min-height: 44px; text-align: center; }
+.ads-button:disabled { opacity: .5; }
+.ads-match-reward { padding: 8px 16px; font-size: 12px; }
+body[data-ads-theme="aurora"] .felt-stage { background: radial-gradient(ellipse at 10% 20%, #12635d, transparent 70%), radial-gradient(ellipse at 90% 80%, #543a72, #122827); }
+body[data-ads-frame="reward"] .profile__id-hit > :first-child { outline: 3px solid #6ee7b7; outline-offset: 3px; border-radius: 50%; }
+body[data-ads-frame="gold"] .profile__id-hit > :first-child { outline: 4px double #facc15; outline-offset: 3px; border-radius: 50%; }
+.ads-admin { max-width: 960px; margin: 32px auto; padding: 24px; display: grid; gap: 16px; }
+.ads-admin textarea { width: 100%; min-height: 480px; background: #18181b; color: white; padding: 16px; border: 1px solid #52525b; font-family: monospace; }
+.ads-admin input { padding: 10px; border: 1px solid #52525b; }
+.ads-admin__actions { display: flex; flex-wrap: wrap; gap: 12px; }

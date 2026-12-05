@@ -1,0 +1,170 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import Fastify from "fastify";
+import { ADS_CAPABILITY, defaultAdsConfig, validateAdsConfig } from "@zandar/shared-types";
+import { AdsService, type AdsClient } from "./service";
+import { memoryAdsStore, firestoreAdsStore } from "./store";
+import { FirestoreConflictError, type Firestore, type FsDoc, type FsWrite } from "../google/firestore";
+import { verifySsvQuery } from "./ssv";
+import { registerAdsRoutes } from "./routes";
+import { createMemoryProfileStore } from "../profile/store";
+
+async function fixture() {
+  let now = Date.UTC(2026, 11, 1, 10);
+  const store = memoryAdsStore(); store.durable = true;
+  const service = new AdsService(store, "staging", () => now);
+  const client: AdsClient = { uid: "tester", anonymous: true, version: 16, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.testers = [client.uid];
+  config.placements["IN-01"] = true; config.placements["RW-01"] = true; config.placements["RW-02"] = true; config.placements["RW-03"] = true; config.placements["RW-04"] = true;
+  await service.edit("draft", config, 0, "test"); await service.edit("publish", null, 1, "test");
+  await service.snapshot(client);
+  return { service, store, client, config, advance: (ms: number) => { now += ms; } };
+}
+test("schema rejects banner overlap, unsafe limits, unknown placements and invalid rollout", () => {
+  const c = defaultAdsConfig(); c.placements["BN-01A"] = c.placements["BN-01B"] = true;
+  assert.throws(() => validateAdsConfig(c));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), rolloutPercent: NaN }));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, dailyCap: 99 } }));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), placements: { ...defaultAdsConfig().placements, "BN-01C": true } }));
+});
+test("production and non-durable stores cannot activate", async () => {
+  const f = await fixture();
+  assert.equal(new AdsService(f.store, "production").available(), false);
+  assert.equal(new AdsService(memoryAdsStore(), "staging").available(), false);
+  await assert.rejects(new AdsService(f.store, "production").edit("publish", null, 2, "test"));
+});
+test("audience, version and capability fail closed", async () => {
+  const { service, client } = await fixture();
+  assert.equal((await service.snapshot({ ...client, uid: "stranger" })).enabled, false);
+  assert.equal((await service.snapshot({ ...client, capabilities: [] })).enabled, false);
+  assert.equal((await service.snapshot({ ...client, version: 15 })).enabled, false);
+  assert.equal((await service.snapshot(client)).placements["IN-01"], false);
+});
+test("new-user grace, verified matches, every second finish, concurrent reservation and global cooldown", async () => {
+  const { service, client, advance } = await fixture();
+  await service.recordMatch(client.uid, "m1"); await service.recordMatch(client.uid, "m2");
+  assert.equal((await service.reserve(client, "m2")).allowed, false);
+  advance(25 * 3600000);
+  await service.recordMatch(client.uid, "m3"); await service.recordMatch(client.uid, "m4");
+  assert.equal((await service.reserve(client, "invented")).allowed, false);
+  assert.equal((await service.reserve(client, "m3")).allowed, false);
+  assert.equal((await service.reserve({ ...client, completed: 2 }, "m4")).allowed, false);
+  const results = await Promise.all([service.reserve(client, "m4"), service.reserve(client, "m4")]);
+  assert.equal(results.filter(r => r.allowed).length, 1);
+  await service.recordMatch(client.uid, "m5"); await service.recordMatch(client.uid, "m6");
+  assert.equal((await service.reserve(client, "m6")).allowed, false);
+  advance(21 * 60000);
+  await service.recordMatch(client.uid, "m7"); await service.recordMatch(client.uid, "m8");
+  assert.equal((await service.reserve(client, "m8")).allowed, true);
+  advance(21 * 60000);
+  await service.recordMatch(client.uid, "m9"); await service.recordMatch(client.uid, "m10");
+  assert.equal((await service.reserve(client, "m10")).allowed, false);
+});
+test("published kill switch overrides an existing eligible snapshot and supports rollback", async () => {
+  const { service, client, advance } = await fixture(); advance(25 * 3600000);
+  await service.recordMatch(client.uid, "m1"); await service.recordMatch(client.uid, "m2");
+  assert.equal((await service.snapshot(client)).placements["IN-01"], true);
+  await service.edit("kill", null, 2, "stop");
+  assert.equal((await service.reserve(client, "m2")).allowed, false);
+  await service.edit("rollback", 2, 3, "restore");
+  assert.equal((await service.snapshot(client)).enabled, true);
+});
+test("stale admin publishes/drafts are rejected", async () => {
+  const { service, config } = await fixture();
+  await service.edit("draft", config, 2, "edit");
+  await assert.rejects(service.edit("publish", null, 2, "stale"));
+  await assert.rejects(service.edit("draft", config, 2, "stale"));
+});
+test("reward grant is idempotent and survives kill, service recreation and retry", async () => {
+  const { service, store, client } = await fixture();
+  const offer = await service.offer(client, "RW-03", "bad").catch(() => null); assert.equal(offer, null);
+  const reward = await service.offer(client, "RW-01", "");
+  assert.equal((await service.offer(client, "RW-01", "")).id, reward.id);
+  await service.edit("kill", null, 2, "stop");
+  const granted = await service.grantTest(client, reward.id);
+  const restored = new AdsService(store, "staging", service.now);
+  assert.deepEqual(await restored.grantTest(client, reward.id), granted);
+  assert.ok(granted.themeUntil > service.now());
+  await assert.rejects(restored.grantTest({ ...client, uid: "stranger" }, reward.id));
+});
+test("base coins are once per match, reward doubles them and consumes interstitial opportunity", async () => {
+  const { service, client, advance } = await fixture(); advance(25 * 3600000);
+  await service.recordMatch(client.uid, "m1"); await service.recordMatch(client.uid, "m2");
+  assert.equal((await service.baseCoins(client, "m2")).entitlements.coins, 10);
+  assert.equal((await service.baseCoins(client, "m2")).entitlements.coins, 10);
+  const o = await service.offer(client, "RW-03", "m2");
+  assert.equal((await service.reserve(client, "m2")).allowed, false);
+  assert.equal((await service.grantTest(client, o.id)).coins, 20);
+  assert.equal((await service.grantTest(client, o.id)).coins, 20);
+  await assert.rejects(service.cosmetic(client.uid, "buy_gold"));
+});
+test("no-ads entitlement disables automatic placements while voluntary reward remains", async () => {
+  const { service, client, advance } = await fixture(); advance(25 * 3600000);
+  const o = await service.offer(client, "RW-04", ""); await service.grantTest(client, o.id);
+  const s = await service.snapshot(client); assert.equal(s.placements["IN-01"], false); assert.equal(s.placements["RW-01"], true);
+  advance(61 * 60000); assert.equal((await service.snapshot(client)).placements["IN-01"], true);
+});
+test("stable experiment assignment, control and excluded users", async () => {
+  const { service, client, config, advance } = await fixture(); advance(25 * 3600000);
+  config.experiment = { id: "control-test", enabled: true, controlPercent: 100, aPercent: 0 };
+  await service.edit("draft", config, 2, "control"); await service.edit("publish", null, 3, "control");
+  const s = await service.snapshot(client); assert.equal(s.variant, "control"); assert.equal(s.placements["IN-01"], false);
+  assert.equal((await service.snapshot(client)).variant, s.variant);
+  config.excluded = [client.uid]; await service.edit("draft", config, 4, "exclude"); await service.edit("publish", null, 5, "exclude");
+  assert.equal((await service.snapshot(client)).enabled, false);
+});
+test("SSV verifies raw signed query and rejects tampering/duplicate fields", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const encode = (raw: string) => `${raw}&signature=${sign("sha256", Buffer.from(raw), privateKey).toString("base64url")}&key_id=1`;
+  const query = encode("custom_data=a%2Bb&transaction_id=tx");
+  assert.equal(verifySsvQuery(query, pem).get("custom_data"), "a+b");
+  assert.throws(() => verifySsvQuery(query.replace("transaction_id=tx", "transaction_id=forged"), pem));
+  assert.throws(() => verifySsvQuery(encode("user_id=a&user_id=b"), pem));
+});
+test("HTTP auth, cache isolation and malformed request validation", async () => {
+  const f = await fixture(); const app = Fastify();
+  registerAdsRoutes(app, { service: f.service, store: createMemoryProfileStore(), requireUser: async (req, reply) => { if (req.headers.authorization !== "Bearer tester") { reply.code(401).send({ error: "auth" }); return null; } return { uid: "tester", anonymous: true, provider: "anonymous", emailVerified: false }; } });
+  try {
+    assert.equal((await app.inject({ method: "GET", url: "/api/admin/ads" })).statusCode, 404);
+    assert.equal((await app.inject({ method: "POST", url: "/api/ads/config", payload: {} })).statusCode, 401);
+    const res = await app.inject({ method: "POST", url: "/api/ads/config", headers: { authorization: "Bearer tester" }, payload: { version: 16, capabilities: [ADS_CAPABILITY] } });
+    assert.equal(res.statusCode, 200); assert.equal(res.headers["cache-control"], "private, no-store");
+    assert.equal((await app.inject({ method: "POST", url: "/api/ads/config", headers: { authorization: "Bearer tester" }, payload: { version: "16", capabilities: [] } })).statusCode, 400);
+  } finally { await app.close(); }
+});
+test("Firestore CAS retries rather than losing concurrent updates", async () => {
+  let saved: FsDoc | null = null; let revision = 0;
+  const db = {
+    async getDoc() { return saved ? structuredClone(saved) : null; },
+    async commit(writes: FsWrite[]) {
+      const w = writes[0]!; assert.equal(w.kind, "set"); if (w.kind !== "set") return;
+      if ((w.exists === false && saved) || (w.updateTime !== undefined && w.updateTime !== saved?.updateTime)) throw new FirestoreConflictError("retry");
+      saved = { fields: w.fields, updateTime: String(++revision) };
+    },
+  } as unknown as Firestore;
+  const store = firestoreAdsStore(db, "staging");
+  await Promise.all(Array.from({ length: 5 }, () => store.change("counter", () => ({ count: 0 }), value => ++value.count)));
+  assert.equal((await store.read("counter", () => ({ count: 0 }))).count, 5);
+});
+test("issued reward amount survives a changed catalog and removal from testers", async () => {
+  const { service, client, config } = await fixture();
+  const offer = await service.offer(client, "RW-01", "", 2);
+  config.rewards.themeHours = 1; config.testers = [];
+  await service.edit("draft", config, 2, "change"); await service.edit("publish", null, 3, "change");
+  const reward = await service.grantTest(client, offer.id);
+  assert.equal(reward.themeUntil - service.now(), 24 * 3600000);
+  await assert.rejects(service.offer(client, "RW-01", "", 2));
+});
+test("game and match-count targeting uses server facts", async () => {
+  const { service, client, config, advance } = await fixture(); advance(25 * 3600000);
+  config.games = ["bela"]; config.minCompletedMatches = 4; config.maxCompletedMatches = 10;
+  await service.edit("draft", config, 2, "target"); await service.edit("publish", null, 3, "target");
+  assert.equal((await service.snapshot({ ...client, completed: 11 })).enabled, false);
+  await service.recordMatch(client.uid, "m1", "zandar"); await service.recordMatch(client.uid, "m2", "zandar");
+  assert.equal((await service.reserve(client, "m2")).allowed, false);
+  assert.equal((await service.baseCoins(client, "m2")).eligible, false);
+  await service.recordMatch(client.uid, "m3", "bela"); await service.recordMatch(client.uid, "m4", "bela");
+  assert.equal((await service.reserve(client, "m4")).allowed, true);
+});

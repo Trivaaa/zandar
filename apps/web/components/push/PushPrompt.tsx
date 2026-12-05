@@ -26,6 +26,7 @@ import {
   MATCH_END_DIRECT_KEY,
 } from "@/lib/pushAsk";
 import { sr } from "@/lib/sr";
+import { suppressAutomaticAds } from "@/lib/ads";
 
 /** Koga i šta čeka: host kucanje, gost odobrenje, igrač u lobiju početak; `match_end` = kraj partije (SPEC_PUSH_V2 A1). */
 export type PushPromptContext =
@@ -99,6 +100,7 @@ export function PushPrompt({
           directTimer = setTimeout(() => {
             if (cancelled) return;
             markPromptShownOnce(MATCH_END_DIRECT_KEY);
+            suppressAutomaticAds();
             if (ask === "direct") {
               capturePush("push_prompt_shown", { context, direct: true });
               void requestPushPermission(MATCH_END_DIRECT_KEY);
@@ -111,6 +113,7 @@ export function PushPrompt({
         }
         if (ask === null) return;
         notePromptCardShown(context);
+        suppressAutomaticAds();
         setVisible(true);
         capturePush("push_prompt_shown", { context });
         return;

@@ -1,4 +1,5 @@
 "use client";
+import { RewardButton } from "@/components/ads/Rewards";
 
 import { useState } from "react";
 
@@ -23,6 +24,7 @@ export function AvatarSheet({
   const [chosen, setChosen] = useState<ProfileAvatar | null>(current);
   return (
     <Sheet title={sr.profile.changeAvatarTitle} closeLabel={sr.account.cancel} onClose={onClose}>
+      <RewardButton placement="RW-02" />
       <div className="acct__avatar-grid" role="radiogroup" aria-label={sr.profile.changeAvatarTitle}>
         {PROFILE_AVATARS.map((a) => (
           <button

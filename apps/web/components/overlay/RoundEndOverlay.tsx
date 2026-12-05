@@ -7,6 +7,7 @@ import { pilesOf } from "@/lib/piles";
 import { sr } from "@/lib/sr";
 import { MatchStatsRow } from "@/components/MatchStatsRow";
 import { PushPrompt } from "@/components/push/PushPrompt";
+import { ResultReward } from "@/components/ads/Rewards";
 
 export type RoundEndOverlayProps = {
   phase: "hand_finished" | "match_finished";
@@ -196,6 +197,7 @@ export function RoundEndOverlay({
 
         {/* SPEC_PUSH_V2 A1 — samo aplikacija; na webu je ovdje ponuda aplikacije. */}
         {isMatch ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
+        {isMatch ? <ResultReward /> : null}
 
         {isMatch && onLeave ? (
           <button

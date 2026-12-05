@@ -1,4 +1,5 @@
 "use client";
+import { RewardButton } from "@/components/ads/Rewards";
 
 import { useState } from "react";
 
@@ -68,6 +69,7 @@ export function GameSettingsSheet({
     <>
       <Sheet title={t.sheetTitle(name)} closeLabel={t.close} onClose={onClose}>
         <div className="qp-sheet game-settings">
+          <RewardButton placement="RW-01" />
           {shape.players ? (
             <Segmented
               label={t.playersLabel}

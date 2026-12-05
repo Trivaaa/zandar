@@ -19,6 +19,8 @@ import { markTableSeen } from "@/lib/activeTable";
 import { readPlayerName } from "@/lib/playerName";
 import { getSocket } from "@/lib/socket";
 import { listenStatsUpdates } from "@/lib/statsUpdates";
+import { beforeNextMatch } from "@/lib/ads";
+import { AdsMatchContext } from "@/components/ads/Rewards";
 import { isConnectionLost, type SocketStatus } from "@/lib/connection";
 import { ConnectionBanner } from "@/components/felt/ConnectionBanner";
 import { getIdToken } from "@/lib/auth";
@@ -78,6 +80,9 @@ type GameStateWithDeadline = PrivateGameStateView & {
  * invite linkovi) i query ruta (`/room?id=`, kanonska za in-app + WebView).
  */
 export function RoomScreen({ roomId }: { roomId: string }) {
+  const findingTable = useRef(false);
+  const adsRoom = useRef<string | null>(roomId);
+  useEffect(() => { adsRoom.current = roomId; return () => { adsRoom.current = null; }; }, [roomId]);
   const router = useRouter();
   // E3 „Pozovi iz prijatelja" (host sa nalogom).
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -563,6 +568,11 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   }
 
   async function handleFindNewTable(): Promise<void> {
+    if (findingTable.current) return;
+    findingTable.current = true;
+    const finished = gameState ?? pokerState ?? raubState ?? belaState;
+    if (room?.isPublic && finished?.phase === "match_finished") await beforeNextMatch(finished.matchId, () => adsRoom.current === roomId);
+    if (adsRoom.current !== roomId) { findingTable.current = false; return; }
     // Napusti ovaj sto i nađi novi (Quick Play sa novim igračima).
     const myName =
       (gameState ?? pokerState ?? raubState ?? belaState)?.players.find((p) => p.id === session?.playerId)?.displayName ??
@@ -594,6 +604,8 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       router.push(roomPath(res.roomId));
     } catch (err) {
       alert("Greška: " + (err instanceof Error ? err.message : "Nepoznato"));
+    } finally {
+      findingTable.current = false;
     }
   }
 
@@ -721,7 +733,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
 
   if (belaState) {
     return (
-      <>
+      <AdsMatchContext.Provider value={room.isPublic && belaState.phase === "match_finished" ? belaState.matchId : null}>
         <ConnectionBanner show={connectionLost} />
         <BelaScreen
           offline={connectionLost}
@@ -740,13 +752,13 @@ export function RoomScreen({ roomId }: { roomId: string }) {
           onPlayerTap={onPlayerTap}
         />
         {playerInfo.layer}
-      </>
+      </AdsMatchContext.Provider>
     );
   }
 
   if (raubState) {
     return (
-      <>
+      <AdsMatchContext.Provider value={room.isPublic && raubState.phase === "match_finished" ? raubState.matchId : null}>
         <ConnectionBanner show={connectionLost} />
         <RaubScreen
           offline={connectionLost}
@@ -765,13 +777,13 @@ export function RoomScreen({ roomId }: { roomId: string }) {
           onPlayerTap={onPlayerTap}
         />
         {playerInfo.layer}
-      </>
+      </AdsMatchContext.Provider>
     );
   }
 
   if (pokerState) {
     return (
-      <>
+      <AdsMatchContext.Provider value={room.isPublic && pokerState.phase === "match_finished" ? pokerState.matchId : null}>
         <ConnectionBanner show={connectionLost} />
         <PokerScreen
           offline={connectionLost}
@@ -787,13 +799,13 @@ export function RoomScreen({ roomId }: { roomId: string }) {
           onPlayerTap={onPlayerTap}
         />
         {playerInfo.layer}
-      </>
+      </AdsMatchContext.Provider>
     );
   }
 
   if (gameState) {
     return (
-      <>
+      <AdsMatchContext.Provider value={room.isPublic && gameState.phase === "match_finished" ? gameState.matchId : null}>
         <ConnectionBanner show={connectionLost} />
         <GameScreen
           offline={connectionLost}
@@ -816,7 +828,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
             {autoPlayToast}
           </div>
         )}
-      </>
+      </AdsMatchContext.Provider>
     );
   }
 

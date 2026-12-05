@@ -1,0 +1,51 @@
+import { createFirestore, docId, FIRESTORE_SCOPE, FirestoreConflictError, type Firestore } from "../google/firestore";
+import { createAccessTokenSource, parseServiceAccount } from "../google/serviceAuth";
+
+export interface AdsStore {
+  durable: boolean;
+  remove(key: string): Promise<void>;
+  read<T>(key: string, fallback: () => T): Promise<T>;
+  change<T, R>(key: string, fallback: () => T, change: (value: T) => R): Promise<R>;
+}
+/** CAS retries protect caps/rewards/admin publishes across concurrent requests/instances. */
+export function firestoreAdsStore(db: Firestore, environment: string): AdsStore {
+  const path = (key: string) => `ads_${environment}/${docId(key)}`;
+  return {
+    durable: true,
+    async remove(key: string) { await db.commit([{ kind: "delete", path: path(key) }]); },
+    async read<T>(key: string, fallback: () => T) {
+      const doc = await db.getDoc(path(key));
+      return doc ? JSON.parse(String(doc.fields.json)) as T : fallback();
+    },
+    async change<T, R>(key: string, fallback: () => T, change: (value: T) => R) {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const doc = await db.getDoc(path(key));
+        const value: T = doc ? JSON.parse(String(doc.fields.json)) : fallback();
+        const result = change(value);
+        try {
+          await db.commit([{ kind: "set", path: path(key), fields: { json: JSON.stringify(value) }, ...(doc ? { updateTime: doc.updateTime } : { exists: false }) }]);
+          return result;
+        } catch (err) { if (!(err instanceof FirestoreConflictError)) throw err; }
+      }
+      throw new Error("ads_store_conflict");
+    },
+  };
+}
+export function memoryAdsStore(): AdsStore {
+  const docs = new Map<string, string>();
+  return {
+    durable: false,
+    async remove(key: string) { docs.delete(key); },
+    async read<T>(key: string, fallback: () => T) { return docs.has(key) ? JSON.parse(docs.get(key)!) as T : fallback(); },
+    async change<T, R>(key: string, fallback: () => T, change: (value: T) => R) {
+      const value: T = docs.has(key) ? JSON.parse(docs.get(key)!) : fallback();
+      const result = change(value);
+      docs.set(key, JSON.stringify(value));
+      return result;
+    },
+  };
+}
+export function createAdsStore(): AdsStore {
+  const account = parseServiceAccount(process.env.FCM_SERVICE_ACCOUNT_JSON);
+  return account ? firestoreAdsStore(createFirestore(account.project_id, createAccessTokenSource(account, [FIRESTORE_SCOPE])), process.env.APP_ENV === "staging" ? "staging" : "disabled") : memoryAdsStore();
+}

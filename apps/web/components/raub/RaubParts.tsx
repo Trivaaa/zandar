@@ -23,6 +23,7 @@ import {
 } from "@/lib/raubView";
 import { sr } from "@/lib/sr";
 import { PushPrompt } from "@/components/push/PushPrompt";
+import { ResultReward } from "@/components/ads/Rewards";
 
 /** Pik, herc, karo, tref — naziv boje klasičnih karata za čitač ekrana. */
 const FRENCH_SUIT_NAME: Record<Suit, string> = { spades: "pik", hearts: "herc", diamonds: "karo", clubs: "tref" };
@@ -684,6 +685,7 @@ export function RaubMatchEnd({
         </div>
         {/* SPEC_PUSH_V2 A1 — samo aplikacija, ispod dugmadi. */}
         {!abandoned ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
+        {!abandoned && mode === "quick" ? <ResultReward /> : null}
       </div>
     </div>
   );

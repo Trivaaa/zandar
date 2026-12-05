@@ -3193,3 +3193,10 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Nije provjereno:** dva prava naloga za privatnim stolom (staging), uređaj, pravni pregled teksta.
 
+
+
+## Android Ads modul — staging (5.12.2026)
+
+AdMob/UMP native adapter, IN-01 na nastavku poslije završene brze partije, inline BN-01A/B i dobrovoljne RW-01–04 sa kozmetičkim pravima/novčanikom. Firestore čuva flagove, ciljanje, stabilnu A/B dodjelu, cap i idempotentne nagrade; `/admin/oglasi` nudi nacrt, validaciju, objavu, kill switch i rollback. Produkcijsko serviranje zaključano, početna konfiguracija off. App ID dostavio vlasnik; ad-unit ID-jevi zaključani na Google demo jedinice.
+
+Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serverskih scenarija i 2 klijentska testa zaključavanja; postojeći server/web testovi prolaze, native Java se kompajlira. Stvarni UMP, ad serving/SSV i UX na telefonu nisu potvrđeni — nema priključenog uređaja. Banner v1 je standardni 320×50; adaptivni i produkcijska analitika ostaju produkcijski korak.

@@ -127,6 +127,7 @@ import { matchOutcomes, type PlayerOutcome } from "./profile/outcomes";
 import { recordMatchResults } from "./profile/results";
 import { registerProfileRoutes } from "./profile/routes";
 import { registerAppConfigRoute } from "./routes/appConfig";
+import { registerAdsRoutes, adsService } from "./ads/routes";
 import { registerFriendRoutes } from "./profile/friendRoutes";
 import {
   addInvites,
@@ -280,11 +281,13 @@ async function requireUser(
 
 // `/api/me`, nadimak i avatar (SPEC_IDENTITET §6.2, §6.4).
 registerAppConfigRoute(fastify);
+registerAdsRoutes(fastify, { requireUser, store: profileStore });
 registerProfileRoutes(fastify, {
   store: profileStore,
   requireUser,
   identity: identityAdmin,
   unbindDevices: (uid) => void deviceStore.unbindUid(uid),
+  deleteAdsData: async (uid) => { if (adsService.available()) await adsService.store.remove(`user:${uid}`); },
   onFriendsChanged: (uids) => uids.forEach((uid) => void pushFriendCount(uid)),
   // SPEC_STATISTIKA v0.3: tuđu statistiku vide i igrači za istim privatnim
   // stolom. Soba dolazi od klijenta, pa se ovdje provjerava: postoji, nije brza
@@ -2392,6 +2395,9 @@ function emitMatchEnded(
  */
 function statsNotifier(roomId: string, matchId: string, game: GameId) {
   return (o: PlayerOutcome, stats: RecordedStats): void => {
+    if (o.result.mode === "quick_play" && (o.result.outcome === "win" || o.result.outcome === "loss")) {
+      void adsService.recordMatch(o.uid, matchId, game).catch(() => fastify.log.warn("[ads] match record unavailable"));
+    }
     const payload: StatsUpdatePayload = { matchId, game, outcome: o.result.outcome, before: stats.before, after: stats.after };
     void io
       .in(roomId)

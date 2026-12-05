@@ -39,6 +39,7 @@ export function registerProfileRoutes(
     identity?: IdentityAdmin | null;
     /** Brisanje naloga: odveži sve push uređaje tog naloga (T3). */
     unbindDevices?: (uid: string) => void;
+    deleteAdsData?: (uid: string) => Promise<void>;
     /** Promijenio se broj zahtjeva ovih igrača (blokada briše zahtjeve). */
     onFriendsChanged?: (uids: string[]) => void;
     /**
@@ -168,6 +169,7 @@ export function registerProfileRoutes(
       return reply.code(403).send({ error: "Samo gost", code: "guest_only" });
     }
     try {
+      await deps.deleteAdsData?.(user.uid);
       await abandonGuest(user.uid, { store, identity: deps.identity ?? null });
       return reply.code(204).send();
     } catch (err) {
@@ -187,6 +189,7 @@ export function registerProfileRoutes(
       return reply.code(401).send({ error: "Potrebna je ponovna prijava", code: "recent_login_required" });
     }
     try {
+      await deps.deleteAdsData?.(user.uid);
       await deleteAccount(user.uid, {
         store,
         identity: deps.identity ?? null,

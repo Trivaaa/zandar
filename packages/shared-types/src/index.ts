@@ -1060,3 +1060,5 @@ export * from "./activeTable";
 
 // Statistika igrača po igri (SPEC_STATISTIKA).
 export * from "./stats";
+
+export * from "./ads";

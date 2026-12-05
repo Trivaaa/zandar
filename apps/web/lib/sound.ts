@@ -26,6 +26,12 @@ export type SfxName =
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let adMuted = false;
+/** Temporary full-screen ad mute; never changes the player's saved sound setting. */
+export function muteForAd(muted: boolean): void {
+  adMuted = muted;
+  if (master) master.gain.value = muted ? 0 : 0.22;
+}
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -42,7 +48,7 @@ function ensureCtx(): AudioContext | null {
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.22; // suptilno
+    master.gain.value = adMuted ? 0 : 0.22; // suptilno
     master.connect(ctx.destination);
   }
   // Ne samo "suspended": Android WebView poslije poziva ili pozadine zna
@@ -168,7 +174,7 @@ function render(name: SfxName): void {
 
 /** Pusti SFX ako korisnik nije isključio zvuk i kontekst je otključan. */
 export function playSfx(name: SfxName): void {
-  if (!getSound()) return;
+  if (adMuted || !getSound()) return;
   const now = Date.now();
   if (now - (lastAt[name] ?? 0) < MIN_GAP_MS) return;
   lastAt[name] = now;

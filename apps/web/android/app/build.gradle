@@ -37,6 +37,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resValue "string", "facebook_client_token", metaClientToken
         resValue "string", "asset_statements", assetStatements("kartaonica.com")
+        resValue "string", "admob_app_id", "ca-app-pub-3940256099942544~3347511713"
         // Domen čije pozivnice (/room/<id>) otvaraju aplikaciju — App Links
         // intent-filter u AndroidManifest-u. Staging ga nadjačava niže.
         // Google Analytics je FAIL-CLOSED kao i PostHog: uključuje ga samo `release`
@@ -73,6 +74,7 @@ android {
         staging {
             initWith debug                 // debuggable + debug potpis -> instalira se bez release kljuca
             applicationIdSuffix ".staging"
+            resValue "string", "admob_app_id", "ca-app-pub-4590647849226540~3991020665"
             versionNameSuffix "-staging"
             matchingFallbacks = ['debug']  // capacitor-android moduli nemaju `staging` buildType
             // Isti host kao NEXT_PUBLIC_WEB_URL za staging u build-mobile.mjs.
@@ -89,6 +91,8 @@ repositories {
 }
 
 dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

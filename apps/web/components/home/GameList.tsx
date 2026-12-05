@@ -1,4 +1,7 @@
 "use client";
+import { Fragment } from "react";
+import { InlineAd } from "@/components/ads/InlineAd";
+import { adsBuild, useAds } from "@/lib/ads";
 
 import { BetaTag } from "@/components/home/BetaTag";
 import { PlayingCard } from "@/components/felt/PlayingCard";
@@ -45,12 +48,14 @@ export function GameList({
   onSeen?: ((game: GameConfig) => void) | undefined;
 }) {
   const busy = loadingSlug !== null && !error;
+  const ads = useAds();
   return (
     <ul className="home-list" data-compact={compact || undefined}>
-      {items.map(({ game, badge }) => {
+      {items.map(({ game, badge }, index) => {
         const name = sr.games[game.slug].name;
         const mine = loadingSlug === game.slug;
         return (
+          <Fragment key={game.slug}>
           <SeenLi key={game.slug} className="home-list__card" tint={game.tint} onSeen={onSeen ? () => onSeen(game) : undefined}>
             <div className="home-list__art">
               {/* Greška traženja ima prednost nad oznakom: tekst raste nagore. */}
@@ -103,8 +108,11 @@ export function GameList({
               </button>
             </div>
           </SeenLi>
+          {index === 1 && items.length > 2 && adsBuild && ads?.placements["BN-01B"] ? <li><InlineAd placement="BN-01B" /></li> : null}
+          </Fragment>
         );
       })}
+      {adsBuild && ads?.placements["BN-01A"] ? <li><InlineAd placement="BN-01A" /></li> : null}
     </ul>
   );
 }

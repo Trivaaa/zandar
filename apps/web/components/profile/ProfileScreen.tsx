@@ -1,4 +1,5 @@
 "use client";
+import { AdsProfile } from "@/components/ads/Rewards";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -229,6 +230,7 @@ export function ProfileScreen() {
       <div className="profile__col">
         <ProfileTop onSettings={openSettings} />
         {body}
+        <AdsProfile />
         {avatarFailed ? (
           <div className="profile__toast" role="alert">
             <span className="profile__toast-text">

@@ -15,6 +15,7 @@
 @import "./teaser.css" layer(components);
 /* Profil sloj — donja navigacija, profil i prijatelji (SPEC_IDENTITET). */
 @import "./profile.css" layer(components);
+@import "./ads.css" layer(components);
 
 /* =====================================================
    DESIGN TOKENS — Kartaonica v3.2
