@@ -5,7 +5,8 @@ import type { PushPermission } from "./push";
  *
  * - `"direct"`: prvi put na uređaju odmah sistemski dijalog, bez našeg teksta
  *   (izuzetak od 24.11.2026). Na većem broju je dalo 30 „Dozvoli" od 210
- *   (14 %, 1.5.1), pa od 1.5.2 ide u A/B protiv `"soft"`.
+ *   (14 %, 1.5.1), pa je od 1.5.2 išao u A/B protiv `"soft"` i pobijedio
+ *   (17,6 % prema 9,7 %, 5.12.2026): novi uređaji su opet svi u `"direct"`.
  * - `"soft"`: prvi put list sa razlogom (`PushSoftAsk`); sistemski dijalog tek
  *   na „Da, javi mi", a „Ne sada" ne troši nijednu od dvije Android prilike.
  * - `"card"`: kasnije partije, postojeća kartica (Uključi / Ne sada).
@@ -22,8 +23,8 @@ export type MatchEndAsk = "direct" | "soft" | "card" | null;
 /** Grupa u A/B testu prvog pitanja (od 1.5.2). Bez grupe = uređaj stariji od testa. */
 export type PushAskArm = "direct" | "soft";
 
-/** Udio uređaja u grupi `soft` (HARD RULE 7: config). */
-export const PUSH_ASK_SOFT_SHARE = 0.5;
+/** Udio novih uređaja u grupi `soft` (HARD RULE 7: config). 0 = A/B test zatvoren. */
+export const PUSH_ASK_SOFT_SHARE: number = 0;
 
 /** Kartica na kraju partije: najviše jednom dnevno i ovoliko puta ukupno. */
 export const MATCH_END_CARD_MAX_SHOWS = 5;

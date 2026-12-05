@@ -59,11 +59,15 @@ describe("decideMatchEndAsk", () => {
 describe("assignPushAskArm", () => {
   const fresh = { existing: null, permission: "prompt", directAsked: false } as const;
 
-  test("nov uređaj: po udjelu", () => {
-    assert.equal(assignPushAskArm({ ...fresh, random: 0 }), "soft");
-    assert.equal(assignPushAskArm({ ...fresh, random: PUSH_ASK_SOFT_SHARE - 0.001 }), "soft");
-    assert.equal(assignPushAskArm({ ...fresh, random: PUSH_ASK_SOFT_SHARE }), "direct");
+  test("nov uređaj: test zatvoren, svi direct", () => {
+    assert.equal(PUSH_ASK_SOFT_SHARE, 0);
+    assert.equal(assignPushAskArm({ ...fresh, random: 0 }), "direct");
     assert.equal(assignPushAskArm({ ...fresh, random: 0.99 }), "direct");
+  });
+
+  test("nov uređaj: po udjelu", () => {
+    assert.equal(assignPushAskArm({ ...fresh, random: 0.499, share: 0.5 }), "soft");
+    assert.equal(assignPushAskArm({ ...fresh, random: 0.5, share: 0.5 }), "direct");
   });
 
   test("udio je config", () => {

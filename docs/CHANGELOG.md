@@ -3487,3 +3487,13 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Provjereno:** server 515 testova (3 nova: produkcija bez nagrada, podrazumijevana konfiguracija), web 477 (4 nova za analitiku), typecheck svih paketa, lint izmijenjenih fajlova. **Nije provjereno:** pravi oglasi i UMP na uređaju, događaji u PostHogu sa produkcijskog paketa, paid event valuta.
 
 **Prije uključivanja:** server i web na produkciju, paket `versionCode 17` na Play-u sa deklaracijama (Contains ads, Advertising ID, Data safety), vlasnik kao tester u `/admin/oglasi` na produkciji.
+
+## 264. Dozvola za obavještenja: A/B zatvoren, svi novi uređaji dobijaju sistemski dijalog (2026-12-05, `feat/push-direct-all`)
+
+**Povod:** snimak testa iz 231 (5.12. u 21:05): „Odmah” 28/159 dozvola (17,6 %), „Sa razlogom” 14/145 (9,7 %); razlika −7,9 p.p., interval −15,6 do −0,1. Povratak sutradan 60,4 % prema 58,7 %. Konačna odbijanja 6 prema 0.
+
+**Šta (odluka vlasnika):** `PUSH_ASK_SOFT_SHARE` 0,5 → 0. Zadnja sistemska prilika (`prompt-with-rationale`) i dalje ide kroz list. Uređaji sa već upisanom grupom je zadržavaju.
+
+**Ograde:** pobjeda je na granici (bez 29.11. razlika nije dokazana: 13,9 % prema 10,3 %); punih 7 dana imalo je tek 14 i 19 uređaja — pogledati ponovo oko 12.12.
+
+**Doseg:** samo aplikacija, tek sa sljedećim paketom (`versionCode 21`).
