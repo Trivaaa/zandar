@@ -3506,3 +3506,15 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 3. Red uputstva prije otvaranja: „Za otvaranje spusti kombinacije od ukupno 51 u istom potezu, pa baci kartu”; kad je nešto već spušteno ispod praga, „Za otvaranje nedostaje N bodova”.
 
 **Provjereno:** web 487 testova (novi test sa rukom iz prijave), typecheck, lint izmijenjenih fajlova čist; `/dev/remi` u headless Chromeu 800×360 (veličina iz prijave): red uputstva staje u jedan red, poruke za „Baci” sa 3 karte i „Spusti” sa 3♣ 8♣ 8♣ ispravne. **Nije provjereno:** uređaj. Aplikacija dobija popravku tek novim paketom.
+
+## 266. Zaštita novog igrača od oglasa podesiva od 0 h (6.12.2026, `fix/ads-grace-hours`)
+
+**Povod:** tester (vlasnik) je na produkciji 6.12. prošao provjeru saglasnosti i pokretanje Mobile Ads SDK-a, ali baner i IN-01 bi vidio tek 24 h poslije prvog javljanja aplikacije serveru za oglase (`AdsUser.firstSeen`). Validacija je dozvoljavala `graceHours` tek od 24, pa provjera prikaza nije mogla odmah. Odluka vlasnika: i tih 24 h se podešava.
+
+**Izmjena:** `validateAdsConfig` prima `interstitial.graceHours` 0–8760 (bilo 24–8760); polje u `/admin/oglasi` ide od 0, uz objašnjenje „za prave igrače 24; 0 = bez čekanja, za provjeru sa testerima". Podrazumijevano ostaje 24. Ostale UX granice (najviše 2 dnevno, razmak ≥ 20 min, svaka ≥ 2. partija, > 2 partije) nisu dirane. Samo server i web admin, bez novog APK-a: aplikacija ne provjerava `graceHours`, odluku donosi server.
+
+**Zamka:** `graceHours` je globalan, ne po testeru. Dok je publika „Samo testeri", 0 utiče samo na njih; prije faze A testa `ads-v1` (`docs/Specs/AB_ADS_V1.md`) vratiti na 24.
+
+**Uz to (ista sesija):** UID testera upisan sa slovom `O` umjesto nule (`56NW0Z…`) — server ga nije prepoznao, a aplikacija nije ni pokrenula UMP. Prepoznato po izostanku `UserMessagingPlatform` u `adb logcat` i potvrđeno `uiautomator dump`-om teksta sa ekrana. UID se kopira sa telefona, ne prepisuje sa snimka.
+
+**Provjereno:** server 516 testova (2 nova: granica 0/−1 i baner/IN-01 odmah uz `graceHours: 0`, a ne uz 24), typecheck server/web/shared-types. **Nije provjereno:** admin forma u pregledaču, produkcija.

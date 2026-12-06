@@ -27,6 +27,21 @@ test("schema rejects banner overlap, unsafe limits, unknown placements and inval
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), rolloutPercent: NaN }));
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, dailyCap: 99 } }));
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), placements: { ...defaultAdsConfig().placements, "BN-01C": true } }));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, graceHours: -1 } }));
+  assert.equal(validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, graceHours: 0 } }).interstitial.graceHours, 0);
+});
+test("graceHours 0 serves automatic ads on the first visit; 24 waits a day", async () => {
+  const now = Date.UTC(2026, 11, 1, 10);
+  const store = memoryAdsStore(); store.durable = true;
+  const service = new AdsService(store, "production", () => now);
+  const client: AdsClient = { uid: "tester", anonymous: true, version: 20, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.testers = [client.uid]; config.placements["IN-01"] = true; config.placements["BN-01B"] = true;
+  await service.edit("draft", config, 0, "test"); await service.edit("publish", null, 1, "test");
+  assert.equal((await service.snapshot(client)).placements["BN-01B"], false);
+  config.interstitial.graceHours = 0;
+  await service.edit("draft", config, 2, "test"); await service.edit("publish", null, 3, "test");
+  const s = await service.snapshot(client);
+  assert.equal(s.placements["BN-01B"], true); assert.equal(s.placements["IN-01"], true);
 });
 test("dev and non-durable stores cannot activate; staging and production can", async () => {
   const f = await fixture();

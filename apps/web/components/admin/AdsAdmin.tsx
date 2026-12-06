@@ -255,8 +255,8 @@ export function AdsAdmin() {
         <Field label="Svaka N-ta partija" tip="Oglas samo poslije svake N-te brze partije tog dana (2 = poslije druge, četvrte…).">
           <Num value={cfg.interstitial.everyMatches} min={2} max={100} onChange={n => setI({ everyMatches: n })} />
         </Field>
-        <Field label="Zaštita novog igrača: sati" tip="Automatski oglasi (preko cijelog ekrana i traka) najranije ovoliko sati poslije prvog susreta igrača sa oglasima.">
-          <Num value={cfg.interstitial.graceHours} min={24} max={8760} suffix="h" onChange={n => setI({ graceHours: n })} />
+        <Field label="Zaštita novog igrača: sati" tip="Automatski oglasi (preko cijelog ekrana i traka) najranije ovoliko sati poslije prvog susreta igrača sa oglasima. Za prave igrače 24; 0 = bez čekanja, za provjeru sa testerima.">
+          <Num value={cfg.interstitial.graceHours} min={0} max={8760} suffix="h" onChange={n => setI({ graceHours: n })} />
         </Field>
         <Field label="Zaštita novog igrača: partije" tip="Automatski oglasi (preko cijelog ekrana i traka) tek kad igrač ima VIŠE od ovoliko završenih partija.">
           <Num value={cfg.interstitial.graceMatches} min={2} max={1000} onChange={n => setI({ graceMatches: n })} />

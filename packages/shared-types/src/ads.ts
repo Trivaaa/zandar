@@ -30,6 +30,7 @@ export const defaultAdsConfig = (): AdsConfig => ({
   // Odluka vlasnika 5.12.2026: dijalog za saglasnost i oglasi tek poslije 2 završene partije.
   minCompletedMatches: 2, maxCompletedMatches: null, games: ["zandar", "poker", "raub", "bela", "remi"],
   rewards: { themeHours: 24, frameDays: 7, noAdsMinutes: 60, bonusCoins: 10, goldFrameCoins: 100 },
+  // graceHours: 24 je preporuka za prave igrače; 0 je dozvoljeno (odluka vlasnika 6.12.2026) da tester ne čeka dan.
   interstitial: { dailyCap: 2, cooldownMinutes: 20, everyMatches: 2, graceHours: 24, graceMatches: 2 },
   // Dvije grupe (PLAN_ANALITIKA_OGLASA.md §4): kontrola 50 %, ostatak B (do 2 dnevno).
   experiment: { id: "ads-v1", enabled: false, controlPercent: 50, aPercent: 0 },
@@ -70,7 +71,7 @@ export function validateAdsConfig(value: unknown): AdsConfig {
   const r = c.rewards;
   if (!r || !bounded(r.themeHours, 1, 168) || !bounded(r.frameDays, 1, 30) || !bounded(r.noAdsMinutes, 15, 1440) || !bounded(r.bonusCoins, 1, 100) || !bounded(r.goldFrameCoins, 10, 10000)) throw new Error("Nevažeći katalog nagrada");
   const i = c.interstitial;
-  if (!i || !bounded(i.dailyCap, 0, 2) || !bounded(i.cooldownMinutes, 20, 1440) || !bounded(i.everyMatches, 2, 100) || !bounded(i.graceHours, 24, 8760) || !bounded(i.graceMatches, 2, 1000)) throw new Error("Limiti moraju zadržati minimalnu UX zaštitu");
+  if (!i || !bounded(i.dailyCap, 0, 2) || !bounded(i.cooldownMinutes, 20, 1440) || !bounded(i.everyMatches, 2, 100) || !bounded(i.graceHours, 0, 8760) || !bounded(i.graceMatches, 2, 1000)) throw new Error("Limiti moraju zadržati minimalnu UX zaštitu");
   const e = c.experiment;
   if (!e || typeof e.enabled !== "boolean" || !/^[a-zA-Z0-9_-]{1,64}$/.test(e.id) || !bounded(e.controlPercent, 0, 100) || !bounded(e.aPercent, 0, 100) || e.controlPercent + e.aPercent > 100) throw new Error("Nevažeći eksperiment");
   // Reconstruct the contract rather than forwarding unknown remotely supplied fields.
