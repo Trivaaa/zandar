@@ -43,7 +43,7 @@ export function initRaubTelemetry(room: LobbyRoom, now: number, fresh: boolean):
   const s = room.raub!;
   if (room.raubTelemetry?.matchId === s.matchId) return room.raubTelemetry;
   const t: RaubTelemetry = {
-    matchId: s.matchId, rulesVersion: fresh ? "raub-38" : "unknown", paceVersion: fresh ? "raub-39" : "unknown",
+    matchId: s.matchId, rulesVersion: fresh ? "raub-38" : "unknown", paceVersion: fresh ? "raub-last-card-v1" : "unknown",
     handNo: fresh ? 0 : s.dealNo, endedHand: fresh ? 0 : s.history.length,
     reviewMs: 0, interruptedMs: 0, handInterruptedMs: 0, observedAt: now,
     interrupted: !!s.interruption, complete: fresh, moves: {}, lastPhase: s.phase, lastStep: s.step ?? "unknown",

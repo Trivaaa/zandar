@@ -425,3 +425,7 @@ Analitika ide kroz postojeće `match_started` / `match_ended` sa `game: "raub"` 
 - ~~Raub – pravila, igrajkarte.com~~ — link (`igrajkarte.com/blog/post/raub-pravila/`) od 7.11.2026 preusmjerava na nepovezan domen; ne koristiti.
 - [Raub pravila igre, igresakartama.com](https://igresakartama.com/raub/)
 - [Raub, pagat.com](https://pagat.com/rams/raub.html) (varijanta Hrvata u SAD-u, s „idem / ne idem” i obavezom nadjačavanja; izvor odluke 9)
+
+### Dopuna 6.12.2026 — botova posljednja karta
+
+Tokom štihova (`phase=playing`, `step=tricks`), bot koji u ruci ima tačno jednu preostalu kartu čeka nasumično 1.000–2.000 ms prije svog poteza. Ovo pravilo ima prednost i kada nijedan čovjek ne igra ruku. Jedan dozvoljeni potez među više karata ne uključuje ubrzanje. Ostale odluke i ljudski rokovi ostaju isti. Raspon je u `RaubBotConfig`; oznaka tempa novih mečeva je `raub-last-card-v1`.

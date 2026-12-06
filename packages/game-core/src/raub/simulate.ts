@@ -94,7 +94,7 @@ export function simulateRaubMatches(opts: RaubSimOptions): RaubSimResult {
       const pid = s.currentPlayerId!;
       const view = getRaubView(s, pid);
       const action = selectRaubBotAction(view, botConfig, rng);
-      rec.thinkMs += raubBotThinkMs(botConfig, rng);
+      rec.thinkMs += raubBotThinkMs(botConfig, rng, view);
       try {
         s = applyRaubAction(s, pid, action);
       } catch {

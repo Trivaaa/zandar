@@ -132,6 +132,9 @@ describe("raub bot", () => {
           expect(ms).toBeLessThanOrEqual(6400);
           fastest = Math.min(fastest, ms);
           slowest = Math.max(slowest, ms);
+        } else if (view.step === "tricks" && view.myCards.length === 1) {
+          expect(ms).toBeGreaterThanOrEqual(1000);
+          expect(ms).toBeLessThanOrEqual(2000);
         } else {
           expect(ms).toBeGreaterThanOrEqual(2000);
           expect(ms).toBeLessThanOrEqual(5600);
@@ -170,6 +173,38 @@ describe("raub bot", () => {
       expect(ms).toBeGreaterThanOrEqual(2000);
       expect(ms).toBeLessThanOrEqual(5600);
     }
+  });
+});
+
+describe("raub: posljednja karta", () => {
+  const state = createRaubMatch({ roomId: "r", matchId: "m", playerIds: ["a", "b"], rules: createRaubRules(2), rng: makeLcg(1) });
+  const cards = [
+    { id: "hearts-A", suit: "hearts" as const, rank: "A" as const },
+    { id: "clubs-7", suit: "clubs" as const, rank: "7" as const },
+  ];
+  const view = { ...getRaubView(state, "a"), phase: "playing" as const, step: "tricks" as const, myCards: cards.slice(0, 1) };
+
+  it("koristi cijeli raspon 1–2 s, i kad nijedan čovjek ne igra", () => {
+    for (const idle of [false, true]) {
+      expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 0, view, idle)).toBe(1000);
+      expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 0.5, view, idle)).toBe(1500);
+      expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 0.999999, view, idle)).toBe(2000);
+      const rng = makeLcg(33);
+      const times = Array.from({ length: 200 }, () => raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, rng, view, idle));
+      expect(Math.min(...times)).toBeGreaterThanOrEqual(1000);
+      expect(Math.max(...times)).toBeLessThanOrEqual(2000);
+      expect(new Set(times).size).toBeGreaterThan(100);
+    }
+  });
+
+  it("jedna dozvoljena karta među više karata ne ubrzava odluku", () => {
+    expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 1, { ...view, myCards: cards, legalCardIds: [cards[0]!.id] })).toBe(5600);
+  });
+
+  it("ne mijenja ostale faze ni čekanje nakon kraja ruke", () => {
+    expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 1, { ...view, step: "exchange" })).toBe(5600);
+    expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 1, { ...view, phase: "hand_complete" })).toBe(5600);
+    expect(raubBotThinkMs(DEFAULT_RAUB_BOT_CONFIG, () => 1, { ...view, myCards: cards }, true)).toBe(1600);
   });
 });
 

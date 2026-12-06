@@ -44,6 +44,9 @@ export interface RaubBotConfig {
   keepSideRank: number;
   thinkMinMs: number;
   thinkMaxMs: number;
+  /** Posljednja karta u štihovima: nema izbora, nasumično 1–2 s. */
+  lastCardThinkMinMs: number;
+  lastCardThinkMaxMs: number;
   /**
    * Odluka djelioca na prvoj karti kad smije „Raub” (i kad raubuje i kad kaže
    * „Dalje”): širi raspon, da brzina ne oda kartu ni odluku (odluka 17).
@@ -77,6 +80,8 @@ export const DEFAULT_RAUB_BOT_CONFIG: RaubBotConfig = {
   // Odluka 11: 2–5,6 s, nasumično (bilo 2,5–7 s; 1–3 s je djelovalo mašinski).
   thinkMinMs: 2000,
   thinkMaxMs: 5600,
+  lastCardThinkMinMs: 1000,
+  lastCardThinkMaxMs: 2000,
   // Odluka 17: od 0,8 s poslije okretanja prve karte do 6,4 s, nasumično (bilo 1–8 s).
   raubThinkMinMs: 800,
   raubThinkMaxMs: 6400,
@@ -241,9 +246,8 @@ function choosePlay(view: RaubPlayerView, config: RaubBotConfig, rng: () => numb
 }
 
 /**
- * Vrijeme odluke, nasumično (odluka 11: 2,5–7 s). Djelilac koji na prvoj karti
- * smije „Raub” odlučuje za 1–8 s (odluka 17) — kad je `view` dat. U ruci bez
- * čovjeka (`idle`, vidi `raubNoHumanInHand`) 0,8–2 s (odluka 18).
+ * Vrijeme odluke: 2–5,6 s; posebna licitacija 0,8–6,4 s, bez čovjeka
+ * 0,64–1,6 s (odluka 39). Posljednja karta u štihovima uvijek 1–2 s.
  */
 export function raubBotThinkMs(
   config: RaubBotConfig = DEFAULT_RAUB_BOT_CONFIG,
@@ -251,6 +255,10 @@ export function raubBotThinkMs(
   view?: RaubPlayerView,
   idle = false,
 ): number {
+  // Broj karata u ruci, ne broj legalnih poteza. Važi i kad su ljudi preskočili ruku.
+  if (view?.phase === "playing" && view.step === "tricks" && view.myCards.length === 1) {
+    return Math.round(config.lastCardThinkMinMs + (config.lastCardThinkMaxMs - config.lastCardThinkMinMs) * rng());
+  }
   // Odluka 17 (i 26: Štih naslijepo isto tako) — širi raspon, da brzina ne oda odluku.
   const raubChoice =
     (view?.step === "bidding" && view.bidOptions?.raub === true) ||
