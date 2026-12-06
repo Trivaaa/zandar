@@ -47,6 +47,7 @@ import { usePlayerInfo } from "@/components/profile/PlayerInfo";
 import { RoomInviteSheet } from "@/components/friends/InviteGuestSheet";
 import { shareInvite } from "@/lib/share";
 import { sr } from "@/lib/sr";
+import { emitWithAck } from "@/lib/emitAck";
 import { recordInviteShared } from "@/lib/track";
 import { identityUi } from "@/lib/features";
 import type { ActiveReaction } from "@/lib/reactions";
@@ -266,13 +267,15 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   // Emit game-akciju sa self-heal: ako socket nije subscribe-ovan (reconnect /
   // restart servera nakon deploya), transparentno re-subscribe i pokušaj JEDNOM
   // ponovo. U NOT_SUBSCRIBED slučaju potez nije primijenjen pa je retry siguran
-  // (stateVersion nepromijenjen; isti clientMoveId → idempotentno).
+  // (stateVersion nepromijenjen; isti clientMoveId → idempotentno). Bez odgovora
+  // u roku → ACK_TIMEOUT, pa ekran otključa potez umjesto da čeka zauvijek.
   const emitAction = useCallback(
     (event: string, payload: unknown): Promise<void> => {
       return new Promise((resolve, reject) => {
         const s = getSocket();
         const send = (canRetry: boolean) => {
-          s.emit(event, payload, (res: { ok: boolean; error?: string }) => {
+          // Rok na odgovor: izgubljen ack inače zaključa sto (lib/emitAck.ts).
+          void emitWithAck(s, event, payload).then((res) => {
             if (res?.ok) {
               resolve();
               return;

@@ -3487,3 +3487,11 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Provjereno:** server 515 testova (3 nova: produkcija bez nagrada, podrazumijevana konfiguracija), web 477 (4 nova za analitiku), typecheck svih paketa, lint izmijenjenih fajlova. **Nije provjereno:** pravi oglasi i UMP na uređaju, događaji u PostHogu sa produkcijskog paketa, paid event valuta.
 
 **Prije uključivanja:** server i web na produkciju, paket `versionCode 17` na Play-u sa deklaracijama (Contains ads, Advertising ID, Data safety), vlasnik kao tester u `/admin/oglasi` na produkciji.
+
+## 264. Izgubljen odgovor servera više ne zaključava sto (6.12.2026, `fix/ack-timeout`)
+
+**Prijava 20261206-165040 (Remi, produkcija, web `ec6fce8`, „blokira”):** igrač je na potezu 23 povukao kartu i 8 s kasnije bacio, a odgovor servera nikad nije stigao. U tragu nema `error`, a stanje je ostalo na `stateVersion 43`. `RemiScreen` drži `busy = sending === live.stateVersion`, pa je sto ostao zaključan. Bačena karta je sklonjena iz ruke (`discarding`), a svaki dodir se tiho ignorisao sve dok server ne bi odigrao sam (rok 120 s). Uzrok: `emitAction` u `RoomScreen` čekao je socket.io odgovor bez roka. Paket poslat na vezu koja je upravo pukla nikad ne dobije odgovor, pa obećanje visi zauvijek. Prekid veze iz prijave nije potvrđen (trag ne bilježi veze), ali je jedini put koji odgovara tragu.
+
+**Popravka:** `lib/emitAck.ts` `emitWithAck`: odgovor ili poslije 10 s `ACK_TIMEOUT` (isti rok koji Raub telemetrija već mjeri), a kasni odgovor se ignoriše. `emitAction` ga koristi za sve igre. Ekrani već na odbijanje otključavaju potez (`sending`/`busyAt` → `null`); Remi vraća kartu u ruku i pokazuje „Potez nije prošao. Pokušaj ponovo.” Ponovni pokušaj je bezbjedan: ako je prvi potez ipak prošao, server ponovljeni odbija kao `STALE_STATE` (`clientKnownStateVersion`).
+
+**Provjereno:** web 486 testova (3 nova), typecheck, lint izmijenjenih fajlova = osnovica (3 zatečene greške u `RoomScreen.tsx`). **Nije provjereno:** stvaran prekid veze usred poteza u pregledaču i na uređaju. Aplikacija dobija popravku tek novim paketom.
