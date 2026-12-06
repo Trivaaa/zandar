@@ -1,40 +1,54 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-
-import { isUpcomingGameSlug, UPCOMING_GAME_SLUGS } from "@zandar/shared-types";
-
+import { isUpcomingGameSlug } from "@zandar/shared-types";
 import { TeaserScreen } from "@/components/teaser/TeaserScreen";
+import { GameGuide, GuideSection } from "@/components/seo/GameGuide";
+import { GAMES } from "@/lib/games";
+import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata } from "@/lib/seo";
 import { sr } from "@/lib/sr";
 
-/**
- * `/igre/<slug>` — teaser buduće igre.
- *
- * ⚠ `generateStaticParams` je OBAVEZAN: APK build je `output: "export"`, koji
- * dinamički segment prihvata samo kad su sve vrijednosti poznate unaprijed.
- * Za razliku od `[roomId]` (koji zato živi samo u `page.web.tsx`), slugovi SU
- * poznati — dolaze iz `@zandar/shared-types`, istog spiska koji server validira.
- * `dynamicParams = false`: nepoznat slug je 404, ne prazna stranica.
- */
 export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return UPCOMING_GAME_SLUGS.map((slug) => ({ slug }));
-}
-
+// Include available games and announcements in the static APK export.
+export function generateStaticParams() { return GAMES.map(({ slug }) => ({ slug })); }
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
+  if (hasGameGuide(slug) && gameIsLive(slug)) {
+    const guide = GAME_GUIDES[slug];
+    return publicMetadata(`${guide.name} online — igraj s prijateljima | Kartaonica`, guide.description, `/igre/${slug}`);
+  }
   if (!isUpcomingGameSlug(slug)) return {};
-  const copy = sr.games[slug];
-  return {
-    title: `${copy.name} · Kartaonica`,
-    description: `${copy.status} ${copy.body}`,
-  };
+  return publicMetadata(`${sr.games[slug].name} — u pripremi | Kartaonica`, `${sr.games[slug].status} ${sr.games[slug].body}`, `/igre/${slug}`, false);
 }
 
-export default async function UpcomingGamePage({ params }: Props) {
+export default async function GamePage({ params }: Props) {
   const { slug } = await params;
-  if (!isUpcomingGameSlug(slug)) notFound();
-  return <TeaserScreen slug={slug} />;
+  if (!hasGameGuide(slug) || !gameIsLive(slug)) {
+    if (!isUpcomingGameSlug(slug)) notFound();
+    return <TeaserScreen slug={slug} />;
+  }
+  const guide = GAME_GUIDES[slug];
+  return <GameGuide game={slug} title={`${guide.name} online`} intro={guide.intro} path={`/igre/${slug}`}>
+    {guide.screenshot && <figure className="overflow-hidden rounded-token-lg border border-white/20 bg-black/20">
+      {/* Static, compressed screenshot also works in the Capacitor export. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={guide.screenshot} width={960} height={640} fetchPriority="high"
+        alt={`${guide.name}: prikaz karata i stola u Kartaonici`} className="w-full h-auto" />
+      <figcaption className="px-4 py-3 text-sm text-muted">Prikaz igre {guide.name} na Kartaonici.</figcaption>
+    </figure>}
+    <GuideSection title={`Kako se igra ${guide.name}?`}><p>{guide.summary}</p></GuideSection>
+    <GuideSection title="Brza partija ili sto za društvo">
+      <p><strong>Brza igra:</strong> odaberi „Igraj {guide.name}”, unesi nadimak ako se traži i uđi za javni sto. Za brzu partiju ne moraš unaprijed okupiti cijelu ekipu.</p>
+      <p><strong>Privatni sto:</strong> odaberi „Napravi privatni sto”, podesi partiju i podijeli pozivnicu. Prijatelji otvaraju link, a domaćin odobrava ulazak.</p>
+      <p>{guide.players}. {slug === "bela" ? "Partneri sjede jedan nasuprot drugom. Bela je trenutno u beta fazi." : slug === "raub" ? "Za privatni sto biraš dvoje, troje ili četvoro; brza igra okuplja četvoro." : slug === "zandar" ? "U dvoje svako igra za sebe, a u četvoro se igra dva na dva." : slug === "remi" ? "Prije početka provjeri kućna pravila odabrana za sto." : "Igra se virtuelnim žetonima koji nisu pravi novac."}</p>
+    </GuideSection>
+    <GuideSection title="Česta pitanja">
+      <h3 className="font-bold">Moram li instalirati aplikaciju?</h3>
+      <p>Ne. Možeš igrati direktno u pregledaču na telefonu ili računaru.</p>
+      <h3 className="font-bold">Treba li mi nalog za prvu partiju?</h3>
+      <p>Možeš početi kao gost. Ako nemaš sačuvan nadimak, odabereš ga pri ulasku u igru.</p>
+      <h3 className="font-bold">Mogu li prvo pročitati pravila?</h3>
+      <p>Da. Pravila ispod objašnjavaju varijantu koja se igra na Kartaonici. I za stolom možeš otvoriti pravila iz menija.</p>
+    </GuideSection>
+  </GameGuide>;
 }

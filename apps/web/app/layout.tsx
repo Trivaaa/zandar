@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { canIndexSite, SITE_URL } from "@/lib/seo";
 import "./tutorial.css";
 import { fontVars } from "./fonts";
 import { PwaManager } from "@/components/PwaManager";
@@ -12,6 +13,8 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { TutorialExperimentProvider } from "@/lib/useTutorialExperiment";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  robots: { index: canIndexSite(), follow: true },
   title: "Kartaonica — kartaške igre online sa prijateljima",
   description:
     "Klasične kartaške igre online. Sjedi za sto odmah ili pozovi prijatelje preko linka — besplatno, u pregledaču ili u aplikaciji.",

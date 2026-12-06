@@ -62,3 +62,7 @@ export const namePath = (next: NameNext) => `/ime?next=${next}`;
  */
 export const PROFILE_START_PARAM = "kreni";
 export const profileStartPath = (game: string) => `/?igra=${game}&${PROFILE_START_PARAM}=1`;
+
+/** Public guides use web quick-play defaults while preserving the common entry flow. */
+export const GUIDE_START_PARAM = "vodic";
+export const gameGuidePlayPath = (game: string) => `${profileStartPath(game)}&${GUIDE_START_PARAM}=1`;

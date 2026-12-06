@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { NO_INDEX_METADATA } from "@/lib/seo";
+
+export const metadata = NO_INDEX_METADATA;
 
 /**
  * /dev/* su skice i harness rute za dizajn — ne isporučuju se u produkciji.

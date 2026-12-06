@@ -56,6 +56,7 @@ export async function fetchActiveTable(): Promise<ActiveTableResponse> {
   const res = await fetch(`${API_BASE}/api/me/table`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    signal: AbortSignal.timeout(5_000),
     body: JSON.stringify({ sessions }),
   });
   if (!res.ok) throw new Error(`active_table_${res.status}`);
@@ -95,6 +96,8 @@ export async function leaveTable(roomId: string, claim: boolean): Promise<void> 
 }
 
 export type ActiveTableHook = {
+  /** The first lookup settled; automatic entry must not race an existing table. */
+  checked: boolean;
   /** `null` dok se ne zna, ili kad stola nema (prvi render je uvijek bez trake). */
   table: ActiveTable | null;
   claim: boolean;
@@ -110,6 +113,7 @@ export type ActiveTableHook = {
  */
 export function useActiveTable(enabled = true): ActiveTableHook {
   const [state, setState] = useState<{ table: ActiveTable | null; claim: boolean }>({ table: null, claim: false });
+  const [checked, setChecked] = useState(false);
   const inflight = useRef(false);
 
   const refresh = useCallback(() => {
@@ -123,6 +127,7 @@ export function useActiveTable(enabled = true): ActiveTableHook {
       .catch(() => {})
       .finally(() => {
         inflight.current = false;
+        setChecked(true);
       });
   }, [enabled]);
 
@@ -150,5 +155,5 @@ export function useActiveTable(enabled = true): ActiveTableHook {
     setState({ table: null, claim: false });
   }, [shown]);
 
-  return { table: state.table, claim: state.claim, dismiss, refresh };
+  return { table: state.table, claim: state.claim, checked, dismiss, refresh };
 }
