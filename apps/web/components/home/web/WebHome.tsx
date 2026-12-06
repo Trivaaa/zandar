@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { GameLinks } from "@/components/seo/GameGuide";
 import { FeedbackRow } from "@/components/funnel/HomeScreen";
 import type { GameListItem } from "@/components/home/GameList";
 import { WebAppStrip } from "@/components/home/web/WebAppStrip";
@@ -96,6 +97,7 @@ export function WebHome({
           <ChevronRightIcon className="web-home__friends-chev" />
         </button>
         <FeedbackRow onOpen={onFeedback} />
+        <div className="mt-5 border-t border-white/15 pt-5 text-muted"><GameLinks /></div>
         <footer className="web-home__links">
           <Link href="/pravila">{sr.homeWeb.rules}</Link>
           <Link href="/privatnost">{sr.home.privacy}</Link>

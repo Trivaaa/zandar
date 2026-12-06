@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://kartaonica.com/uslovi" },
   title: "Uslovi korišćenja — Kartaonica",
   description: "Pravila korišćenja Kartaonice (kartaonica.com i mobilna aplikacija).",
 };

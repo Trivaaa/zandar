@@ -1,6 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
+import type { SeoAnalyticsEvents } from "./seoEvents";
 import type { AnalyticsEvents, ClientAnalyticsEvent } from "@zandar/shared-types";
 
 import { analyticsPlatform } from "@/lib/platform";
@@ -40,10 +41,12 @@ export const CLIENT_BASE_PROPS = {
   app_version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
 } as const;
 
-type PropsArg<E extends ClientAnalyticsEvent> =
-  AnalyticsEvents[E] extends Record<string, never> ? [] : [properties: AnalyticsEvents[E]];
+type WebAnalyticsEvents = AnalyticsEvents & SeoAnalyticsEvents;
+type WebAnalyticsEvent = ClientAnalyticsEvent | keyof SeoAnalyticsEvents;
+type PropsArg<E extends WebAnalyticsEvent> =
+  WebAnalyticsEvents[E] extends Record<string, never> ? [] : [properties: WebAnalyticsEvents[E]];
 
-export function track<E extends ClientAnalyticsEvent>(event: E, ...args: PropsArg<E>): void {
+export function track<E extends WebAnalyticsEvent>(event: E, ...args: PropsArg<E>): void {
   if (typeof window === "undefined") return;
   if (process.env.NEXT_PUBLIC_APP_ENV === "staging") {
     // Local QA observation only: no SDK init, storage or analytics network.

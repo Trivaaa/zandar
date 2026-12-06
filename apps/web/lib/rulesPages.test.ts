@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
+import { indexablePaths, gameIsLive } from "./seo";
 import { RULES_COPY, rulesPageSlugs } from "./rulesPages";
 
 const publicFile = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
 
 describe("javne stranice pravila i AdSense", () => {
   test("svaka igra sa tekstom je u sitemapu", () => {
-    const sitemap = publicFile("sitemap.xml");
+    const paths = indexablePaths();
     for (const slug of Object.keys(RULES_COPY)) {
-      assert.ok(sitemap.includes(`https://kartaonica.com/pravila/${slug}<`), slug);
+      assert.equal(paths.includes(`/pravila/${slug}`), gameIsLive(slug), slug);
     }
   });
 
