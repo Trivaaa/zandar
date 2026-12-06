@@ -77,7 +77,7 @@ export class AdsService {
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       const e = this.evaluate(s.config, client, u); today(u, this.now());
       const m = u.matches.find(m => m.id === matchId); const i = s.config.interstitial;
-      if (!m || !s.config.games.includes(m.game) || m.consumed || this.now() - m.at > 600000 || day(m.at) !== day(this.now()) || !e.placements["IN-01"] || m.ordinal % i.everyMatches !== 0 || u.shown >= Math.min(i.dailyCap, e.variant === "a" ? 1 : 2) || this.now() - Math.max(u.lastAuto, u.lastReward) < i.cooldownMinutes * 60000) return { allowed: false };
+      if (!m || !s.config.games.includes(m.game) || m.consumed || this.now() - m.at > 600000 || day(m.at) !== day(this.now()) || !e.placements["IN-01"] || m.ordinal % i.everyMatches !== 0 || u.shown >= (e.variant === "a" ? Math.min(i.dailyCap, 1) : i.dailyCap) || this.now() - Math.max(u.lastAuto, u.lastReward) < i.cooldownMinutes * 60000) return { allowed: false };
       // Reserve conservatively BEFORE show, so timeouts/concurrent devices cannot overserve.
       m.consumed = true; u.shown++; u.lastAuto = this.now();
       return { allowed: true, revision: s.revision };

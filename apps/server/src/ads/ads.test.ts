@@ -25,7 +25,10 @@ test("schema rejects banner overlap, unsafe limits, unknown placements and inval
   const c = defaultAdsConfig(); c.placements["BN-01A"] = c.placements["BN-01B"] = true;
   assert.throws(() => validateAdsConfig(c));
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), rolloutPercent: NaN }));
-  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, dailyCap: 99 } }));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, dailyCap: 101 } }));
+  assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, everyMatches: 0 } }));
+  const open = validateAdsConfig({ ...defaultAdsConfig(), interstitial: { dailyCap: 10, cooldownMinutes: 0, everyMatches: 1, graceHours: 0, graceMatches: 0 } });
+  assert.deepEqual(open.interstitial, { dailyCap: 10, cooldownMinutes: 0, everyMatches: 1, graceHours: 0, graceMatches: 0 });
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), placements: { ...defaultAdsConfig().placements, "BN-01C": true } }));
   assert.throws(() => validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, graceHours: -1 } }));
   assert.equal(validateAdsConfig({ ...defaultAdsConfig(), interstitial: { ...c.interstitial, graceHours: 0 } }).interstitial.graceHours, 0);
@@ -217,4 +220,18 @@ test("game and match-count targeting uses server facts", async () => {
   assert.equal((await service.baseCoins(client, "m2")).eligible, false);
   await service.recordMatch(client.uid, "m3", "bela"); await service.recordMatch(client.uid, "m4", "bela");
   assert.equal((await service.reserve(client, "m4")).allowed, true);
+});
+test("admin can loosen IN-01: every match, no cooldown, more than two a day", async () => {
+  const now = Date.UTC(2026, 11, 1, 10);
+  const store = memoryAdsStore(); store.durable = true;
+  const service = new AdsService(store, "production", () => now);
+  const client: AdsClient = { uid: "tester", anonymous: true, version: 20, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.testers = [client.uid]; config.placements["IN-01"] = true;
+  config.interstitial = { dailyCap: 5, cooldownMinutes: 0, everyMatches: 1, graceHours: 0, graceMatches: 0 };
+  await service.edit("draft", config, 0, "test"); await service.edit("publish", null, 1, "test");
+  await service.snapshot(client);
+  for (let n = 1; n <= 6; n++) {
+    await service.recordMatch(client.uid, `m${n}`);
+    assert.equal((await service.reserve(client, `m${n}`)).allowed, n <= 5, `partija ${n}`);
+  }
 });

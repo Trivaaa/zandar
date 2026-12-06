@@ -3518,3 +3518,15 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Uz to (ista sesija):** UID testera upisan sa slovom `O` umjesto nule (`56NW0Z…`) — server ga nije prepoznao, a aplikacija nije ni pokrenula UMP. Prepoznato po izostanku `UserMessagingPlatform` u `adb logcat` i potvrđeno `uiautomator dump`-om teksta sa ekrana. UID se kopira sa telefona, ne prepisuje sa snimka.
 
 **Provjereno:** server 516 testova (2 nova: granica 0/−1 i baner/IN-01 odmah uz `graceHours: 0`, a ne uz 24), typecheck server/web/shared-types. **Nije provjereno:** admin forma u pregledaču, produkcija.
+
+## 267. Oglas poslije partije (IN-01) bez donjih UX granica (6.12.2026, `fix/ads-in01-limits`)
+
+**Odluka vlasnika:** sve granice za IN-01 se podešavaju po želji, za test i za prave igrače. Do sada su provjera postavki i server tjerali najviše 2 dnevno, razmak ≥ 20 min, svaku ≥ 2. partiju i > 2 partije (zaštita sati od 0 je stigla u 266).
+
+**Izmjena:** `validateAdsConfig`: `dailyCap` 0–100, `cooldownMinutes` 0–1440, `everyMatches` 1–100, `graceHours` 0–8760, `graceMatches` 0–1000. `AdsService.reserve` više nema ugrađen strop 2 dnevno za grupu B (`Math.min(dailyCap, 2)` → `dailyCap`); grupa A ostaje najviše 1. Admin forma prima iste raspone, a uvod u odjeljak 4 navodi preporuku za prave igrače (2 dnevno, 20 min, svaka 2., 24 h / 2 partije). Podrazumijevane vrijednosti nisu mijenjane. Samo server i web admin, bez APK-a.
+
+**Ostaje u aplikaciji (APK, ne mijenja se odavde):** 20 min bez automatskog oglasa poslije ponude za obavještenja ili oglasa sa nagradom (`suppressAutomaticAds`), jedan oglas preko cijelog ekrana u isto vrijeme, oglas samo na kraju brze partije i samo kad je spreman. Server i dalje traži završenu brzu partiju istog dana, ne stariju od 10 min.
+
+**Rizik:** učestali oglasi preko cijelog ekrana obaraju povratak, a Google ograničava naloge sa „pretjeranim" interstitialima. Test `ads-v1` čita to kroz D1 i nastavak poslije partije (`docs/Specs/AB_ADS_V1.md`).
+
+**Provjereno:** server 517 testova (novi: 5 dnevno, razmak 0, svaka partija → oglas na partijama 1–5, ne na 6.; granice 101 i 0 odbijene), typecheck server/web/shared-types. **Nije provjereno:** admin forma u pregledaču, produkcija.

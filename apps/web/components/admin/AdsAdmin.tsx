@@ -244,22 +244,22 @@ export function AdsAdmin() {
 
     <section className="ads-card">
       <h2>4. Oglas poslije partije (IN-01)</h2>
-      <p className="ads-help">Zaštita igrača; server ne prima blaže vrijednosti od najmanjih navedenih. Zaštita novog igrača važi i za trake.</p>
+      <p className="ads-help">Preporuka za prave igrače: najviše 2 dnevno, razmak 20 min, svaka 2. partija, zaštita 24 h / 2 partije. Zaštita novog igrača važi i za trake.</p>
       <div className="ads-grid">
         <Field label="Najviše dnevno" tip="Najviše ovoliko oglasa preko cijelog ekrana po igraču dnevno. U A/B grupi A uvijek najviše 1.">
-          <Num value={cfg.interstitial.dailyCap} min={0} max={2} onChange={n => setI({ dailyCap: n })} />
+          <Num value={cfg.interstitial.dailyCap} min={0} max={100} onChange={n => setI({ dailyCap: n })} />
         </Field>
-        <Field label="Najmanji razmak" tip="Najmanje vremena između dva oglasa preko cijelog ekrana (računa se i oglas sa nagradom).">
-          <Num value={cfg.interstitial.cooldownMinutes} min={20} max={1440} suffix="min" onChange={n => setI({ cooldownMinutes: n })} />
+        <Field label="Najmanji razmak" tip="Najmanje vremena između dva oglasa preko cijelog ekrana (računa se i oglas sa nagradom). 0 = bez razmaka.">
+          <Num value={cfg.interstitial.cooldownMinutes} min={0} max={1440} suffix="min" onChange={n => setI({ cooldownMinutes: n })} />
         </Field>
-        <Field label="Svaka N-ta partija" tip="Oglas samo poslije svake N-te brze partije tog dana (2 = poslije druge, četvrte…).">
-          <Num value={cfg.interstitial.everyMatches} min={2} max={100} onChange={n => setI({ everyMatches: n })} />
+        <Field label="Svaka N-ta partija" tip="Oglas samo poslije svake N-te brze partije tog dana (1 = poslije svake, 2 = poslije druge, četvrte…).">
+          <Num value={cfg.interstitial.everyMatches} min={1} max={100} onChange={n => setI({ everyMatches: n })} />
         </Field>
         <Field label="Zaštita novog igrača: sati" tip="Automatski oglasi (preko cijelog ekrana i traka) najranije ovoliko sati poslije prvog susreta igrača sa oglasima. Za prave igrače 24; 0 = bez čekanja, za provjeru sa testerima.">
           <Num value={cfg.interstitial.graceHours} min={0} max={8760} suffix="h" onChange={n => setI({ graceHours: n })} />
         </Field>
         <Field label="Zaštita novog igrača: partije" tip="Automatski oglasi (preko cijelog ekrana i traka) tek kad igrač ima VIŠE od ovoliko završenih partija.">
-          <Num value={cfg.interstitial.graceMatches} min={2} max={1000} onChange={n => setI({ graceMatches: n })} />
+          <Num value={cfg.interstitial.graceMatches} min={0} max={1000} onChange={n => setI({ graceMatches: n })} />
         </Field>
       </div>
     </section>
