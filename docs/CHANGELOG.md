@@ -3495,3 +3495,14 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Popravka:** `lib/emitAck.ts` `emitWithAck`: odgovor ili poslije 10 s `ACK_TIMEOUT` (isti rok koji Raub telemetrija već mjeri), a kasni odgovor se ignoriše. `emitAction` ga koristi za sve igre. Ekrani već na odbijanje otključavaju potez (`sending`/`busyAt` → `null`); Remi vraća kartu u ruku i pokazuje „Potez nije prošao. Pokušaj ponovo.” Ponovni pokušaj je bezbjedan: ako je prvi potez ipak prošao, server ponovljeni odbija kao `STALE_STATE` (`clientKnownStateVersion`).
 
 **Provjereno:** web 486 testova (3 nova), typecheck, lint izmijenjenih fajlova = osnovica (3 zatečene greške u `RoomScreen.tsx`). **Nije provjereno:** stvaran prekid veze usred poteza u pregledaču i na uređaju. Aplikacija dobija popravku tek novim paketom.
+
+## 265. Remi: tačan razlog kad kombinacija ili bacanje ne prođe, i red za otvaranje (6.12.2026, `fix/remi-open-hints`)
+
+**Prijava 20261206-175439 (Remi, Android 1.6.0 `38fb367`, „Ne mogu da se otvorim”):** igrač je ~9 minuta pokušavao, dobio 3× `INVALID_MELD` i 4× `INVALID_DISCARD` i svaki potez završio bez ijedne položene kombinacije. Motor nije kriv: njegovom rukom otvaranje prolazi (8♥ Dž 10♥ J♥ Q♥ 47 + 6♠ Dž 8♠ 21 + 2♦ 2♣ 2♥ 6 = 74, provjereno `validateRemiCommit`). Ekran mu nije rekao šta griješi: „To nije kombinacija…” za dva džokera u kombinaciji ili kentu s previše rupa, i „Baca se jedna karta…” kad je na „Baci” imao izabranu cijelu kombinaciju.
+
+**Popravka (samo klijent, motor i server netaknuti):**
+1. `meldReason` u `lib/remiDraft.ts` objašnjava odbijanje u `draftMeld`: `MELD_TOO_FEW`, `MELD_JOKERS` (samo jedan džoker), `MELD_FEW_NATURALS`, `MELD_MIXED`, `MELD_SET_SUIT`, `MELD_SET_SIZE`, `MELD_RUN_DUPLICATE`, `MELD_RUN_GAP` (as dolje i gore). Da li je kombinacija, i dalje odlučuje samo `classifyRemiMeld`.
+2. `checkCommit`: „Baci” sa 3+ karte ili dvije prave → `DISCARD_MELD_FIRST` („To je kombinacija: pritisni Spusti…”) ili `DISCARD_ONE`. Isto i za prevlačenje na gomilu.
+3. Red uputstva prije otvaranja: „Za otvaranje spusti kombinacije od ukupno 51 u istom potezu, pa baci kartu”; kad je nešto već spušteno ispod praga, „Za otvaranje nedostaje N bodova”.
+
+**Provjereno:** web 487 testova (novi test sa rukom iz prijave), typecheck, lint izmijenjenih fajlova čist; `/dev/remi` u headless Chromeu 800×360 (veličina iz prijave): red uputstva staje u jedan red, poruke za „Baci” sa 3 karte i „Spusti” sa 3♣ 8♣ 8♣ ispravne. **Nije provjereno:** uređaj. Aplikacija dobija popravku tek novim paketom.

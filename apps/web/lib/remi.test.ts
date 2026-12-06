@@ -27,6 +27,7 @@ import {
   checkCommit,
   discardOrder,
   draftMeld,
+  meldReason,
   draftOnto,
   draftSwap,
   draftTargets,
@@ -159,7 +160,34 @@ describe("remi: nacrt poteza", () => {
   });
   test("neispravna kombinacija je odbijena sa razlogom", () => {
     const v = view(HAND);
-    assert.deepEqual(draftMeld(v, sel(v, "8C 2H 4S")), { ok: false, error: "INVALID_MELD" });
+    assert.deepEqual(draftMeld(v, sel(v, "8C 2H 4S")), { ok: false, error: "MELD_MIXED" });
+  });
+  test("ruka iz prijave 20261206-175439: tačan razlog za kombinaciju i bacanje, otvaranje prolazi", () => {
+    const v = view("Jk3 10C 7C 10H 2D 6S Jk2 8H 2C 8S 2H 5H JH QH 9D");
+    const err = (t: string) => {
+      const r = draftMeld(v, sel(v, t));
+      return r.ok ? "ok" : r.error;
+    };
+    assert.equal(err("JH QH Jk2 Jk3"), "MELD_JOKERS");
+    assert.equal(err("5H 8H 10H JH QH Jk2"), "MELD_RUN_GAP");
+    assert.equal(err("JH Jk2 Jk3"), "MELD_JOKERS");
+    assert.equal(err("JH Jk2"), "MELD_TOO_FEW");
+    assert.equal(err("2D 2C 7C"), "MELD_MIXED");
+    assert.equal(meldReason([...cs("8H 8S"), { ...c("8H"), id: "hearts-8-b" }], v.rules), "MELD_SET_SUIT");
+    assert.equal(err("8H 10H JH QH"), "MELD_RUN_GAP");
+    assert.equal(err("8H Jk2 10H JH QH"), "ok");
+    // „Baci" sa kombinacijom ili sa dvije prave karte.
+    assert.deepEqual(checkCommit(v, sel(v, "2D 2C 2H")), { ok: false, error: "DISCARD_MELD_FIRST" });
+    assert.deepEqual(checkCommit(v, sel(v, "5H 7C 9D")), { ok: false, error: "DISCARD_ONE" });
+    assert.deepEqual(checkCommit(v, sel(v, "5H 7C")), { ok: false, error: "DISCARD_ONE" });
+    assert.deepEqual(checkCommit(v, sel(v, "Jk2")), { ok: false, error: "JOKER_DISCARD" });
+    // Otvaranje: 47 + 21 + 6 = 74.
+    let d = ok(draftMeld(v, sel(v, "8H Jk2 10H JH QH")));
+    assert.deepEqual(checkCommit(v, sel(v, "7C", d)), { ok: false, error: "OPENING_BELOW_MIN" });
+    d = ok(draftMeld(v, sel(v, "6S Jk3 8S", d)));
+    d = ok(draftMeld(v, sel(v, "2D 2C 2H", d)));
+    assert.equal(viewDraft(v, d).openingSum, 74);
+    assert.equal(checkCommit(v, sel(v, "7C", d)).ok, true);
   });
   test("karta na kombinaciju iz trake proširi nju i prije otvaranja", () => {
     const v = view("5C 6C 7C 8C 2H");

@@ -1,5 +1,5 @@
-import { applyRemiOps, remiViewContext, validateRemiCommit, type RemiCommitError } from "@zandar/game-core";
-import type { RemiCard, RemiCommit, RemiMeld, RemiOp, RemiPlayerView } from "@zandar/shared-types";
+import { applyRemiOps, classifyRemiMeld, remiViewContext, validateRemiCommit, type RemiCommitError } from "@zandar/game-core";
+import type { RemiCard, RemiCommit, RemiMeld, RemiOp, RemiNaturalCard, RemiPlayerView, RemiRules } from "@zandar/shared-types";
 
 /**
  * Nacrt mog poteza: lokalan dok karta nije bačena, pa „Vrati potez" ne treba
@@ -75,7 +75,52 @@ export function viewDraft(v: RemiPlayerView, d: RemiDraft): RemiDraftView {
   };
 }
 
-export type DraftStep = { ok: true; draft: RemiDraft } | { ok: false; error: RemiCommitError };
+/** Precizniji razlog za igrača kad motor odbije kombinaciju ili bacanje (prijava 20261206-175439). */
+export type RemiDraftReason =
+  | "MELD_TOO_FEW"
+  | "MELD_JOKERS"
+  | "MELD_FEW_NATURALS"
+  | "MELD_MIXED"
+  | "MELD_SET_SUIT"
+  | "MELD_SET_SIZE"
+  | "MELD_RUN_DUPLICATE"
+  | "MELD_RUN_GAP"
+  | "DISCARD_MELD_FIRST"
+  | "DISCARD_ONE";
+
+export type DraftStep = { ok: true; draft: RemiDraft } | { ok: false; error: RemiCommitError | RemiDraftReason };
+
+const runPos = (c: RemiNaturalCard, aceHigh: boolean) =>
+  c.rank === "A" ? (aceHigh ? 14 : 1) : RANK_ORDER.indexOf(c.rank) + 1;
+
+/**
+ * Zašto izabrane karte nisu kombinacija. Samo objašnjava; da li jesu, odlučuje
+ * `classifyRemiMeld` (isti motor kao server). `INVALID_MELD` = nema boljeg razloga.
+ */
+export function meldReason(
+  cards: readonly RemiCard[],
+  rules: Pick<RemiRules, "maxJokersPerMeld" | "minNaturalsPerMeld" | "aceHigh">,
+): RemiDraftReason | "INVALID_MELD" {
+  if (cards.length < 3) return "MELD_TOO_FEW";
+  const naturals = cards.filter((c): c is RemiNaturalCard => !c.joker);
+  const jokers = cards.length - naturals.length;
+  if (jokers > rules.maxJokersPerMeld) return "MELD_JOKERS";
+  if (naturals.length < Math.max(1, rules.minNaturalsPerMeld)) return "MELD_FEW_NATURALS";
+  const first = naturals[0]!;
+  if (naturals.every((c) => c.rank === first.rank)) {
+    if (new Set(naturals.map((c) => c.suit)).size !== naturals.length) return "MELD_SET_SUIT";
+    if (cards.length > 4) return "MELD_SET_SIZE";
+    return "INVALID_MELD";
+  }
+  if (!naturals.every((c) => c.suit === first.suit)) return "MELD_MIXED";
+  if (new Set(naturals.map((c) => c.rank)).size !== naturals.length) return "MELD_RUN_DUPLICATE";
+  const gaps = (aceHigh: boolean) => {
+    const pos = naturals.map((c) => runPos(c, aceHigh));
+    return Math.max(...pos) - Math.min(...pos) + 1 - pos.length;
+  };
+  const missing = Math.min(gaps(false), rules.aceHigh ? gaps(true) : Infinity);
+  return missing > jokers ? "MELD_RUN_GAP" : "INVALID_MELD";
+}
 
 function tryOps(v: RemiPlayerView, d: RemiDraft, ops: RemiOp[]): DraftStep {
   const r = applyRemiOps(remiViewContext(v), d.takePile, ops);
@@ -84,7 +129,11 @@ function tryOps(v: RemiPlayerView, d: RemiDraft, ops: RemiOp[]): DraftStep {
 
 /** „Spusti": izabrane karte kao nova kombinacija. */
 export function draftMeld(v: RemiPlayerView, d: RemiDraft): DraftStep {
-  return tryOps(v, d, [...d.ops, { type: "meld", cardIds: d.selected }]);
+  const r = tryOps(v, d, [...d.ops, { type: "meld", cardIds: d.selected }]);
+  if (r.ok || r.error !== "INVALID_MELD") return r;
+  const hand = viewDraft(v, d).hand;
+  const cards = d.selected.map((id) => hand.find((c) => c.id === id)).filter((c): c is RemiCard => !!c);
+  return { ok: false, error: meldReason(cards, v.rules) };
 }
 
 /** Koji `meld` korak je napravio kombinaciju iz trake. */
@@ -105,7 +154,7 @@ export function draftOnto(v: RemiPlayerView, d: RemiDraft, meldId: string): Draf
   // Više karata odjednom (9 i 10 na 6-7-8): probaj redom dok ima napretka.
   let left = [...d.selected];
   let cur: RemiDraft = d;
-  let last: RemiCommitError = "INVALID_LAYOFF";
+  let last: RemiCommitError | RemiDraftReason = "INVALID_LAYOFF";
   while (left.length > 0) {
     let moved = false;
     for (const id of left) {
@@ -189,7 +238,7 @@ export function discardOrder(hand: readonly RemiCard[], selected: readonly strin
 
 export type CommitCheck =
   | { ok: true; commit: RemiCommit; closes: boolean }
-  | { ok: false; error: RemiCommitError | "NOTHING_SELECTED" };
+  | { ok: false; error: RemiCommitError | RemiDraftReason | "NOTHING_SELECTED" };
 
 /** Može li se potez završiti bacanjem izabranih karata; `error` je razlog za igrača. */
 export function checkCommit(v: RemiPlayerView, d: RemiDraft): CommitCheck {
@@ -197,7 +246,13 @@ export function checkCommit(v: RemiPlayerView, d: RemiDraft): CommitCheck {
   if (d.selected.length === 0) return { ok: false, error: "NOTHING_SELECTED" };
   const commit: RemiCommit = { takePile: d.takePile, ops: d.ops, discard: discardOrder(view.hand, d.selected) };
   const r = validateRemiCommit(remiViewContext(v), commit);
-  return r.ok ? { ok: true, commit, closes: r.closed !== null } : { ok: false, error: r.error };
+  if (r.ok) return { ok: true, commit, closes: r.closed !== null };
+  // Više karata na „Baci": igrač je najčešće htio spustiti kombinaciju.
+  const picked = d.selected.map((id) => view.hand.find((c) => c.id === id)).filter((c): c is RemiCard => !!c);
+  if (r.error === "INVALID_DISCARD" && (picked.length >= 3 || (picked.length === 2 && picked.every((c) => !c.joker)))) {
+    return { ok: false, error: picked.length >= 3 && classifyRemiMeld(picked, v.rules) ? "DISCARD_MELD_FIRST" : "DISCARD_ONE" };
+  }
+  return { ok: false, error: r.error };
 }
 
 // ── redoslijed ruke ─────────────────────────────────────────────────────────

@@ -515,7 +515,11 @@ export function RemiScreen(props: RemiScreenProps) {
               ? sr.remi.hint.finish
               : meldable || targets.size > 0
                 ? sr.remi.hint.meld
-                : sr.remi.hint.compose;
+                : !view.myOpened && !openOk
+                  ? (dv?.openingSum ?? 0) > 0
+                    ? sr.remi.errorOpening(view.rules.openingMin, dv?.openingSum ?? 0)
+                    : sr.remi.hint.opening(view.rules.openingMin)
+                  : sr.remi.hint.compose;
 
   const handOver = (live.phase === "hand_complete" || live.phase === "match_finished") && !beat.busy && live.lastHand !== null;
   const [seenSummary, setSeenSummary] = useState<number | null>(null);
