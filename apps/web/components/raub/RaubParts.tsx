@@ -178,11 +178,13 @@ export function TrickArea({
   plays,
   dirOf,
   collectTo,
+  winnerId,
 }: {
   plays: ReadonlyArray<{ playerId: string; card: Card }>;
   dirOf: (playerId: string) => Dir;
   /** Pun štih ide ka pobjedniku (transform + opacity). */
   collectTo: Dir | null;
+  winnerId?: string | null;
 }) {
   if (plays.length === 0) return null;
   return (
@@ -192,9 +194,11 @@ export function TrickArea({
           key={p.card.id}
           className="rb-trick__card"
           data-dir={dirOf(p.playerId)}
-          {...(i === plays.length - 1 && !collectTo ? { "data-last": true } : {})}
+          {...(i === plays.length - 1 && !collectTo && !winnerId ? { "data-last": true } : {})}
+          {...(p.playerId === winnerId ? { "data-winner": true } : {})}
         >
           <PlayingCard card={p.card} size="sm" />
+          {p.playerId === winnerId ? <span className="rb-trick__winner">{sr.raub.trickWinner}</span> : null}
         </span>
       ))}
     </div>
@@ -451,6 +455,7 @@ export function HandSummaryCard({
 }) {
   const nameOf = (id: string) => (id === myPlayerId ? sr.poker.you : (playerOf(id)?.displayName ?? ""));
   const rows = handRows(result);
+  const mine = rows.find((r) => r.playerId === myPlayerId);
   const auto = nextHandText(nextHandAt, useCountdown(nextHandAt, 30), sr.raub.summary.nextHand);
   return (
     <div className="pk-card-scrim rb-summary-scrim">
@@ -459,59 +464,69 @@ export function HandSummaryCard({
           {result.void ? sr.raub.summary.refaTitle : sr.raub.summary.title(result.dealNo)}
           {result.multiplier === 2 && !result.void ? <span className="rb-x2">{sr.raub.summary.double}</span> : null}
         </h3>
-        <p>
-          {!result.void && result.trumpSuit ? (
-            <>
-              {sr.raub.trump} <Suit suit={result.trumpSuit} /> ·{" "}
-            </>
+        <div className="rb-summary__scroll">
+          {mine && !result.void ? (
+            <div className="rb-summary__personal" data-penalty={mine.penalty || undefined}>
+              <span>{sr.raub.summary.score} · {sr.raub.summary.goal}</span>
+              <strong>{mine.scoreBefore} <span aria-hidden="true">→</span> {mine.scoreAfter}</strong>
+              <span>{mine.dropped ? sr.raub.summary.skipped : sr.raub.summary.myTricks(mine.tricks)}</span>
+              {mine.penalty ? <b>{mine.isDeclarer ? sr.raub.summary.obligationPenalty(result.requiredTricks) : sr.raub.summary.noTrickPenalty}</b> : null}
+            </div>
           ) : null}
-          {handSentence(result, nameOf)}
-        </p>
-        {result.void ? (
-          <p className="rb-summary__pending">{sr.raub.summary.pending(result.pendingRefasAfter)}</p>
-        ) : (
-          <table className="rb-rows">
-            <thead>
-              <tr>
-                <th>{sr.raub.summary.player}</th>
-                <th>{sr.raub.summary.tricks}</th>
-                <th>{sr.raub.summary.change}</th>
-                <th>{sr.raub.summary.score}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.playerId} {...(r.playerId === myPlayerId ? { "data-me": true } : {})}>
-                  <td>
-                    <span className="rb-rows__who">
-                      <PokerAvatar player={playerOf(r.playerId)} />
-                      <span>
-                        {nameOf(r.playerId)}
-                        {r.isDeclarer ? (
-                          <small>
-                            {result.scenario === "seven"
-                              ? sr.raub.declarer.seven(result.requiredTricks)
-                              : result.scenario === "moja"
-                                ? sr.raub.declarer.moja(result.requiredTricks)
-                                : sr.raub.declarer.raub(result.requiredTricks)}
-                          </small>
-                        ) : null}
-                      </span>
-                    </span>
-                  </td>
-                  <td>{r.dropped ? sr.raub.summary.dropped : r.isDeclarer ? `${r.tricks} / ${result.requiredTricks}` : r.tricks}</td>
-                  <td data-penalty={r.penalty || undefined}>
-                    {r.dropped ? "0" : formatDelta(r.delta)}
-                    {r.penalty ? <small>{sr.raub.summary.penalty}</small> : null}
-                  </td>
-                  <td>
-                    <span className="rb-rows__before">{r.scoreBefore} →</span> <b>{r.scoreAfter}</b>
-                  </td>
+          <p>
+            {!result.void && result.trumpSuit ? (
+              <>
+                {sr.raub.trump} <Suit suit={result.trumpSuit} /> ·{" "}
+              </>
+            ) : null}
+            {handSentence(result, nameOf)}
+          </p>
+          {result.void ? (
+            <p className="rb-summary__pending">{sr.raub.summary.pending(result.pendingRefasAfter)}</p>
+          ) : (
+            <table className="rb-rows">
+              <thead>
+                <tr>
+                  <th>{sr.raub.summary.player}</th>
+                  <th>{sr.raub.summary.tricks}</th>
+                  <th>{sr.raub.summary.change}</th>
+                  <th>{sr.raub.summary.score}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.playerId} {...(r.playerId === myPlayerId ? { "data-me": true } : {})}>
+                    <td>
+                      <span className="rb-rows__who">
+                        <PokerAvatar player={playerOf(r.playerId)} />
+                        <span>
+                          {nameOf(r.playerId)}
+                          {r.isDeclarer ? (
+                            <small>
+                              {result.scenario === "seven"
+                                ? sr.raub.declarer.seven(result.requiredTricks)
+                                : result.scenario === "moja"
+                                  ? sr.raub.declarer.moja(result.requiredTricks)
+                                  : sr.raub.declarer.raub(result.requiredTricks)}
+                            </small>
+                          ) : null}
+                        </span>
+                      </span>
+                    </td>
+                    <td>{r.dropped ? sr.raub.summary.dropped : r.isDeclarer ? `${r.tricks} / ${result.requiredTricks}` : r.tricks}</td>
+                    <td data-penalty={r.penalty || undefined}>
+                      {r.dropped ? "0" : formatDelta(r.delta)}
+                      {r.penalty ? <small>{sr.raub.summary.penalty}</small> : null}
+                    </td>
+                    <td>
+                      <span className="rb-rows__before">{r.scoreBefore} →</span> <b>{r.scoreAfter}</b>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
         <div className="pk-card__actions">
           {isHost ? (
             <button type="button" className="pk-card__primary" disabled={busy} onClick={onNextHand}>

@@ -18,6 +18,38 @@ function reducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Snapshot prije nego što potvrđeni serverski potez ukloni kartu iz ruke. */
+export function snapshotHand(root: ParentNode = document): Map<string, DOMRect> {
+  return new Map(Array.from(root.querySelectorAll<HTMLElement>(".hand [data-card-id]"), (el) => {
+    const face = el.querySelector<HTMLElement>(".card-face") ?? el;
+    const r = face.getBoundingClientRect();
+    // Rotacija lepeze širi rect: dimenzije lica uzimamo iz layouta.
+    return [el.dataset.cardId!, new DOMRect(r.x + (r.width - face.offsetWidth) / 2,
+      r.y + (r.height - face.offsetHeight) / 2, face.offsetWidth, face.offsetHeight)];
+  }));
+}
+
+/** Animira samu potvrđenu kartu: nema duplog duha ni optimističnog poteza. */
+export function flyPlayedCard(from: DOMRect, slot: HTMLElement): Animation | null {
+  if (reducedMotion()) return null;
+  slot.style.animation = "none";
+  const card = slot.querySelector<HTMLElement>(".card");
+  if (!card) return null;
+  const to = card.getBoundingClientRect();
+  if (!from.width || !to.width) return null;
+  const a = centerOf(from);
+  const b = centerOf(to);
+  const ms = parseFloat(getComputedStyle(slot).getPropertyValue("--t-card-play")) * 1.4;
+  try {
+    return slot.animate([
+      { translate: `${a.x - b.x}px ${a.y - b.y}px`, scale: `${from.width / to.width}`, opacity: 1 },
+      { translate: "0px 0px", scale: "1", opacity: 1 },
+    ], { duration: Number.isFinite(ms) ? ms : 364, easing: "cubic-bezier(.2,.7,.3,1)" });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Karta odleti od `from` do `to`: na pola puta „iskoči" (scale ~1.35) da je vide
  * svi za stolom, pa se smanji na veličinu cilja. Duh je na `document.body`

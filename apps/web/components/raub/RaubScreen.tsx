@@ -49,6 +49,8 @@ import { faceArtOf } from "@/lib/flyAnimation";
 import {
   flyCard,
   flyFromDeck,
+  flyPlayedCard,
+  snapshotHand,
   snapshotDeck,
   snapshotTalonTop,
   type DeckSnapshot,
@@ -223,6 +225,35 @@ export function RaubScreen({
   const collectTo =
     !currentOpen && shownTrick?.winnerId && collecting === doneKey ? dirOf(shownTrick.winnerId) : null;
 
+  const handPositions = useRef<{ deal: number; cards: Map<string, DOMRect> } | null>(null);
+  const dragOrigin = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const playedAnimations = useRef(new Set<Animation>());
+  useLayoutEffect(() => {
+    const previous = handPositions.current;
+    if (previous?.deal === state.dealNo) {
+      for (const play of shownTrick?.plays ?? []) {
+        if (play.playerId !== state.myPlayerId) continue;
+        const from = previous.cards.get(play.card.id);
+        if (!from) continue;
+        const slot = document.querySelector<HTMLElement>(`.rb-trick [data-card-id="${CSS.escape(play.card.id)}"]`)?.parentElement;
+        if (!slot) continue;
+        const origin = dragOrigin.current?.id === play.card.id ? dragOrigin.current.rect : from;
+        const animation = flyPlayedCard(origin, slot);
+        dragOrigin.current = null;
+        if (animation) {
+          const active = playedAnimations.current;
+          active.add(animation);
+          animation.onfinish = animation.oncancel = () => active.delete(animation);
+        }
+      }
+    }
+    handPositions.current = { deal: state.dealNo, cards: snapshotHand() };
+  });
+  useEffect(() => {
+    const active = playedAnimations.current;
+    return () => { for (const animation of active) animation.cancel(); };
+  }, []);
+
   const inTricks = trickStageVisible(state);
   // Adut ostaje u zaglavlju dok se zadnji štih partije još gleda.
   const showTrump = !matchOver || (inTricks && holding);
@@ -322,6 +353,7 @@ export function RaubScreen({
       await onAction(action);
     } catch (err) {
       setBusyAt(null);
+      dragOrigin.current = null;
       showError(err);
     } finally {
       inflight.current = false;
@@ -413,6 +445,8 @@ export function RaubScreen({
       onCardDragCancel();
       return;
     }
+    const ghost = document.querySelector<HTMLElement>(".card-drag-ghost");
+    dragOrigin.current = ghost ? { id: card.id, rect: ghost.getBoundingClientRect() } : null;
     void act({ type: "play", cardId: card.id });
   }
 
@@ -553,7 +587,7 @@ export function RaubScreen({
           }}
         >
           {inTricks ? (
-            shownTrick ? <TrickArea plays={shownTrick.plays} dirOf={dirOf} collectTo={collectTo} /> : null
+            shownTrick ? <TrickArea plays={shownTrick.plays} dirOf={dirOf} collectTo={collectTo} winnerId={shownTrick.winnerId} /> : null
           ) : state.phase === "playing" ? (
             <TalonPile
               talon={state.talon}
@@ -626,8 +660,9 @@ export function RaubScreen({
           ) : null}
         </div>
 
-        {/* Isti položaj kao Žandar (iznad ruke, desno) — lijevo bi pokrio panel. */}
-        <ReactionFab onReact={onReact} disabled={interrupted} aboveFab={<TableSoundButton />} />
+        {/* Kontrole su uz vlastito sjedište, izvan lepeze i akcionog panela. */}
+        <div className="rb-sound"><TableSoundButton /></div>
+        <ReactionFab onReact={onReact} disabled={interrupted} style={{ bottom: "calc(var(--stage-banner-top) + 0.25rem)", right: "0.75rem" }} />
 
         {showSummary && !matchOver && state.lastHand ? (
           <HandSummaryCard

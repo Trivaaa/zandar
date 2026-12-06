@@ -4016,6 +4016,44 @@
 
 /* ---- Kraj ruke --------------------------------------------------------- */
 
+.rb-summary-scrim {
+  padding: calc(1rem + var(--safe-top)) calc(0.75rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(0.75rem + var(--safe-left));
+}
+.rb-summary {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-height: 0;
+}
+.rb-summary__scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rb-summary > h3,
+.rb-summary > .pk-card__actions {
+  flex-shrink: 0;
+}
+.rb-summary .pk-card__primary {
+  min-height: 3.25rem;
+}
+.rb-summary__personal {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--surface-raised);
+  font: 500 0.875rem/1.4 var(--font-sans);
+}
+.rb-summary__personal strong {
+  font: 700 2rem/1.2 var(--font-sans);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.rb-summary__personal[data-penalty] b {
+  color: var(--danger-signal);
+}
 .rb-summary h3 {
   display: flex;
   align-items: center;
@@ -5831,3 +5869,86 @@
   pointer-events: none;
 }
 .rm-meld[data-target="swap"] .rm-target-tag { background: #422965; color: #f3eaff; }
+
+/* Raub mobile: kontrolama je mjesto uz sjedište, a cijela širina ostaje ruci. */
+.rb-sound {
+  position: absolute;
+  z-index: 40;
+  left: calc(0.75rem + var(--safe-left));
+  bottom: calc(var(--stage-banner-top) + 0.25rem);
+}
+.rb-trick__card[data-winner] { z-index: 2; }
+.rb-trick__card[data-winner] .card-face {
+  box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent-line);
+}
+.rb-trick__winner {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 5px;
+  padding: 0.2rem 0.35rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: 700 0.625rem/1.2 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-width: 47.99rem) {
+  .felt-stage[data-game="raub"] {
+    --seat-avatar-me: 2.75rem;
+    --stage-seat-h: 6.1rem;
+    --rb-hand-size: 5.5rem;
+    --card-w-hand: var(--rb-hand-size);
+    --stage-hand-h: calc(var(--rb-hand-size) * 1.417 + 3.25rem);
+  }
+  .felt-stage[data-game="raub"][data-sides="true"] {
+    --seat-gutter: clamp(3.5rem, 17vw, 4.5rem);
+  }
+  .felt-stage[data-game="raub"] .rb-table { --rb-trick-max: 6rem; }
+  .felt-stage[data-game="raub"][data-deck="french"] {
+    --card-w-hand: calc(var(--rb-hand-size) * 1.417 / 1.571);
+  }
+  .felt-stage[data-game="raub"] .hand {
+    padding-top: 1.5rem;
+    padding-bottom: 1.75rem;
+  }
+  .felt-stage[data-game="raub"] .hand:has(> :nth-child(5)) {
+    --hand-overlap: 26px;
+    --hand-spread: 5deg;
+    --hand-lift: 0.25rem;
+  }
+  .felt-stage[data-game="raub"] .rb-talon {
+    /* Oba natpisa talona ostaju u kutiji i na ekranima visokim 568px. */
+    --card-w-hand: min(4.5rem, max(2rem, (100cqh - 3rem) / 1.417));
+  }
+  .felt-stage[data-game="raub"] .rb-panel-slot {
+    padding-inline: calc(0.75rem + var(--safe-left)) calc(0.75rem + var(--safe-right));
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 700px) {
+  .felt-stage[data-game="raub"] {
+    --rb-hand-size: 5rem;
+    --seat-avatar-me: 2.25rem;
+    --stage-seat-h: 5.6rem;
+    --stage-hand-h: calc(var(--rb-hand-size) * 1.417 + 2.5rem);
+  }
+  .felt-stage[data-game="raub"] .hand {
+    padding-top: 1rem;
+    padding-bottom: 1.5rem;
+  }
+  .felt-stage[data-game="raub"] .rb-table { --rb-trick-max: 4.6rem; }
+}
+@media (max-width: 359px) {
+  .felt-stage[data-game="raub"] { --rb-hand-size: 4.5rem; }
+}
+/* Vrlo nizak telefon: avatar i ime dijele red; oznake ostaju ispod. */
+@media (max-width: 47.99rem) and (max-height: 600px) {
+  .felt-stage[data-game="raub"] { --stage-seat-h: 4.5rem; }
+  .felt-stage[data-game="raub"] .seat--bottom .seat__body {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  .felt-stage[data-game="raub"] .seat--bottom .seat__name { max-width: 6rem; }
+  .felt-stage[data-game="raub"] .seat--bottom .rb-tags { position: static; }
+}
