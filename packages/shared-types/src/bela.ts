@@ -47,6 +47,12 @@ export interface BelaRules {
   tieRule: "hang" | "fail";
   /** P-13: štiglja — bonus timu koji odnese sve štihove (0 = bez bonusa). */
   stigljaBonus: number;
+  /**
+   * Odluka 22: tim bez ijednog štiha nema potvrđena zvanja ni belu — kod
+   * štiglje prelaze timu koji je odnio sve štihove. Bez polja (stari snapshot)
+   * = isto (popravka greške, ne promjena pravila); `false` = stari obračun.
+   */
+  stigljaTakesDeclarations?: boolean;
   /** P-14: upis bodova (1 = puni bodovi; 10 = podijeljeno sa 10, zaokruženo). */
   pointsDivisor: 1 | 10;
   /** P-15: belot (svih 8 u nizu) dobija meč. V1: ne (osam u nizu je obično zvanje od 100). */

@@ -12,6 +12,7 @@ import {
   finishBelaMatchEarly,
   startBelaHand,
 } from "./match";
+import { findBelaDeclarations } from "./declarations";
 import { getBelaAutoAction, getBelaView } from "./view";
 
 // ---- pomoćne ----
@@ -485,5 +486,59 @@ describe("bela odluka 20: zvanja čim je adut zvan", () => {
     expect(s.seats.every((x) => x.declared === null)).toBe(true);
     expect(getBelaView(s, "a").canDeclare).toBe(true);
     expect(getBelaView(s, "b").seats[0]!.declaredPoints).toBeNull();
+  });
+});
+
+describe("bela odluka 22: štiglja uzima zvanja i belu tima bez štiha", () => {
+  /** Zadnji štih: a (tim koji je zvao) odnio prvih 7, b ima zvanje 50 i belu. */
+  function lastTrick(rules?: Partial<Omit<BelaRules, "playerCount">>, oldSnapshot = false) {
+    let s = match({ rules });
+    if (oldSnapshot) delete (s.rules as { stigljaTakesDeclarations?: boolean }).stigljaTakesDeclarations;
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    s = structuredClone(s);
+    const low = [C("7"), C("8"), D("7"), D("8")];
+    s.tricks = Array.from({ length: 7 }, () => ({
+      leaderId: "a",
+      plays: IDS.map((playerId, i) => ({ playerId, card: low[i]! })),
+      winnerId: "a",
+    }));
+    s.tricks.push({ leaderId: "a", plays: [], winnerId: null });
+    s.currentPlayerId = "a";
+    const hands: Record<string, Card[]> = { a: [H("J")], b: [S("7")], c: [S("8")], d: [S("9")] };
+    for (const seat of s.seats) seat.hand = hands[seat.playerId]!;
+    s.scoredDeclarations = [{ playerId: "b", declarations: findBelaDeclarations(DECL_DEAL.a!) }];
+    s.belaBy = "b";
+    s.belaHolderId = "b";
+    return playOut(s);
+  }
+  const teamOf = (s: BelaGameState, id: string) => s.seats.find((x) => x.playerId === id)!.team;
+
+  it("tim bez štiha upisuje 0, zvanje i bela idu timu sa štigljom", () => {
+    const s = lastTrick();
+    const h = s.lastHand!;
+    const win = teamOf(s, "a");
+    const lose = teamOf(s, "b");
+    expect(h.stiglja).toBe(win);
+    expect(h.outcome).toBe("pass");
+    expect(h.teams[win]!.declarationPoints).toBe(50);
+    expect(h.teams[win]!.belaPoints).toBe(20);
+    expect(h.teams[lose]!.declarationPoints).toBe(0);
+    expect(h.teams[lose]!.belaPoints).toBe(0);
+    expect(h.teams[lose]!.awarded).toBe(0);
+  });
+
+  it("stigljaTakesDeclarations: false — stari obračun (zvanje ostaje timu bez štiha)", () => {
+    const s = lastTrick({ stigljaTakesDeclarations: false });
+    const h = s.lastHand!;
+    const lose = teamOf(s, "b");
+    expect(h.teams[lose]!.declarationPoints).toBe(50);
+    expect(h.teams[lose]!.belaPoints).toBe(20);
+  });
+
+  it("bez polja (stari snapshot) važi popravka", () => {
+    const s = lastTrick(undefined, true);
+    expect("stigljaTakesDeclarations" in s.rules).toBe(false);
+    expect(s.lastHand!.teams[teamOf(s, "b")]!.declarationPoints).toBe(0);
+    expect(s.lastHand!.teams[teamOf(s, "a")]!.declarationPoints).toBe(50);
   });
 });

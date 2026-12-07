@@ -302,6 +302,16 @@ function scoreHand(state: BelaGameState): void {
     if (r.belaAlwaysScores || !otherScores) bela[team] = r.belaPoints;
   }
 
+  // Odluka 22: zvanje i bela tima bez ijednog štiha nisu potvrđeni — kod
+  // štiglje ih upisuje tim koji je odnio sve štihove.
+  if (stiglja !== null && r.stigljaTakesDeclarations !== false) {
+    const empty = (1 - stiglja) as BelaTeam;
+    decl[stiglja] += decl[empty];
+    bela[stiglja] += bela[empty];
+    decl[empty] = 0;
+    bela[empty] = 0;
+  }
+
   const { outcome, awarded, hanging } = belaHandAward({ card, decl, bela, callerTeam, hanging: state.hanging, rules: r });
   const before: [number, number] = [state.scores[0], state.scores[1]];
   state.scores = [before[0] + awarded[0], before[1] + awarded[1]];

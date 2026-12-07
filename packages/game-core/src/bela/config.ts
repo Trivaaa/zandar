@@ -21,6 +21,7 @@ export const DEFAULT_BELA_RULES: Omit<BelaRules, "playerCount"> = {
   failGivesCallerDeclarations: true, // P-11
   tieRule: "hang", // P-12
   stigljaBonus: 90, // P-13
+  stigljaTakesDeclarations: true, // odluka 22
   pointsDivisor: 1, // P-14
   belotWinsMatch: false, // P-15
   bothOverTarget: "caller", // P-17

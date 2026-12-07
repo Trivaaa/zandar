@@ -3530,3 +3530,14 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Rizik:** učestali oglasi preko cijelog ekrana obaraju povratak, a Google ograničava naloge sa „pretjeranim" interstitialima. Test `ads-v1` čita to kroz D1 i nastavak poslije partije (`docs/Specs/AB_ADS_V1.md`).
 
 **Provjereno:** server 517 testova (novi: 5 dnevno, razmak 0, svaka partija → oglas na partijama 1–5, ne na 6.; granice 101 i 0 odbijene), typecheck server/web/shared-types. **Nije provjereno:** admin forma u pregledaču, produkcija.
+
+## 268. Bela: štiglja uzima zvanja i belu tima bez štiha (7.12.2026, `fix/bela-stiglja-declarations`)
+
+**Prijava 20261207-213610 (web, `b160264`):** „Kad nekog ostavite bez osvojenog štiha (štiglja) dobija se +90, a protivnikovo zvanje se ubraja pobjedničkoj ekipi jer nije potvrđeno.” Kod nas je +90 postojalo (P-13), ali tim bez ijednog štiha je i dalje upisivao svoje zvanje (kad je bilo najjače) i belu. Slučaj kad je tim bez štiha zvao adut već je bio ispravan, jer pad (P-11) daje sve protivniku; greška je bila samo kad štiglju napravi tim koji je zvao.
+
+**Odluka 22:** u `scoreHand` (`game-core/src/bela/match.ts`), kod štiglje se bodovi zvanja i bele tima bez štiha prebacuju timu sa štigljom. Parametar `stigljaTakesDeclarations` (`BelaRules`, opciono); bez polja (stari snapshot) važi popravka, `false` vraća stari obračun. Ekran kraja ruke čita zbirove po timu (`declarationPoints`, `belaPoints`), pa nema izmjene u webu ni na serveru.
+
+Drugi dio prijave („zvanje se mora pokazivati prije prve karte”) je već riješen odlukom 20 (29.11.2026, na produkciji): svi vide „Zove N” čim je adut zvan, karte zvanja poslije 1. štiha.
+
+**Provjereno:** game-core 690 testova (3 nova: štiglja prebacuje 50 + 20, `false` = stari obračun, stari snapshot), `simulate:bela` 10.000 × 501 i × 1001 bez greške (štiglja 2,5 % / 2,7 %), typecheck. **Nije provjereno:** na stolu u pregledaču.
+
