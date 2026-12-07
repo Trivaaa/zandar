@@ -5952,3 +5952,106 @@
   .felt-stage[data-game="raub"] .seat--bottom .seat__name { max-width: 6rem; }
   .felt-stage[data-game="raub"] .seat--bottom .rb-tags { position: static; }
 }
+
+/* ── Ekran pri pokretanju aplikacije (`components/AppSplash.tsx`) ─────────
+   Slika i maska su iz `scripts/build-splash.mjs`; boja = uzorkovano sukno
+   (ista u capacitor.config.ts i styles.xml). Slika, sjaj i odsjaj dijele
+   `.app-splash__art` i isti „cover" kadar, pa maska pada tačno na zlato.
+   Animira se samo transform i opacity. */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #011f18;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 450ms ease;
+}
+.app-splash[data-phase="out"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.app-splash__art {
+  position: absolute;
+  inset: 0;
+  transform-origin: 49.3% 42.5%;
+}
+.app-splash__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.app-splash__glow {
+  position: absolute;
+  left: 49.3%;
+  top: 42.5%;
+  width: 90vmin;
+  height: 90vmin;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 205 60 / 0.42) 0%, rgb(255 205 60 / 0.12) 38%, transparent 68%);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.app-splash__shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: url("/splash/gold-mask.png");
+  mask-image: url("/splash/gold-mask.png");
+  -webkit-mask-size: cover;
+  mask-size: cover;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.app-splash__band {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgb(255 248 215 / 0) 20%,
+    rgb(255 250 225 / 0.85) 50%,
+    rgb(255 248 215 / 0) 80%,
+    transparent 100%
+  );
+  transform: translateX(-110%) skewX(-18deg);
+}
+.app-splash[data-phase="play"] .app-splash__art,
+.app-splash[data-phase="out"] .app-splash__art {
+  animation: app-splash-zoom 2000ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.app-splash[data-phase="play"] .app-splash__glow,
+.app-splash[data-phase="out"] .app-splash__glow {
+  animation: app-splash-glow 1400ms ease-in-out 120ms both;
+}
+.app-splash[data-phase="play"] .app-splash__band,
+.app-splash[data-phase="out"] .app-splash__band {
+  animation: app-splash-sweep 1000ms cubic-bezier(0.45, 0, 0.25, 1) 250ms both;
+}
+@keyframes app-splash-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.045); }
+}
+@keyframes app-splash-glow {
+  0% { opacity: 0; transform: scale(0.85); }
+  45% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.25; transform: scale(1.08); }
+}
+@keyframes app-splash-sweep {
+  from { transform: translateX(-110%) skewX(-18deg); }
+  to { transform: translateX(300%) skewX(-18deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-splash[data-phase] .app-splash__art,
+  .app-splash[data-phase] .app-splash__glow,
+  .app-splash[data-phase] .app-splash__band {
+    animation: none;
+  }
+}

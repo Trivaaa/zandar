@@ -38,9 +38,12 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      // Felt boja iz tokena (--bg / theme_color u manifestu).
-      backgroundColor: "#18181b",
-      launchShowDuration: 800,
+      // Boja sukna sa slike (`scripts/build-splash.mjs`), ista u styles.xml.
+      backgroundColor: "#011F18",
+      // Skida ga `components/AppSplash.tsx` čim je ista slika u WebView-u;
+      // ovo je samo osigurač ako JS ne stigne.
+      launchShowDuration: 3000,
+      launchFadeOutDuration: 250,
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
     },

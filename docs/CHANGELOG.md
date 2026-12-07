@@ -3530,3 +3530,12 @@ Uputstvo i granice: `docs/Specs/ANDROID_ADS_STAGING.md`. Testovi: 15 novih serve
 **Rizik:** učestali oglasi preko cijelog ekrana obaraju povratak, a Google ograničava naloge sa „pretjeranim" interstitialima. Test `ads-v1` čita to kroz D1 i nastavak poslije partije (`docs/Specs/AB_ADS_V1.md`).
 
 **Provjereno:** server 517 testova (novi: 5 dnevno, razmak 0, svaka partija → oglas na partijama 1–5, ne na 6.; granice 101 i 0 odbijene), typecheck server/web/shared-types. **Nije provjereno:** admin forma u pregledaču, produkcija.
+
+## 268. Ekran pri pokretanju aplikacije: slika Kartaonice sa zlatnim odsjajem (7.12.2026, `feat/app-splash`)
+
+**Šta:** nova slika vlasnika (zlatne karte, KARTAONICA, četiri boje na tamnom suknu) je ekran pri pokretanju Android aplikacije, uz kratak efekat.
+
+- `scripts/build-splash.mjs` iz `assets/splash-source.png` pravi: `splash.png` × 11 (uspravno cover, položeno traka oko znaka sa ponovljenom ivicom), `drawable-xxxhdpi/splash_icon.png` (samo zlatni dijelovi karata, za Android 12+) i `public/splash/splash.webp` + `gold-mask.png` (alfa = „zlatnost" piksela, R−B). Boja sukna se uzorkuje: `#011F18` (capacitor.config.ts, styles.xml, `.app-splash`).
+- **Android 12+ ne crta `splash.png`** — sistem pokazuje ikonu na boji. Zato `windowSplashScreenBackground` + `windowSplashScreenAnimatedIcon` u `AppTheme.NoActionBarLaunch`, pa web sloj sa cijelom slikom.
+- `components/AppSplash.tsx` (samo `isNative`; web build ga nema — provjereno u `.next/server/app/index.html`): sloj je u izvezenom HTML-u, pa se crta prvim frejmom. Kad je slika dekodirana, skida nativni splash (`SplashScreen.hide`, plugin u istom izrazu) i pušta ~1,5 s: zoom 1,045, sjaj iza karata, zlatni odsjaj kroz masku (samo karte, natpis, boje), fade 450 ms. `prefers-reduced-motion` → bez animacije, 0,6 s. `launchShowDuration` 3000 je samo osigurač.
+- Provjereno: typecheck, lint fajlova, `build:mobile` (sloj u `out/index.html`), web `next build` (nema ga), headless Chrome snimci usred odsjaja (maska poravnata). **Nije provjereno na uređaju** (prelaz ikona → slika na Androidu 12+, trajanje okom). Stiže tek novim AAB-om (vc 21).
