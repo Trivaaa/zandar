@@ -3577,3 +3577,13 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Van koda:** AdMob „Impression-level ad revenue" (bez toga nema `ad_revenue`/`value_micros`); po želji `everyMatches: 1` (server tiho odbija neparnu partiju).
 
 **Provjereno:** web 488 testova (novi za `BannerTallies`), typecheck, lint bez novih grešaka (3 zatečene u `RoomScreen.tsx`). **Nije provjereno:** uređaj (staging APK sa demo jedinicama), produkcija.
+
+## 271. Dozvola za obavještenja: A/B zatvoren, svi novi uređaji dobijaju sistemski dijalog (2026-12-05, `feat/push-direct-all`)
+
+**Povod:** snimak testa iz 231 (5.12. u 21:05): „Odmah” 28/159 dozvola (17,6 %), „Sa razlogom” 14/145 (9,7 %); razlika −7,9 p.p., interval −15,6 do −0,1. Povratak sutradan 60,4 % prema 58,7 %. Konačna odbijanja 6 prema 0.
+
+**Šta (odluka vlasnika):** `PUSH_ASK_SOFT_SHARE` 0,5 → 0. Zadnja sistemska prilika (`prompt-with-rationale`) i dalje ide kroz list. Uređaji sa već upisanom grupom je zadržavaju.
+
+**Ograde:** pobjeda je na granici (bez 29.11. razlika nije dokazana: 13,9 % prema 10,3 %); punih 7 dana imalo je tek 14 i 19 uređaja — pogledati ponovo oko 12.12.
+
+**Doseg:** samo aplikacija, tek sa sljedećim paketom (`versionCode 21`).
