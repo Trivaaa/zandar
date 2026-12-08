@@ -5962,7 +5962,8 @@
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: #011f18;
+  /* Gornja i donja ivica slike (izmjereno), pa se slika uže od ekrana nastavlja bez šava. */
+  background: linear-gradient(#05261b, #011f18 50%, #001411);
   overflow: hidden;
   opacity: 1;
   transition: opacity 450ms ease;
@@ -5971,9 +5972,15 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Kadar slike staje cijeli po širini (uski telefoni bi „cover"-om odsjekli
+   natpis); višak visine je pozadina iznad. Svi slojevi su % ovog kadra. */
 .app-splash__art {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, calc(100vh * 941 / 1672));
+  aspect-ratio: 941 / 1672;
+  translate: -50% -50%;
   transform-origin: 49.3% 42.5%;
 }
 .app-splash__img {
@@ -5981,6 +5988,8 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
 }
 .app-splash__glow {
   position: absolute;
