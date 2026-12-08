@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BannerTally, consentOutcome, consentRequired, placementForKind, shouldReportConsent, warmFailureReason } from "./adsAnalytics";
+import { BannerTallies, BannerTally, consentOutcome, consentRequired, placementForKind, shouldReportConsent, warmFailureReason } from "./adsAnalytics";
 
 test("consent: obtained splits into accepted/declined by TCF purpose 1; outside EU is not_required", () => {
   assert.equal(consentOutcome({ ready: true, status: "obtained", purposeOne: true }), "accepted");
@@ -37,4 +37,19 @@ test("banner tally sums one session, resets on flush and ignores a second curren
   assert.equal(t.flush(), null);
   t.paid(100, "EUR");
   assert.deepEqual(t.flush(), { impressions: 0, clicks: 0, value_micros: 100, currency: "EUR" });
+});
+
+test("banner tallies keep the group from the moment of the impression, not of the flush", () => {
+  const t = new BannerTallies();
+  assert.deepEqual(t.flush(), []);
+  // Tester (b) vidi baner, pa ga dodjela prebaci u kontrolu prije slanja.
+  t.impression("b"); t.impression("b"); t.paid("b", 700, "EUR");
+  t.impression("control"); t.click("control");
+  assert.deepEqual(t.flush(), [
+    { variant: "b", impressions: 2, clicks: 0, value_micros: 700, currency: "EUR" },
+    { variant: "control", impressions: 1, clicks: 1, value_micros: 0, currency: "" },
+  ]);
+  assert.deepEqual(t.flush(), []);
+  t.impression("off");
+  assert.deepEqual(t.flush(), [{ variant: "off", impressions: 1, clicks: 0, value_micros: 0, currency: "" }]);
 });

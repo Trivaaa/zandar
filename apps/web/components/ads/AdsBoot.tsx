@@ -10,7 +10,9 @@ export function AdsBoot() {
     if (!adsBuild) return;
     let stopped = false; let unbind: (() => void) | undefined;
     const unbindAnalytics = bindAdsAnalytics();
-    const refresh = () => { if (document.visibilityState === "visible") void refreshAds().then(recoverReward); else void nativeAds.clear(); };
+    // Pozadina samo sakrije baner: učitana reklama važi 55 min, a ranije ju je
+    // svaki odlazak u pozadinu bacao (1.6.0: 403 zahtjeva na 35 prikaza).
+    const refresh = () => { if (document.visibilityState === "visible") void refreshAds().then(recoverReward); else void nativeAds.banner({ visible: false }).catch(() => {}); };
     void getAuthInstance().then(async auth => {
       if (!auth || stopped) return;
       const { onAuthStateChanged } = await import("@firebase/auth");
