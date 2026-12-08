@@ -5,6 +5,7 @@ import "./tutorial.css";
 import { fontVars } from "./fonts";
 import { PwaManager } from "@/components/PwaManager";
 import { NativeShell } from "@/components/NativeShell";
+import { AppSplash } from "@/components/AppSplash";
 import { MetaConsentPrompt } from "@/components/MetaConsent";
 import { NativePush } from "@/components/NativePush";
 import { AdsBoot } from "@/components/ads/AdsBoot";
@@ -74,6 +75,7 @@ export default function RootLayout({
         <TutorialExperimentProvider>{children}</TutorialExperimentProvider>
         <PwaManager />
         <NativeShell />
+        <AppSplash />
         <MetaConsentPrompt />
         <NativePush />
         <AuthBoot />

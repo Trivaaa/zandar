@@ -3587,3 +3587,12 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Ograde:** pobjeda je na granici (bez 29.11. razlika nije dokazana: 13,9 % prema 10,3 %); punih 7 dana imalo je tek 14 i 19 uređaja — pogledati ponovo oko 12.12.
 
 **Doseg:** samo aplikacija, tek sa sljedećim paketom (`versionCode 21`).
+
+## 272. Ekran pri pokretanju aplikacije: slika Kartaonice sa zlatnim odsjajem (7.12.2026, `feat/app-splash`)
+
+**Šta:** nova slika vlasnika (zlatne karte, KARTAONICA, četiri boje na tamnom suknu) je ekran pri pokretanju Android aplikacije, uz kratak efekat.
+
+- `scripts/build-splash.mjs` iz `assets/splash-source.png` pravi: `splash.png` × 11 (uspravno cover, položeno traka oko znaka sa ponovljenom ivicom), `drawable-xxxhdpi/splash_icon.png` (samo zlatni dijelovi karata, za Android 12+) i `public/splash/splash.webp` + `gold-mask.png` (alfa = „zlatnost" piksela, R−B). Boja sukna se uzorkuje: `#011F18` (capacitor.config.ts, styles.xml, `.app-splash`).
+- **Android 12+ ne crta `splash.png`** — sistem pokazuje ikonu na boji. Zato `windowSplashScreenBackground` + `windowSplashScreenAnimatedIcon` u `AppTheme.NoActionBarLaunch`, pa web sloj sa cijelom slikom.
+- `components/AppSplash.tsx` (samo `isNative`; web build ga nema — provjereno u `.next/server/app/index.html`): sloj je u izvezenom HTML-u, pa se crta prvim frejmom. Kad je slika dekodirana, skida nativni splash (`SplashScreen.hide`, plugin u istom izrazu) i pušta ~1,5 s: zoom 1,045, sjaj iza karata, zlatni odsjaj kroz masku (samo karte, natpis, boje), fade 450 ms. `prefers-reduced-motion` → bez animacije, 0,6 s. `launchShowDuration` 3000 je samo osigurač.
+- Provjereno: typecheck, lint fajlova, `build:mobile` (sloj u `out/index.html`), web `next build` (nema ga), headless Chrome snimci usred odsjaja (maska poravnata). **Nije provjereno na uređaju** (prelaz ikona → slika na Androidu 12+, trajanje okom). Stiže tek novim AAB-om (vc 21).
