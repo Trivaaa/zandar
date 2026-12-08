@@ -33,13 +33,50 @@ public class KartaonicaAdsPlugin extends Plugin {
     private int interstitialError = -1, rewardedError = -1;
     private AdView banner;
     private FrameLayout bannerHost;
-    private boolean bannerLoaded;
-    private int loadGeneration;
+    private boolean bannerLoaded, bannerPaused;
+    private int loadGeneration, interstitialRetries;
+    private static final int MAX_INTERSTITIAL_RETRIES = 3;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean enabled() { return getContext().getResources().getBoolean(R.bool.ads_enabled); }
     private boolean allowed() { return enabled() && initialized && consent != null && consent.canRequestAds(); }
     private JSObject result(boolean value) { JSObject r = new JSObject(); r.put("ready", value); return r; }
-    private void hideBanner() { bannerLease = 0; if (bannerHost != null) bannerHost.setVisibility(View.GONE); }
+    /**
+     * A loaded banner is paused while hidden: an AdView keeps refreshing on its own,
+     * so a hidden one made requests that could never become impressions (1.6.0).
+     * Not paused before its first load, so that load can finish while hidden.
+     */
+    private void hideBanner() { bannerLease = 0; if (bannerHost != null) bannerHost.setVisibility(View.GONE); if (bannerLoaded) pauseBanner(); }
+    private void pauseBanner() { if (banner != null && !bannerPaused) { banner.pause(); bannerPaused = true; } }
+    private void resumeBanner() { if (banner != null && bannerPaused) { banner.resume(); bannerPaused = false; } }
+
+    /** Main thread. Starts one interstitial load unless one is loaded or loading. */
+    private void loadInterstitial() {
+        if (!allowed() || !foreground || showing || interstitial != null || loadingInterstitial) return;
+        loadingInterstitial = true;
+        final int generation = loadGeneration;
+        InterstitialAd.load(getContext(), getContext().getString(R.string.admob_interstitial), new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+            @Override public void onAdLoaded(@NonNull InterstitialAd ad) {
+                if (generation != loadGeneration) return;
+                interstitial = ad; interstitialAt = System.currentTimeMillis(); interstitialError = -1; interstitialRetries = 0; loadingInterstitial = false;
+            }
+            @Override public void onAdFailedToLoad(@NonNull LoadAdError e) {
+                if (generation != loadGeneration) return;
+                interstitialError = e.getCode(); loadingInterstitial = false;
+                retryInterstitial(generation);
+            }
+        });
+    }
+    /**
+     * After a failed load (e.g. code 0, internal error) try again in 30 s, 60 s, 120 s,
+     * so the ad is ready at the end of the next match; a success resets the series.
+     * Dropped when cleared (`loadGeneration`) or in the background.
+     */
+    private void retryInterstitial(int generation) {
+        if (interstitialRetries >= MAX_INTERSTITIAL_RETRIES) return;
+        long delay = 30000L << interstitialRetries;
+        interstitialRetries++;
+        handler.postDelayed(() -> { if (generation == loadGeneration) loadInterstitial(); }, delay);
+    }
 
     /** One channel for analytics. Never carries IDs of the user, only ad facts. */
     private void emit(String type, String kind, JSObject extra) {
@@ -137,13 +174,7 @@ public class KartaonicaAdsPlugin extends Plugin {
                 JSObject r = result(rewarded != null); r.put("error", rewardedError); call.resolve(r);
             } else {
                 if (now - interstitialAt > 3300000) interstitial = null;
-                if (interstitial == null && !loadingInterstitial) {
-                    loadingInterstitial = true;
-                    InterstitialAd.load(getContext(), getContext().getString(R.string.admob_interstitial), new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
-                        @Override public void onAdLoaded(@NonNull InterstitialAd ad) { if (generation != loadGeneration) return; interstitial = ad; interstitialAt = System.currentTimeMillis(); interstitialError = -1; loadingInterstitial = false; }
-                        @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { interstitialError = e.getCode(); loadingInterstitial = false; }
-                    });
-                }
+                loadInterstitial();
                 JSObject r = result(interstitial != null); r.put("error", interstitialError); call.resolve(r);
             }
         });
@@ -162,6 +193,8 @@ public class KartaonicaAdsPlugin extends Plugin {
                 private void finish() {
                     if (done) return; done = true; showing = false;
                     JSObject r = result(true); r.put("earned", earned[0]); r.put("impression", impression[0]); r.put("error", showError[0]); call.resolve(r);
+                    // The next one is ready by the end of the next match, not only after a config poll.
+                    if (!reward) loadInterstitial();
                 }
                 @Override public void onAdDismissedFullScreenContent() { finish(); }
                 @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { showError[0] = e.getCode(); finish(); }
@@ -202,7 +235,7 @@ public class KartaonicaAdsPlugin extends Plugin {
                 bannerHost.addView(banner, new FrameLayout.LayoutParams(adW, adH));
                 ((ViewGroup)getActivity().findViewById(android.R.id.content)).addView(bannerHost);
                 banner.setAdListener(new AdListener() {
-                    @Override public void onAdLoaded() { bannerLoaded = true; }
+                    @Override public void onAdLoaded() { bannerLoaded = true; if (bannerHost == null || bannerHost.getVisibility() != View.VISIBLE) pauseBanner(); }
                     @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { bannerLoaded = false; hideBanner(); }
                     @Override public void onAdOpened() { hideBanner(); }
                     @Override public void onAdImpression() { bannerImpressionAt = System.currentTimeMillis(); emit("impression", "banner", null); }
@@ -220,20 +253,21 @@ public class KartaonicaAdsPlugin extends Plugin {
             params.leftMargin = webPos[0] - rootPos[0] + (int)((x + width / 2) * scale) - adW / 2;
             params.topMargin = webPos[1] - rootPos[1] + (int)(y * scale);
             bannerHost.setLayoutParams(params); bannerLease = System.currentTimeMillis() + 350;
-            bannerHost.setVisibility(bannerLoaded ? View.VISIBLE : View.GONE);
+            if (bannerLoaded) { resumeBanner(); bannerHost.setVisibility(View.VISIBLE); } else bannerHost.setVisibility(View.GONE);
             handler.postDelayed(() -> { if (System.currentTimeMillis() >= bannerLease) hideBanner(); }, 360);
             call.resolve();
         });
     }
     @PluginMethod public void clear(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            loadGeneration++; loadingInterstitial = false; loadingReward = false;
+            loadGeneration++; loadingInterstitial = false; loadingReward = false; interstitialRetries = 0;
             interstitial = null; rewarded = null; hideBanner();
-            if (banner != null) { banner.destroy(); ((ViewGroup)bannerHost.getParent()).removeView(bannerHost); banner = null; bannerHost = null; bannerLoaded = false; }
+            if (banner != null) { banner.destroy(); ((ViewGroup)bannerHost.getParent()).removeView(bannerHost); banner = null; bannerHost = null; bannerLoaded = false; bannerPaused = false; }
             call.resolve();
         });
     }
-    @Override protected void handleOnPause() { foreground = false; hideBanner(); if (banner != null) banner.pause(); }
-    @Override protected void handleOnResume() { foreground = true; if (banner != null) banner.resume(); }
+    @Override protected void handleOnPause() { foreground = false; hideBanner(); pauseBanner(); }
+    // A loaded banner resumes only when shown again (`banner`); one still loading resumes now.
+    @Override protected void handleOnResume() { foreground = true; if (!bannerLoaded) resumeBanner(); }
     @Override protected void handleOnDestroy() { handler.removeCallbacksAndMessages(null); if (banner != null) banner.destroy(); }
 }

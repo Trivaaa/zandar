@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { ADS_CAPABILITY, type AdsSnapshot, type RewardPlacement, type AdPlacement, type AdVariant } from "@zandar/shared-types";
 import { isNative, isStaging } from "./platform";
 import { track } from "./track";
-import { BannerTally, consentOutcome, consentRequired, placementForKind, shouldReportConsent, warmFailureReason, type NativeConsent } from "./adsAnalytics";
+import { BannerTallies, consentOutcome, consentRequired, placementForKind, shouldReportConsent, warmFailureReason, type NativeConsent } from "./adsAnalytics";
 import { authed } from "./profile";
 import { ensureSignedIn } from "./auth";
 import { AdActionGate } from "./adsGate";
@@ -77,7 +77,10 @@ export function refreshAds(): Promise<void> {
         if (next.placements["IN-01"]) void nativeAds.warm({ kind: "interstitial" }).catch(() => {});
         if (["RW-01", "RW-02", "RW-03", "RW-04"].some(p => next.placements[p as AdPlacement])) void nativeAds.warm({ kind: "rewarded" }).catch(() => {});
       }
-    } catch { if (epoch === generation) { snapshot = null; ready = false; notify(); void nativeAds.clear().catch(() => {}); } }
+    // Prolazna greška (mreža, timeout) ne baca učitanu reklamu: bez snapshota se ništa
+    // ne prikazuje, a `ready` (saglasnost) ostaje, jer se za stolom ne pita ponovo.
+    // `clear()` je samo za promjenu naloga (`resetAds`) i ugašene oglase.
+    } catch { if (epoch === generation) { snapshot = null; notify(); void nativeAds.banner({ visible: false }).catch(() => {}); } }
   })().finally(() => { if (refreshInFlight === request) refreshInFlight = null; });
   refreshInFlight = request;
   return refreshInFlight;
@@ -87,11 +90,12 @@ export async function beforeNextMatch(matchId: string, isCurrent: () => boolean 
   if (!adsBuild) return;
   await gate.idle();
   if (!isCurrent() || consumed.has(matchId) || Date.now() < blockedUntil || !ready || !placementEnabled("IN-01") || document.visibilityState !== "visible" || !gate.acquire()) return;
-  consumed.add(matchId);
   const epoch = generation;
   try {
     const warm = await nativeAds.warm({ kind: "interstitial" });
+    // Nespremna reklama ne troši priliku: drugi izlaz za isti meč može pokušati ponovo.
     if (!warm.ready) { track("ad_show_failed", { placement: "IN-01", variant: variant(), reason: warmFailureReason(warm.error), ...(warm.error !== undefined && warm.error >= 0 ? { error_code: warm.error } : {}) }); return; }
+    consumed.add(matchId);
     const decision = await adsRequest<{ allowed: boolean }>("reserve", { matchId }, 1200);
     if (!decision.allowed || !isCurrent() || epoch !== generation || document.visibilityState !== "visible" || Date.now() < blockedUntil) return;
     const startedAt = Date.now();
@@ -172,21 +176,20 @@ function reportConsent(c: AdResult) {
   track("ad_consent_result", { can_request_ads: c.ready, consent_required: consentRequired(c), shown: c.shown === true, consent: outcome, $set: { ads_consent: outcome } });
 }
 
-const bannerTally = new BannerTally();
+const bannerTally = new BannerTallies<AdVariant>();
 function flushBanner() {
-  const t = bannerTally.flush();
-  if (t) track("ad_banner_summary", { variant: variant(), ...t });
+  for (const t of bannerTally.flush()) track("ad_banner_summary", t);
 }
 function onNativeAdEvent(e: NativeAdEvent) {
   const placement = placementForKind(e.kind);
   if (e.type === "impression") {
-    if (placement === "BN-01") bannerTally.impression();
+    if (placement === "BN-01") bannerTally.impression(variant());
     else track("ad_impression", { placement, variant: variant() });
   } else if (e.type === "click") {
-    if (placement === "BN-01") bannerTally.click();
+    if (placement === "BN-01") bannerTally.click(variant());
     track("ad_click", { placement, variant: variant(), ms_since_impression: e.msSinceImpression ?? -1 });
   } else if (e.type === "paid" && typeof e.valueMicros === "number") {
-    if (placement === "BN-01") bannerTally.paid(e.valueMicros, e.currency ?? "");
+    if (placement === "BN-01") bannerTally.paid(variant(), e.valueMicros, e.currency ?? "");
     else track("ad_revenue", { placement, variant: variant(), value_micros: e.valueMicros, currency: e.currency ?? "", precision: e.precision ?? "unknown" });
   }
 }

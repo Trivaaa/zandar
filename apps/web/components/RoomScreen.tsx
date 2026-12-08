@@ -572,9 +572,22 @@ export function RoomScreen({ roomId }: { roomId: string }) {
         resolve();
       });
     });
+    // Izlaz poslije završene brze partije je prilika za IN-01, kao „Novi sto"
+    // (changelog: 1.6.1). Sto je već napušten, pa reklama nikoga ne zadržava.
+    await maybeAdAfterMatch();
     // `replace`: na webu je iznad sobe čuvar za Back (useBrowserBackGuard) —
     // izlaz ga zamijeni, pa Back sa početne ne vodi u isti sto dva puta.
     router.replace("/");
+  }
+
+  /**
+   * IN-01 poslije završene partije za javnim (brzim) stolom. Revanš i privatni
+   * sto namjerno bez reklame. Isti `matchId` se ne prikazuje dva puta
+   * (`consumed` u `lib/ads.ts`), pa dva izlaza za isti meč ne daju dvije.
+   */
+  async function maybeAdAfterMatch(): Promise<void> {
+    const finished = gameState ?? pokerState ?? raubState ?? belaState ?? remiState;
+    if (room?.isPublic && finished?.phase === "match_finished") await beforeNextMatch(finished.matchId, () => adsRoom.current === roomId);
   }
 
   async function handleWaitMore(): Promise<void> {
@@ -589,8 +602,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   async function handleFindNewTable(): Promise<void> {
     if (findingTable.current) return;
     findingTable.current = true;
-    const finished = gameState ?? pokerState ?? raubState ?? belaState ?? remiState;
-    if (room?.isPublic && finished?.phase === "match_finished") await beforeNextMatch(finished.matchId, () => adsRoom.current === roomId);
+    await maybeAdAfterMatch();
     if (adsRoom.current !== roomId) { findingTable.current = false; return; }
     // Napusti ovaj sto i nađi novi (Quick Play sa novim igračima).
     const myName =

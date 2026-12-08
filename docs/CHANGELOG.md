@@ -3558,3 +3558,22 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Zamka:** generički CAS `change` koji uvijek upisuje je pretvorio svako čitanje stanja u upis. Kod periodičnog poziva sa klijenta to je direktno dnevna kvota.
 
 **Provjereno:** server 522 testa (5 novih: no-op bez upisa / novi dokument se pravi, snapshot poll piše jednom i A/B ostaje stabilan, config keš + trenutan kill + TTL + admin čita bazu, rute kešuju samo poll a `reserve` čita svježe, generacija), typecheck. **Nije provjereno:** staging (Monitoring prije/poslije), produkcija, PostHog oglasi 24 h poslije. **Van ovoga:** Blaze plan + budžet (vlasnik); klijent da osvježava rjeđe (sljedeći AAB).
+
+## 270. Oglasi: isporuka IN-01 i banera u 1.6.1 (8.12.2026, `fix/ads-delivery`)
+
+**Zašto:** A/B `ads-v1`, 7.12.: grupa `b` odigrala 504 partije, IN-01 vidjelo 17 od 102 igrača; AdMob 403 zahtjeva na 35 prikaza (eCPM ~4 €, popunjenost 97 %); 8 od 23 pokušaja palo (5× kod 0, 3× reklama još nije bila učitana); kontrola „vidjela" baner (8 prikaza, 1 igrač).
+
+**Uzroci (paket 1.6.0, `38fb367`):** IN-01 se okidao samo sa „Novi sto" (`handleFindNewTable`), a izlaz na početnu ga je zaobilazio; odlazak u pozadinu i svaka greška osvježavanja konfiguracije zvali su `nativeAds.clear()`, koji baca učitanu reklamu; neuspjelo učitavanje se nije ponavljalo, a prilika za meč se trošila prije provjere; skriven baner se i dalje osvježavao; zbir banera je nosio grupu iz trenutka slanja.
+
+**Šta:** (odluka vlasnika: reklama na „Novi sto" i izlaz na početnu, revanš i privatni sto bez nje)
+- `RoomScreen.tsx`: `maybeAdAfterMatch()` u `handleFindNewTable` i u `handleLeave` (poslije `room:leave`, prije `router.replace("/")`) — X/„Početna" na kraju, meni „Napusti", Android nazad. Samo javni sto i `match_finished`.
+- `AdsBoot.tsx`: pozadina samo sakrije baner. `lib/ads.ts`: greška osvježavanja ne zove `clear()` i ne briše `ready` (saglasnost se za stolom ne pita ponovo); `consumed` tek poslije spremne reklame.
+- `KartaonicaAdsPlugin.java`: `loadInterstitial()`, ponovni pokušaj 30/60/120 s poslije greške (poništava `loadGeneration`), nova IN-01 se učitava odmah poslije prikaza; učitan baner pauziran dok je skriven (`pauseBanner`/`resumeBanner`), prvo učitavanje se ne pauzira.
+- `adsAnalytics.ts`: `BannerTallies` — zbir banera po grupi iz trenutka prikaza; `ad_banner_summary` jednom po grupi, isti oblik.
+- `build.gradle`: 1.6.1, `versionCode 21`. Server netaknut.
+
+**Posljedica za test:** od 1.6.1 grupa `b` dobija IN-01 i na izlazu na početnu — izloženost raste usred testa; poređenje b/kontrola čitati i po `app_version`.
+
+**Van koda:** AdMob „Impression-level ad revenue" (bez toga nema `ad_revenue`/`value_micros`); po želji `everyMatches: 1` (server tiho odbija neparnu partiju).
+
+**Provjereno:** web 488 testova (novi za `BannerTallies`), typecheck, lint bez novih grešaka (3 zatečene u `RoomScreen.tsx`). **Nije provjereno:** uređaj (staging APK sa demo jedinicama), produkcija.

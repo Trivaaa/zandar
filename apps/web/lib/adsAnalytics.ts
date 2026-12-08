@@ -62,3 +62,27 @@ export class BannerTally {
     return out;
   }
 }
+
+type BannerSummary<V extends string> = { variant: V } & NonNullable<ReturnType<BannerTally["flush"]>>;
+/**
+ * Zbir banera po A/B grupi: grupa se bilježi u trenutku prikaza, klika i
+ * prihoda, ne pri slanju. Inače prikaz iz vremena prije dodjele (npr. tester)
+ * stigne sa grupom koja važi pri slanju, pa „kontrola" ispadne da vidi baner.
+ */
+export class BannerTallies<V extends string = string> {
+  private byVariant = new Map<V, BannerTally>();
+  private of(variant: V) {
+    let t = this.byVariant.get(variant);
+    if (!t) { t = new BannerTally(); this.byVariant.set(variant, t); }
+    return t;
+  }
+  impression(variant: V) { this.of(variant).impression(); }
+  click(variant: V) { this.of(variant).click(); }
+  paid(variant: V, valueMicros: number, currency: string) { this.of(variant).paid(valueMicros, currency); }
+  /** Jedan zbir po grupi koja je nešto imala; prazno kad nije bilo ničega. */
+  flush(): BannerSummary<V>[] {
+    const out: BannerSummary<V>[] = [];
+    for (const [variant, t] of this.byVariant) { const f = t.flush(); if (f) out.push({ variant, ...f }); }
+    return out;
+  }
+}
