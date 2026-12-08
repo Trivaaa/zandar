@@ -6064,3 +6064,98 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Raub i Bela u širokom prozoru (računar, prijava 20261207-092948-7884f328)
+ *
+ * Raspored je pravljen za uspravan telefon: zaglavlje, gornji igrač, tvoje
+ * sjedište, traka poteza i ruka troše visinu redom, a sto dobija ostatak. Na
+ * laptopu sa uvećanjem 125–150 % Chrome daje prozor oko 1280×560, pa je stolu
+ * ostajalo ~30 px: karte štiha ~20 px, a tvoj avatar sa odbrojavanjem stajao je
+ * u sredini, gdje padaju karte. U položenom prozoru zato:
+ *  - Raub: tvoje sjedište ide dolje lijevo, pored ruke, i ne troši visinu;
+ *  - Bela: manja ruka na niskom prozoru;
+ *  - na visokom prozoru štih (i Raub ruka) rastu;
+ *  - adut u zaglavlju je veći.
+ * Telefon (uspravan) i prozor uži od 48rem ne vide ništa od ovoga.
+ * ------------------------------------------------------------------ */
+
+/* Tvoje sjedište u Raubu: na telefonu na sredini iznad trake poteza. */
+.felt-stage[data-game="raub"] .rb-me {
+  left: 50%;
+  translate: -50% 0;
+  bottom: var(--stage-banner-top);
+}
+
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  .felt-stage[data-game="raub"] {
+    --stage-seat-h: 0rem;
+    /* Obod stola pada odmah iznad trake poteza (nema više tvog avatara kroz
+       koji bi prolazio). */
+    --rim-bottom: calc(var(--stage-banner-top) + 0.5rem);
+  }
+  .felt-stage[data-game="raub"] .rb-me {
+    left: calc(0.75rem + var(--safe-left));
+    translate: none;
+    bottom: calc(var(--safe-bottom) + 0.75rem);
+  }
+  /* Zvuk i reakcije (i prijava greške u Beli) iz visine bočnih sjedišta u
+     donji desni ugao, pored ruke. `--fab-bottom` čita `style` ReactionFab-a. */
+  .felt-stage[data-game="raub"],
+  .felt-stage[data-game="bela"] {
+    --fab-bottom: calc(var(--safe-bottom) + 0.75rem);
+  }
+  .felt-stage[data-game="raub"] .rb-sound {
+    left: auto;
+    right: calc(0.75rem + var(--safe-right));
+    bottom: calc(var(--fab-bottom) + 3.75rem);
+  }
+  /* Bela gornje sjedište nema bodove ni lepezu: IZMJERENO 91 px na 1280×560
+     (token 8rem = 128 px je bio mjera Žandara). 6rem = 96 px. */
+  .felt-stage[data-game="bela"] {
+    --stage-partner-h: 6rem;
+  }
+
+  .felt-stage[data-game="raub"] .rb-table,
+  .felt-stage[data-game="bela"] .rb-table {
+    --rb-trick-max: 8rem;
+  }
+
+  .felt-stage[data-game="raub"] .rb-trump,
+  .felt-stage[data-game="bela"] .rb-trump {
+    height: 2.5rem;
+    padding: 0 0.8rem;
+    gap: 0.5rem;
+  }
+  .felt-stage[data-game="raub"] .rb-trump__suit,
+  .felt-stage[data-game="bela"] .rb-trump__suit {
+    font-size: 1.75rem;
+  }
+  .felt-stage[data-game="raub"] .rb-trump__label,
+  .felt-stage[data-game="bela"] .rb-trump__label {
+    font-size: 0.75rem;
+  }
+}
+
+/* Visok položen prozor (pravi monitor): ima mjesta i za veću ruku u Raubu.
+   Traka ruke = karta × 1.417 + 4.255rem (isti odnos kao 5rem → 11.34rem). */
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (min-height: 820px) {
+  .felt-stage[data-game="raub"] {
+    --card-w-hand: 6rem;
+    --stage-hand-h: calc(6rem * 1.417 + 4.255rem);
+  }
+}
+
+/* Nizak položen prozor: Bela ruka (dva reda po 4) je uzimala 204 px. Manja
+   karta i manje virenje gornjeg reda: 3.25 + 4.25 × 1.571 + 0.5 = 10.43rem;
+   jedan red 4.25 × 1.571 + 0.5 = 7.18rem. */
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (max-height: 700px) {
+  .felt-stage[data-game="bela"] {
+    --card-w-hand: calc(4.25rem * 1.571 / 1.417);
+    --bl-row-peek: 3.25rem;
+    --stage-hand-h: 10.43rem;
+  }
+  .felt-stage[data-game="bela"][data-rows="1"] {
+    --stage-hand-h: 7.18rem;
+  }
+}

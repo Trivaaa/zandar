@@ -3596,3 +3596,22 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 - **Android 12+ ne crta `splash.png`** — sistem pokazuje ikonu na boji. Zato `windowSplashScreenBackground` + `windowSplashScreenAnimatedIcon` u `AppTheme.NoActionBarLaunch`, pa web sloj sa cijelom slikom.
 - `components/AppSplash.tsx` (samo `isNative`; web build ga nema — provjereno u `.next/server/app/index.html`): sloj je u izvezenom HTML-u, pa se crta prvim frejmom. Kad je slika dekodirana, skida nativni splash (`SplashScreen.hide`, plugin u istom izrazu) i pušta ~1,5 s: zoom 1,045, sjaj iza karata, zlatni odsjaj kroz masku (samo karte, natpis, boje), fade 450 ms. `prefers-reduced-motion` → bez animacije, 0,6 s. `launchShowDuration` 3000 je samo osigurač.
 - Provjereno: typecheck, lint fajlova, `build:mobile` (sloj u `out/index.html`), web `next build` (nema ga), headless Chrome snimci usred odsjaja (maska poravnata). **Nije provjereno na uređaju** (prelaz ikona → slika na Androidu 12+, trajanje okom). Stiže tek novim AAB-om (vc 21).
+
+## 273. Raub i Bela na računaru: sto dobija visinu, karte štiha veće (7.12.2026, `fix/desktop-table-size`)
+
+**Povod:** prijava 20261207-092948-7884f328 (web, Windows, Chrome, verzija `b160264`): „Ne vide se karte koje igrač baca, u sredini odbrojava i avatar preko karata; karte bi trebale biti veće, mora se vidjeti ko šta baca i šta je adut."
+
+**Uzrok:** raspored stola je pravljen za uspravan telefon. Visina se troši redom (zaglavlje, gornji igrač, tvoje sjedište, traka poteza, ruka), a sto dobija ostatak. Laptop sa uvećanjem 125–150 % u Chromeu daje prozor oko 1280×560, pa je stolu ostajalo oko 30 px. Karte štiha su bile oko 20 px (procjena sa snimka), a tvoj avatar sa odbrojavanjem stajao je u sredini, tamo gdje padaju karte. Na velikom monitoru su karte bile ograničene na 5.4rem u koloni od 600 px.
+
+**Izmjena (samo kad je prozor ≥ 48rem širok i položen, `min-aspect-ratio: 1/1`; telefon ne vidi ništa):**
+- Raub: tvoje sjedište ide dolje lijevo, pored ruke (`.rb-me`, položaj prešao iz Tailwind klasa u CSS), i ne troši visinu (`--stage-seat-h: 0`). Obod stola pada odmah iznad trake poteza.
+- Zvuk i reakcije (Raub), prijava greške i reakcije (Bela) idu u donji desni ugao (`--fab-bottom`, sa starom vrijednošću kao zamjenom u `style`-u). Na starom mjestu su padali preko bočnih igrača.
+- Bela: gornje sjedište je IZMJERENO 91 px, a rezervisano je bilo 8rem (mjera Žandara) → 6rem. Na niskom prozoru (≤ 700 px) ruka je manja: karta 4.25rem, gornji red viri 3.25rem (10.43rem, jedan red 7.18rem).
+- Štih do 8rem (bilo 5.4rem), Raub ruka 6rem na prozoru višem od 820 px.
+- Adut u zaglavlju je veći (2.5rem, znak 1.75rem).
+
+**Izmjereno (CDP, širina karte štiha):** Raub 4P 1280×560 → 57 px, 1366×650 → 91, 1920×950 → 115; Raub 3P 67 / 100 / 115; Bela 53 / 87 / 115. Telefon 390×844: snimak identičan onom bez izmjena.
+
+**Usput:** traka „Instaliraj Kartaonicu" na snimcima je samo u `/dev`; u `/room` je `PwaManager` ne prikazuje. Pun štih od 4 karte alat za pregled ne pravi, pa ga okom nisam vidio. Desni igrač sa „Ne ide" se na telefonu 390×844 ne vidi (bilo je tako i prije izmjene, nije dirano).
+
+**Provjereno:** web 487 testova, typecheck, lint izmijenjenih fajlova. **Nije provjereno:** pravi sto u pregledaču (samo `/dev/raub`, `/dev/bela`), Windows uvećanje na pravom laptopu, aplikacija (CSS stiže tek novim paketom; telefon je uspravan pa se blok ne uključuje).
