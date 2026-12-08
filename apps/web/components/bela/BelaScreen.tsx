@@ -491,7 +491,7 @@ export function BelaScreen({
               disabled={interrupted}
               // Bez zvuka na Bela stolu (odluka 18): na njegovom mjestu je prijava greške.
               aboveFab={<BugButton onClick={() => openReport()} />}
-              style={{ bottom: "calc(var(--stage-hand-top) - var(--safe-bottom))" }}
+              style={{ bottom: "var(--fab-bottom, calc(var(--stage-hand-top) - var(--safe-bottom)))" }}
             />
           ) : null}
 

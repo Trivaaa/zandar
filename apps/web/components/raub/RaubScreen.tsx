@@ -637,7 +637,8 @@ export function RaubScreen({
         ) : null}
 
         {seats.me
-          ? renderSeat(seats.me, "bottom", "absolute left-1/2 -translate-x-1/2", { bottom: "var(--stage-banner-top)" })
+          ? // Položaj je u CSS-u (`.rb-me`): u širokom prozoru sjedište ide pored ruke.
+            renderSeat(seats.me, "bottom", "rb-me absolute", {})
           : null}
 
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2 pb-safe-bottom z-20">
@@ -662,7 +663,7 @@ export function RaubScreen({
 
         {/* Kontrole su uz vlastito sjedište, izvan lepeze i akcionog panela. */}
         <div className="rb-sound"><TableSoundButton /></div>
-        <ReactionFab onReact={onReact} disabled={interrupted} style={{ bottom: "calc(var(--stage-banner-top) + 0.25rem)", right: "0.75rem" }} />
+        <ReactionFab onReact={onReact} disabled={interrupted} style={{ bottom: "var(--fab-bottom, calc(var(--stage-banner-top) + 0.25rem))", right: "0.75rem" }} />
 
         {showSummary && !matchOver && state.lastHand ? (
           <HandSummaryCard
