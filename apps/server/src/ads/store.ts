@@ -21,7 +21,12 @@ export function firestoreAdsStore(db: Firestore, environment: string): AdsStore 
       for (let attempt = 0; attempt < 8; attempt++) {
         const doc = await db.getDoc(path(key));
         const value: T = doc ? JSON.parse(String(doc.fields.json)) : fallback();
+        const before = JSON.stringify(value);
         const result = change(value);
+        // Unchanged existing doc = a plain read: skip the write (the 60 s config
+        // poll used to write every user doc on every call). A missing doc is
+        // still created, so `firstSeen` is persisted once.
+        if (doc && JSON.stringify(value) === before) return result;
         try {
           await db.commit([{ kind: "set", path: path(key), fields: { json: JSON.stringify(value) }, ...(doc ? { updateTime: doc.updateTime } : { exists: false }) }]);
           return result;
@@ -38,9 +43,11 @@ export function memoryAdsStore(): AdsStore {
     async remove(key: string) { docs.delete(key); },
     async read<T>(key: string, fallback: () => T) { return docs.has(key) ? JSON.parse(docs.get(key)!) as T : fallback(); },
     async change<T, R>(key: string, fallback: () => T, change: (value: T) => R) {
-      const value: T = docs.has(key) ? JSON.parse(docs.get(key)!) : fallback();
+      const existed = docs.has(key);
+      const value: T = existed ? JSON.parse(docs.get(key)!) : fallback();
+      const before = JSON.stringify(value);
       const result = change(value);
-      docs.set(key, JSON.stringify(value));
+      if (!existed || JSON.stringify(value) !== before) docs.set(key, JSON.stringify(value));
       return result;
     },
   };

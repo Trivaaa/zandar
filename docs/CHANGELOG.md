@@ -3541,3 +3541,20 @@ Drugi dio prijave („zvanje se mora pokazivati prije prve karte”) je već rij
 
 **Provjereno:** game-core 690 testova (3 nova: štiglja prebacuje 50 + 20, `false` = stari obračun, stari snapshot), `simulate:bela` 10.000 × 501 i × 1001 bez greške (štiglja 2,5 % / 2,7 %), typecheck. **Nije provjereno:** na stolu u pregledaču.
 
+
+## 269. Oglasi: config poll više ne troši Firestore kvotu (8.12.2026, `fix/ads-firestore-reads`)
+
+**Povod:** produkcijski Firestore je 7.12. oko ponoći (CET) potrošio dnevni limit čitanja (50.000, Spark). Do 9h (reset u ponoć po pacifičkom vremenu) padali su profil, nadimak, statistika i prijatelji (`429 Quota exceeded`). Cloud Monitoring (`document/read_count`): ~200 čitanja na sat do 5.12. 20h, pa 1.000–2.000, a 7.12. uveče 4.000–6.000 na sat. Skok tačno sa izlaskom 1.6.0 (oglasi). Zadnji dan: ~45k `GetDocument` i ~16k `Commit` (limit upisa 20k).
+
+**Uzrok:** `AdsBoot` u aplikaciji zove `/api/ads/config` svakih 60 s (plus na povratak u aplikaciju i promjenu ekrana), i za vrijeme partije. Svaki poziv je na serveru čitao profil (samo zbog `completedMatches`), globalni `config`, igračev `user:<uid>` i **uvijek upisivao** `user:<uid>` nazad, i kad se ništa nije promijenilo. To je 3 čitanja i 1 upis po minuti po otvorenoj aplikaciji.
+
+**Popravka (samo server, važi odmah i za 1.6.0):**
+- `ads/store.ts` `change`: postojeći dokument bez promjene se ne upisuje (poređenje `JSON.stringify` prije i poslije). Nepostojeći se i dalje pravi, pa `firstSeen` ostaje trajan. CAS za stvarne promjene netaknut.
+- `ads/service.ts`: objavljeni `config` u memoriji 30 s (`CONFIG_TTL_MS`) za zahtjeve igrača. `edit()` odmah zamijeni keš (kill switch trenutan), a odbijen `edit` ga briše. `admin()` i `edit()` čitaju bazu.
+- `ads/routes.ts`: `CompletedCache`, broj partija 2 min, **samo za `action: config`**. `reserve`, `offer`, `base_coins`, `cosmetic` i `test_grant` čitaju profil svježe. `forgetCompleted(uid)` u `statsNotifier` (`index.ts`) poslije svakog upisa ishoda. Zaštita generacijom, da čitanje u toku ne vrati stari broj u keš.
+
+Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (interstitial, nagrade) isti svježi podaci. Procjena po pozivu `config`: 3 čitanja + 1 upis → ~1,5 čitanja + 0 upisa.
+
+**Zamka:** generički CAS `change` koji uvijek upisuje je pretvorio svako čitanje stanja u upis. Kod periodičnog poziva sa klijenta to je direktno dnevna kvota.
+
+**Provjereno:** server 522 testa (5 novih: no-op bez upisa / novi dokument se pravi, snapshot poll piše jednom i A/B ostaje stabilan, config keš + trenutan kill + TTL + admin čita bazu, rute kešuju samo poll a `reserve` čita svježe, generacija), typecheck. **Nije provjereno:** staging (Monitoring prije/poslije), produkcija, PostHog oglasi 24 h poslije. **Van ovoga:** Blaze plan + budžet (vlasnik); klijent da osvježava rjeđe (sljedeći AAB).

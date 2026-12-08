@@ -134,7 +134,7 @@ import { matchOutcomes, type PlayerOutcome } from "./profile/outcomes";
 import { recordMatchResults } from "./profile/results";
 import { registerProfileRoutes } from "./profile/routes";
 import { registerAppConfigRoute } from "./routes/appConfig";
-import { registerAdsRoutes, adsService } from "./ads/routes";
+import { registerAdsRoutes, adsService, forgetCompleted } from "./ads/routes";
 import { registerFriendRoutes } from "./profile/friendRoutes";
 import {
   addInvites,
@@ -2514,6 +2514,8 @@ function emitMatchEnded(
  */
 function statsNotifier(roomId: string, matchId: string, game: GameId) {
   return (o: PlayerOutcome, stats: RecordedStats): void => {
+    // completedMatches just changed: the next ads config poll must read it fresh.
+    forgetCompleted(o.uid);
     if (o.result.mode === "quick_play" && (o.result.outcome === "win" || o.result.outcome === "loss")) {
       void adsService.recordMatch(o.uid, matchId, game).catch(() => fastify.log.warn("[ads] match record unavailable"));
     }

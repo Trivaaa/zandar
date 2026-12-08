@@ -14,8 +14,28 @@ const day = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europ
 function today(u: AdsUser, now: number) { if (u.day !== day(now)) { u.day = day(now); u.count = 0; u.shown = 0; } }
 export type AdsClient = { uid: string; anonymous: boolean; version: number; capabilities: string[]; completed: number };
 
+/** How long player requests reuse the published config (see `AdsService.settings`). */
+export const CONFIG_TTL_MS = 30_000;
 export class AdsService {
-  constructor(readonly store: AdsStore, readonly environment: string, readonly now: () => number = Date.now) {}
+  constructor(readonly store: AdsStore, readonly environment: string, readonly now: () => number = Date.now, readonly configTtlMs = CONFIG_TTL_MS) {}
+  private configCache: { value: Settings; at: number } | null = null;
+  private configGen = 0;
+  /**
+   * Published config for player requests, kept in memory for `configTtlMs`: the
+   * app polls `/api/ads/config` every 60 s, and every poll used to read this
+   * same document. A local `edit()` replaces the cache at once (kill switch is
+   * immediate); the TTL only bounds a publish made on another instance (deploy
+   * overlap). Never mutated by callers — `evaluate`/`offer` only read it.
+   */
+  private async settings(): Promise<Settings> {
+    const c = this.configCache;
+    if (c && this.now() - c.at < this.configTtlMs) return c.value;
+    const gen = this.configGen;
+    const value = await this.store.read("config", settings);
+    // An edit that landed while this read was in flight wins.
+    if (gen === this.configGen) this.configCache = { value, at: this.now() };
+    return value;
+  }
   /** Staging (demo units) and production (real units); never dev, never without a durable store. */
   available() { return isAdsEnvironment(this.environment) && this.store.durable; }
   /**
@@ -26,7 +46,8 @@ export class AdsService {
   async admin() { return { ...(await this.store.read("config", settings)), environment: this.environment, available: this.available() }; }
   async edit(action: "draft" | "publish" | "rollback" | "kill", input: unknown, revision: number, note: string) {
     if (!this.available()) throw new Error("Oglasi su dostupni samo na stagingu i produkciji s trajnom bazom");
-    return this.store.change("config", settings, s => {
+    // A rejected edit may mean another instance changed the config: drop the cache.
+    const saved = await this.store.change("config", settings, s => {
       if (revision !== s.revision) throw new Error("Konfiguracija je promijenjena; učitaj ponovo");
       if (action === "draft") { s.draft = validateAdsConfig(input); s.revision++; return s; }
       let next = action === "kill" ? { ...s.config, enabled: false } : action === "rollback" ? s.history.find(h => h.revision === input)?.config : s.draft;
@@ -37,7 +58,10 @@ export class AdsService {
       s.history.push({ revision: s.revision, at: this.now(), note: note.slice(0, 250), config: s.config });
       s.history = s.history.slice(-50); s.config = next; s.draft = next; s.revision++;
       return s;
-    });
+    }).catch((err: unknown) => { this.configGen++; this.configCache = null; throw err; });
+    this.configGen++;
+    this.configCache = { value: structuredClone(saved), at: this.now() };
+    return saved;
   }
   async recordMatch(uid: string, matchId: string, game: AdsConfig["games"][number] = "zandar") {
     if (!this.available()) return;
@@ -66,14 +90,14 @@ export class AdsService {
     return { eligible, variant, placements };
   }
   async snapshot(client: AdsClient): Promise<AdsSnapshot> {
-    const s = await this.store.read("config", settings);
+    const s = await this.settings();
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       const e = this.evaluate(s.config, client, u);
       return { schema: 1, environment: this.environment as AdsEnvironment, revision: s.revision, expiresAt: this.now() + 300000, uid: client.uid, enabled: e.eligible, placements: e.placements, variant: e.variant, experimentId: s.config.experiment.enabled ? s.config.experiment.id : null, entitlements: u.entitlements, rewards: s.config.rewards };
     });
   }
   async reserve(client: AdsClient, matchId: string) {
-    const s = await this.store.read("config", settings);
+    const s = await this.settings();
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       const e = this.evaluate(s.config, client, u); today(u, this.now());
       const m = u.matches.find(m => m.id === matchId); const i = s.config.interstitial;
@@ -84,7 +108,7 @@ export class AdsService {
     });
   }
   async offer(client: AdsClient, placement: RewardPlacement, matchId: string, revision?: number) {
-    const s = await this.store.read("config", settings);
+    const s = await this.settings();
     if (revision !== undefined && revision !== s.revision) throw new Error("reward_offer_changed");
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       if (!this.evaluate(s.config, client, u).placements[placement]) throw new Error("reward_disabled");
@@ -130,7 +154,7 @@ export class AdsService {
     });
   }
   async cosmetic(uid: string, action: string, expectedPrice?: number) {
-    const s = await this.store.read("config", settings);
+    const s = await this.settings();
     const price = s.config.rewards.goldFrameCoins;
     if (action === "buy_gold" && expectedPrice !== undefined && expectedPrice !== price) throw new Error("Cijena se promijenila. Učitaj ponovo.");
     return this.store.change(`user:${uid}`, () => user(this.now()), u => {
@@ -145,7 +169,7 @@ export class AdsService {
     });
   }
   async baseCoins(client: AdsClient, matchId: string) {
-    const s = await this.store.read("config", settings);
+    const s = await this.settings();
     return this.store.change(`user:${client.uid}`, () => user(this.now()), u => {
       if (!this.evaluate(s.config, client, u).placements["RW-03"]) return { eligible: false, entitlements: u.entitlements };
       const m = u.matches.find(m => m.id === matchId);

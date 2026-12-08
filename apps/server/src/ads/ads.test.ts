@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import Fastify from "fastify";
 import { ADS_CAPABILITY, defaultAdsConfig, validateAdsConfig } from "@zandar/shared-types";
-import { AdsService, type AdsClient } from "./service";
+import { AdsService, CONFIG_TTL_MS, type AdsClient } from "./service";
 import { memoryAdsStore, firestoreAdsStore } from "./store";
 import { FirestoreConflictError, type Firestore, type FsDoc, type FsWrite } from "../google/firestore";
 import { verifySsvQuery } from "./ssv";
-import { registerAdsRoutes } from "./routes";
+import { COMPLETED_TTL_MS, CompletedCache, registerAdsRoutes } from "./routes";
 import { createMemoryProfileStore } from "../profile/store";
 
 async function fixture() {
@@ -234,4 +234,102 @@ test("admin can loosen IN-01: every match, no cooldown, more than two a day", as
     await service.recordMatch(client.uid, `m${n}`);
     assert.equal((await service.reserve(client, `m${n}`)).allowed, n <= 5, `partija ${n}`);
   }
+});
+
+// ---- Firestore budget (changelog: ads poll exhausted the daily read quota) ----
+
+function countingDb() {
+  const docs = new Map<string, FsDoc>(); let revision = 0; const counts = { get: 0, commit: 0 };
+  const db = {
+    async getDoc(path: string) { counts.get++; const d = docs.get(path); return d ? structuredClone(d) : null; },
+    async commit(writes: FsWrite[]) {
+      counts.commit++;
+      for (const w of writes) {
+        if (w.kind !== "set") { docs.delete(w.path); continue; }
+        const cur = docs.get(w.path);
+        if ((w.exists === false && cur) || (w.updateTime !== undefined && w.updateTime !== cur?.updateTime)) throw new FirestoreConflictError("retry");
+        docs.set(w.path, { fields: w.fields, updateTime: String(++revision) });
+      }
+    },
+  } as unknown as Firestore;
+  return { db, counts };
+}
+
+test("Firestore store: unchanged existing doc is not rewritten; a missing doc is still created", async () => {
+  const { db, counts } = countingDb();
+  const store = firestoreAdsStore(db, "staging");
+  assert.equal(await store.change("u", () => ({ n: 0 }), v => v.n), 0);
+  assert.equal(counts.commit, 1, "missing doc is created (firstSeen persisted)");
+  assert.equal(await store.change("u", () => ({ n: 0 }), v => v.n), 0);
+  assert.equal(counts.commit, 1, "no-op change does not write");
+  assert.equal(await store.change("u", () => ({ n: 0 }), v => ++v.n), 1);
+  assert.equal(counts.commit, 2, "real change writes");
+  assert.equal((await store.read("u", () => ({ n: 0 }))).n, 1);
+});
+
+test("snapshot polling writes once (first A/B assignment) and keeps the variant stable", async () => {
+  const { db, counts } = countingDb();
+  let now = Date.UTC(2026, 11, 1, 10);
+  const service = new AdsService(firestoreAdsStore(db, "production"), "production", () => now);
+  const client: AdsClient = { uid: "p1", anonymous: true, version: 20, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.audience = "all"; config.rolloutPercent = 100; config.placements["IN-01"] = true;
+  config.experiment = { ...config.experiment, enabled: true };
+  await service.edit("draft", config, 0, "t"); await service.edit("publish", null, 1, "t");
+  const writesBefore = counts.commit;
+  const first = await service.snapshot(client);
+  assert.equal(counts.commit - writesBefore, 1, "new user doc + assignment");
+  for (let i = 0; i < 5; i++) { now += 60000; assert.equal((await service.snapshot(client)).variant, first.variant); }
+  assert.equal(counts.commit - writesBefore, 1, "polls do not write");
+});
+
+test("published config is cached for player requests; a local edit applies at once", async () => {
+  let now = Date.UTC(2026, 11, 1, 10);
+  const store = memoryAdsStore(); store.durable = true;
+  let configReads = 0; const read = store.read.bind(store);
+  store.read = async (key, fallback) => { if (key === "config") configReads++; return read(key, fallback); };
+  const service = new AdsService(store, "production", () => now);
+  const client: AdsClient = { uid: "p1", anonymous: true, version: 20, capabilities: [ADS_CAPABILITY], completed: 4 };
+  const config = defaultAdsConfig(); config.enabled = true; config.audience = "all"; config.rolloutPercent = 100; config.experiment.enabled = false;
+  config.placements["IN-01"] = true; config.interstitial = { dailyCap: 5, cooldownMinutes: 0, everyMatches: 1, graceHours: 0, graceMatches: 0 };
+  await service.edit("draft", config, 0, "t"); await service.edit("publish", null, 1, "t");
+  for (let i = 0; i < 10; i++) assert.equal((await service.snapshot(client)).enabled, true);
+  assert.equal(configReads, 0, "edit primed the cache");
+  await service.edit("kill", null, 2, "stop");
+  assert.equal((await service.snapshot(client)).enabled, false, "kill switch is immediate");
+  await service.recordMatch(client.uid, "m1");
+  assert.equal((await service.reserve(client, "m1")).allowed, false);
+  now += CONFIG_TTL_MS;
+  await service.snapshot(client);
+  assert.equal(configReads, 1, "re-read after the TTL");
+  assert.equal((await service.admin()).revision, 3);
+  assert.equal(configReads, 2, "admin always reads the store");
+});
+
+test("config poll caches the completed count; other actions and recorded results read fresh", async () => {
+  const f = await fixture(); const app = Fastify();
+  let now = 0; let completedMatches = 1; let reads = 0;
+  const profiles = createMemoryProfileStore();
+  profiles.getProfile = async () => { reads++; return { completedMatches } as Awaited<ReturnType<typeof profiles.getProfile>>; };
+  const cache = new CompletedCache(() => now);
+  registerAdsRoutes(app, { service: f.service, store: profiles, completed: cache, requireUser: async () => ({ uid: "tester", anonymous: true, provider: "anonymous", emailVerified: false }) });
+  const call = (body: Record<string, unknown> = {}) => app.inject({ method: "POST", url: "/api/ads/config", headers: { authorization: "Bearer tester" }, payload: { version: 16, capabilities: [ADS_CAPABILITY], ...body } });
+  try {
+    assert.equal((await call()).statusCode, 200); assert.equal((await call({ action: "config" })).statusCode, 200);
+    assert.equal(reads, 1, "two polls, one profile read");
+    await call({ action: "reserve", matchId: "m1" }); await call({ action: "reserve", matchId: "m1" });
+    assert.equal(reads, 3, "reserve always reads fresh");
+    completedMatches = 2; cache.forget("tester");
+    await call(); assert.equal(reads, 4, "a recorded result forces a fresh read");
+    now += COMPLETED_TTL_MS; await call(); assert.equal(reads, 5, "TTL expiry");
+  } finally { await app.close(); }
+});
+
+test("CompletedCache: a read in flight during forget() is not cached", async () => {
+  const cache = new CompletedCache(() => 0);
+  let release!: (n: number) => void;
+  const pending = cache.get("u", () => new Promise<number>(r => { release = r; }));
+  cache.forget("u"); release(1);
+  assert.equal(await pending, 1);
+  assert.equal(await cache.get("u", async () => 2), 2, "old count was not cached");
+  assert.equal(await cache.get("u", async () => 3), 2, "fresh count is cached");
 });
