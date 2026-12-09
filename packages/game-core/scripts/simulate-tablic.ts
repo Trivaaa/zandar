@@ -3,13 +3,14 @@
  *
  *   pnpm --filter @zandar/game-core simulate:tablic [-- --matches 10000 --players 2 --target 51 --seed 1 --novice]
  *
- * `--novice`: strana `s1` igra kao početnik (pohlepno, bez straha od table) —
- * mjeri koliko jači bot pobjeđuje novog igrača.
+ * `--novice`: strana `s1` igra kao početnik (pohlepno, bez straha od table), a
+ * `s0` kao protivnik iz brze igre (`TABLIC_BOT_CONFIGS.opponent`) — mjeri koliko
+ * protivnik pobjeđuje novog igrača.
  *
  * Trajanje je model, ne mjerenje: priče po `TABLIC_PACE` + razmišljanje botova
  * + jedan čovjek koji po potezu troši HUMAN_MS + HAND_OVERHEAD_MS po ruci.
  */
-import { TABLIC_NOVICE_BOT_CONFIG } from "../src/tablic/bot";
+import { TABLIC_BOT_CONFIGS, TABLIC_NOVICE_BOT_CONFIG } from "../src/tablic/bot";
 import { simulateTablicMatches } from "../src/tablic/simulate";
 
 const HUMAN_MS = Number(process.env.HUMAN_MS ?? 5_000);
@@ -30,7 +31,8 @@ const r = simulateTablicMatches({
   players,
   seed: arg("seed", 1),
   rules: { targetScore: target },
-  botConfigs: novice ? { s1: TABLIC_NOVICE_BOT_CONFIG } : undefined,
+  // Kao brza igra: s0 je protivnik čovjeka, s1 početnik.
+  botConfigs: novice ? { s0: TABLIC_BOT_CONFIGS.opponent, s1: TABLIC_NOVICE_BOT_CONFIG } : undefined,
 });
 
 const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))]!;

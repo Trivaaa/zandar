@@ -1,5 +1,6 @@
 import { DEFAULT_REMI_HOUSE, type RemiHouse } from "@zandar/shared-types";
 import type { GameId, TableTheme } from "@zandar/shared-types";
+import { TABLIC_QUICKPLAY_TARGET } from "@zandar/game-core";
 
 import { webHomeOrder, type GameConfig, type GameSlug, type HomeHistory, type HomeLayout } from "@/lib/games";
 import type { BelaQuickTarget } from "@/lib/belaTarget";
@@ -63,6 +64,8 @@ export type GameSettingsShape = {
   belaTarget: boolean;
   /** Remi: kućna pravila brze igre. */
   house?: true;
+  /** Tablić: 1 na 1 ili 2 na 2 (odluka 14); cilj brze igre je uvijek 51. */
+  lineup?: true;
 };
 
 export function gameSettingsShape(slug: GameSlug): GameSettingsShape {
@@ -71,6 +74,7 @@ export function gameSettingsShape(slug: GameSlug): GameSettingsShape {
   // Bela: 2 na 2, cilj 501 ili 1001 (od 1.5.2) i sto.
   if (slug === "bela") return { players: false, target: null, deck: false, belaTarget: true };
   if (slug === "remi") return { players: false, target: null, deck: false, belaTarget: false, house: true };
+  if (slug === "tablic") return { players: false, target: null, deck: false, belaTarget: false, lineup: true };
   // Poker: brza igra je fiksna (4 mjesta) — samo sto.
   return { players: false, target: null, deck: false, belaTarget: false };
 }
@@ -88,6 +92,7 @@ export function gameSettingsSummary(slug: GameSlug, choice: GameChoice): string 
   if (shape.players) return `${t.players(choice.prefs.playerCount)} · ${t.to(choice.prefs.targetScore)} · ${theme}`;
   if (shape.target === "from") return `${t.from(choice.prefs.targetScore)} · ${t.deckShort[choice.deck]} · ${theme}`;
   if (shape.belaTarget) return `${t.to(choice.belaTarget ?? 501)} · ${theme}`;
+  if (shape.lineup) return `${t.lineup(choice.prefs.playerCount)} · ${t.to(TABLIC_QUICKPLAY_TARGET)} · ${theme}`;
   if (shape.house) {
     const h = choice.house ?? DEFAULT_REMI_HOUSE;
     return `${t.hands(h.hands)} · ${t.opening(h.opening)} · ${theme}`;
@@ -102,6 +107,7 @@ export function gamePlayHint(slug: GameSlug, prefs: QuickPlayPrefs, belaTarget?:
   if (shape.players) return `${t.players(prefs.playerCount)} · ${t.to(prefs.targetScore)}`;
   if (shape.target === "from") return t.from(prefs.targetScore).toLocaleLowerCase("sr-Latn");
   if (shape.belaTarget) return t.to(belaTarget ?? 501);
+  if (shape.lineup) return `${t.lineup(prefs.playerCount)} · ${t.to(TABLIC_QUICKPLAY_TARGET)}`;
   return null;
 }
 

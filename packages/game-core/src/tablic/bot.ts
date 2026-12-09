@@ -39,10 +39,13 @@ export const DEFAULT_TABLIC_BOT_CONFIG: TablicBotConfig = {
 
 /**
  * Protivnik i partner čovjeka (kao Bela, odluka 21): partner bez namjernih
- * grešaka, protivnik malo slabiji od partnera, da partija ne bude nepravedna.
+ * grešaka, protivnik slabiji (odluka 14, 9.12.2026). Protivnik ne pamti
+ * odigrane karte i u 25 % poteza bira nasumično među tri najbolja: protiv
+ * početnika (`TABLIC_NOVICE_BOT_CONFIG`) do 51 pobjeđuje 65 % (1 na 1) i 67 %
+ * (2 na 2) umjesto 85–87 % (4.000 mečeva, changelog 279).
  */
 export const TABLIC_BOT_CONFIGS: { opponent: TablicBotConfig; partner: TablicBotConfig } = {
-  opponent: DEFAULT_TABLIC_BOT_CONFIG,
+  opponent: { ...DEFAULT_TABLIC_BOT_CONFIG, memory: false, sloppyP: 0.25 },
   partner: { ...DEFAULT_TABLIC_BOT_CONFIG, sloppyP: 0 },
 };
 

@@ -1121,6 +1121,9 @@ export const sr = {
   profileGames: {
     title: "Moje igre · kako igraš",
     players: (n: number) => `${n} igrača`,
+    lineup: (n: number) => (n === 4 ? "2 na 2" : "1 na 1"),
+    lineupLabel: "Kako se igra",
+    lineupNote: (n: number) => (n === 4 ? "u parovima" : "sam protiv jednog"),
     to: (n: number) => `do ${n}`,
     from: (n: number) => `Od ${n}`,
     hands: (n: number) => `${n} ${n === 3 ? "ruke" : "ruku"}`,

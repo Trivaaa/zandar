@@ -68,6 +68,7 @@ describe("list igre — samo ono što server sluša (§5)", () => {
     assert.deepEqual(gameSettingsShape("raub"), { players: false, target: "from", deck: true, belaTarget: false });
     assert.deepEqual(gameSettingsShape("poker"), { players: false, target: null, deck: false, belaTarget: false });
     assert.deepEqual(gameSettingsShape("bela"), { players: false, target: null, deck: false, belaTarget: true });
+    assert.deepEqual(gameSettingsShape("tablic"), { players: false, target: null, deck: false, belaTarget: false, lineup: true });
   });
 });
 
@@ -96,6 +97,12 @@ describe("opis ispod igre — iz istog izbora koji ide serveru", () => {
     assert.equal(gamePlayHint("poker", prefs), null);
     assert.equal(gamePlayHint("bela", prefs), "do 501");
     assert.equal(gamePlayHint("bela", prefs, 1001), "do 1001");
+    assert.equal(gamePlayHint("tablic", { playerCount: 2, targetScore: 21 }), "1 na 1 · do 51");
+    assert.equal(gamePlayHint("tablic", { playerCount: 4, targetScore: 21 }), "2 na 2 · do 51");
+    assert.equal(
+      gameSettingsSummary("tablic", { prefs: { playerCount: 4, targetScore: 21 }, tableTheme: "classic", deck: "hungarian" }),
+      "2 na 2 · do 51 · Klasik",
+    );
   });
 });
 

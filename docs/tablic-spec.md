@@ -234,7 +234,7 @@ Puna pravila su `TablicRulesBody` u `RulesModal` i SEO stranica `/pravila/tablic
 - `selectTablicBotMove(view)` prima samo `TablicPlayerView`: svoju ruku, sto, broj karata drugih, nošene karte (javne) i rezultat. Nikad tuđu ruku ni špil.
 - Igra samo ispravne poteze (HARD RULE 2). Odluka ide po vrijednosti nošenja (bodovi, karte, tabla) minus rizik: koliko je vjerovatno da sljedeći igrač napravi tablu ili nosi bodove sa onoga što ostaje na stolu. Na primjer, ne ostavlja jednu kartu ili mali zbir koji se lako čisti.
 - Viši nivo pamti odigrane karte (koliko je još dama u igri) i čuva kartu za partnera u 2 na 2.
-- Težine su u `DEFAULT_TABLIC_BOT_CONFIG`, a nivoi kao `ZANDAR_BOT_TIERS`: protivnici malo jači, partner čovjeka bez namjernih grešaka (kao Bela, odluka 21). Vrijeme razmišljanja je konfiguracija, 0,8–2,5 s. Bot nikad ne pokreće AFK ni sat poteza (HARD RULE 4).
+- Težine su u `TABLIC_BOT_CONFIGS`: partner čovjeka igra pun bot bez namjernih grešaka (kao Bela, odluka 21), a protivnik je slabiji. Ne pamti odigrane karte i u 25 % poteza bira nasumično između tri najbolja **(odluka 14)**. Vrijeme razmišljanja je konfiguracija, 0,8–2,5 s. Bot nikad ne pokreće AFK ni sat poteza (HARD RULE 4).
 - `isBot` i `botProfile` nikad ne idu klijentu (HARD RULE 3).
 
 ## Tehnička arhitektura
@@ -319,8 +319,7 @@ F1 i F2 idu paralelno, a F4 čeka obje.
 | --- | --- | --- |
 | Ulazi li Tablić u A/B `game-help-v1` ako test na produkciji već traje (nova igra mijenja test) | podaci | F5 |
 | Zvuk i vibracija za tablu: nov zvuk ili postojeći | dizajn | F4 |
-| Brza igra: koliko igrača. Server danas uzima 1 na 1 kad klijent ne pošalje broj, a 2 na 2 tek kad klijent pošalje `playerCount: 4`; spajaju se samo igrači istog izbora. Da li izbor ide u Profil → Moje igre | vlasnik | F4 |
-| Protivnik u brzoj igri pobjeđuje početnika u 85 % mečeva (simulacija F2). Treba ga oslabiti prije izdanja, kao poker i Žandar | vlasnik + simulacija | F7 |
+| Stopa pobjeda ljudi protiv protivnika iz brze igre poslije izdanja (cilj: igra je izazov, ali se dobija; simulacija daje 65 % za bota „početnika") | podaci | poslije F7 |
 | Redoslijed na početnoj kad Tablić postane živ (`WEB_FIRST_VISIT_ORDER`) | vlasnik | F7 |
 
 ## Odluke
@@ -340,6 +339,7 @@ F1 i F2 idu paralelno, a F4 čeka obje.
 | 11 | 9.12.2026 | Parovi u brzoj igri nasumično; privatni sto po redu ulaska (P-7) | Kao Bela |
 | 12 | 9.12.2026 | Privatni sto podrazumijevano do 101 (P-8) | Društvo igra „pravu“ partiju |
 | 13 | 9.12.2026 | Web i aplikacija (P-9) | Lažna vrata su već u aplikaciji |
+| 14 | 10.12.2026 | Brza igra je 1 na 1, a 2 na 2 igrač bira u Profil → Moje igre → Tablić (cilj ostaje 51). Protivnik u brzoj igri je slabiji: protiv početnika pobjeđuje 65 % (1 na 1) i 67 % (2 na 2), umjesto 85–87 % | 1 na 1 je najbrži sto, a izbor stoji tamo gdje i cilj Bele. Protivnik koji gotovo uvijek pobjeđuje tjera nove igrače (Žandar, changelog 216) |
 
 ## Izvori
 
@@ -362,4 +362,4 @@ F1 i F2 idu paralelno, a F4 čeka obje.
 - 40.000 mečeva: 0 grešaka u kartama, 0 grešaka u bodovima (svaka ruka 25 ili 22 + table), 0 odbijenih poteza, 0 zaglavljenih. Odluka bota u prosjeku traje 0,1 ms, a najduža 16 ms.
 - Brza igra do 51 je u okviru G4 (12–18 min) i za 1 na 1 i za 2 na 2 (odluka 3 potvrđena mjerenjem). Partija do 101 traje 22–30 min.
 - Strane pobjeđuju podjednako (49–51 %), pa prvi na potezu nema prednost.
-- **Za odluku prije izdanja:** isti bot protiv „početnika" (pohlepan, bez straha od table, bez pamćenja; `--novice`) pobjeđuje u 85 % partija do 51. Pravi nov igrač je vjerovatno između ta dva. Protivnika u brzoj igri treba oslabiti prije izdanja (kao Žandar, changelog 216) i provjeriti utiscima i stopom pobjeda. Težine su u `TABLIC_BOT_CONFIGS`.
+- **Za odluku prije izdanja:** isti bot protiv „početnika" (pohlepan, bez straha od table, bez pamćenja; `--novice`) pobjeđuje u 85 % partija do 51. Pravi nov igrač je vjerovatno između ta dva. Protivnik u brzoj igri je zato oslabljen (odluka 14, changelog 279): 65 % / 67 % protiv početnika. Poslije izdanja to treba provjeriti utiscima i stopom pobjeda ljudi. Težine su u `TABLIC_BOT_CONFIGS`.

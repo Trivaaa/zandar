@@ -107,6 +107,19 @@ export function GameSettingsSheet({
             />
           ) : null}
 
+          {shape.lineup ? (
+            <Segmented
+              label={t.lineupLabel}
+              options={QUICK_PLAY_COUNTS.map((n) => ({ value: n, label: t.lineup(n), note: t.lineupNote(n) }))}
+              selected={prefs.playerCount}
+              onSelect={(playerCount) => {
+                if (playerCount === prefs.playerCount) return;
+                saveQuickPlayPrefs({ ...readQuickPlayPrefs(game), playerCount }, game);
+                changed("players", playerCount, prefs.playerCount);
+              }}
+            />
+          ) : null}
+
           {shape.belaTarget ? (
             <Segmented
               label={t.toLabel}

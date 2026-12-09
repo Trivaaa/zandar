@@ -48,11 +48,12 @@ export async function startQuickPlay(
       ...prefs,
       tableTheme,
       // Poker, Raub i Bela šalju `game`; veličinu i cilj server za njih ignoriše (uvijek 4).
-      ...(game === "poker" || game === "raub" || game === "bela" || game === "remi" ? { game } : {}),
+      ...(game === "poker" || game === "raub" || game === "bela" || game === "remi" || game === "tablic" ? { game } : {}),
       // Raub: od koliko se kreće, iz podešavanja Rauba (11 ili 21).
       ...(game === "raub" ? { startScore: prefs.targetScore } : {}),
       // Bela: do 501 ili 1001, iz Profila (od 1.5.2).
       ...(game === "bela" ? { belaTarget: readBelaTarget() } : {}),
+      // Tablić: 1 na 1 ili 2 na 2 ide kao `playerCount` (već u `prefs`), cilj je uvijek 51.
       // Remi: pravila brze igre iz Profila.
       ...(game === "remi" ? { remiHouse: readRemiHouse("quick") } : {}),
     },

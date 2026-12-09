@@ -3744,3 +3744,31 @@ Vlasnik je rekao „da, komituj i nastavi sa serverom". Tablić sada ima pravi s
 **Otvoreno (spec, „Otvorena pitanja"):** koliko igrača ima brza igra (danas 1 na 1, a 2 na 2 samo uz `playerCount: 4`); slabiji protivnik prije izdanja (85 % protiv početnika).
 
 **Sljedeće:** F1 tabla `UI_Tablic`, pa F4 ekran (`components/tablic/`, `tablicLive`, klijent šalje `tablic` + `tablic:1`).
+
+## 279. Tablić — izbor 1 na 1 / 2 na 2 u Profilu i slabiji protivnik (10.12.2026, `feat/tablic-server`)
+
+Vlasnik: „ok, izbor u Profilu i oslabi protivnika". To je odluka 14 u `docs/tablic-spec.md`.
+
+**Slabiji protivnik (`game-core/src/tablic/bot.ts`):** `TABLIC_BOT_CONFIGS.opponent` više ne pamti odigrane karte (`memory: false`) i u 25 % poteza bira nasumično između tri najbolja (`sloppyP: 0.25`, ranije 0.1). Partner čovjeka ostaje pun bot bez grešaka.
+
+Probao sam osam postavki na 2.000 mečeva protiv bota „početnika", 1 na 1 do 51:
+
+| Postavka | Protiv početnika | Protiv punog bota |
+| --- | --- | --- |
+| Pun bot | 85,3 % | 47,3 % |
+| `sloppyP` 0.25 | 74,0 % | 35,5 % |
+| Bez pamćenja | 73,8 % | 36,0 % |
+| Bez pamćenja, 0.2 | 69,3 % | 26,6 % |
+| Bez pamćenja, 0.3 | 60,7 % | 22,9 % |
+
+Izabrana sredina, provjerena na 4.000 mečeva: **65,1 %** (1 na 1) i **67,2 %** (2 na 2), ranije 84,7 % / 86,8 %. Medijan je i dalje 4 ruke, uz 0 grešaka. `simulate:tablic -- --novice` sada za stranu s0 koristi pravog protivnika, a ne pun bot. Novi test drži protivnika između 55 % i 75 % protiv početnika, i bar 10 p.p. ispod punog bota.
+
+**Izbor u Profilu (samo web kod, skriven dok je Tablić `door`):**
+- `gameSettingsShape("tablic")` dobija `lineup`. List igre nudi „Kako se igra: 1 na 1 (sam protiv jednog) / 2 na 2 (u parovima)", a opis glasi „1 na 1 · do 51 · Klasik".
+- Izbor se čuva u `kartaonica:quickplay:tablic` (isti zapis kao Žandarov broj igrača), a podrazumijevano je 1 na 1 (`defaultQuickPlayPrefs`).
+- `startQuickPlay` šalje `game: "tablic"` i `playerCount`, a server ga već čita (changelog 278).
+- Cilj se ne bira, uvijek je 51.
+
+**Provjera:** game-core `tablic` 41 test, server Tablić 23, web 492 (novi testovi za podrazumijevani izbor, opis i dugme „Igraj"). Typecheck je čist, a lint izmijenjenih fajlova čist. List igre nije viđen u pregledaču: Tablić još nije na listi „Moje igre", jer je igra `door`.
+
+**Zamka:** `parseQuickPlayPrefs` je ranije uvijek padao na 4 igrača. Sada prima `fallback` po igri, a `readQuickPlayPrefs` i `useQuickPlayPrefs` ga prosljeđuju. Ostale igre zadržavaju 4 / 21.

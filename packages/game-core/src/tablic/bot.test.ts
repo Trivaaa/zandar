@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSeededRandom } from "../shuffle";
-import { DEFAULT_TABLIC_BOT_CONFIG, TABLIC_NOVICE_BOT_CONFIG, selectTablicBotAction } from "./bot";
+import { DEFAULT_TABLIC_BOT_CONFIG, TABLIC_BOT_CONFIGS, TABLIC_NOVICE_BOT_CONFIG, selectTablicBotAction } from "./bot";
 import { checkTablicPlay } from "./match";
 import { simulateTablicMatches } from "./simulate";
 import { c, ids, setup } from "./testkit";
@@ -57,5 +57,25 @@ describe("simulacija", () => {
       expect(r.illegalActions + r.cardErrors + r.scoreErrors + r.stuck).toBe(0);
       expect(r.matches.every((m) => m.winner !== null)).toBe(true);
     }
+  });
+
+  it("protivnik iz brze igre je slabiji od punog bota, a i dalje jači od početnika (odluka 14)", () => {
+    const wins = (s0: typeof DEFAULT_TABLIC_BOT_CONFIG, seed: number) => {
+      const r = simulateTablicMatches({
+        matches: 400,
+        players: 2,
+        seed,
+        rules: { targetScore: 51 },
+        botConfigs: { s0, s1: TABLIC_NOVICE_BOT_CONFIG },
+      });
+      expect(r.illegalActions + r.cardErrors + r.scoreErrors + r.stuck).toBe(0);
+      return r.matches.filter((m) => m.winner === "s0").length / r.matches.length;
+    };
+    const opponent = wins(TABLIC_BOT_CONFIGS.opponent, 31);
+    const full = wins(DEFAULT_TABLIC_BOT_CONFIG, 31);
+    expect(opponent).toBeGreaterThan(0.55);
+    expect(opponent).toBeLessThan(0.75);
+    expect(full - opponent).toBeGreaterThan(0.1);
+    expect(TABLIC_BOT_CONFIGS.partner.sloppyP).toBe(0);
   });
 });

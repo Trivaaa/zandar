@@ -17,6 +17,14 @@ export const QUICK_PLAY_TARGETS: readonly QuickPlayTarget[] = [11, 21];
 export const DEFAULT_QUICK_PLAY_PREFS: QuickPlayPrefs = { playerCount: 4, targetScore: 21 };
 
 /**
+ * Podrazumijevano po igri. Tablić brza igra je 1 na 1 dok igrač ne izabere
+ * 2 na 2 (odluka 14, docs/tablic-spec.md); cilj se za Tablić ne bira (uvijek 51).
+ */
+export function defaultQuickPlayPrefs(game: string = "zandar"): QuickPlayPrefs {
+  return game === "tablic" ? { ...DEFAULT_QUICK_PLAY_PREFS, playerCount: 2 } : DEFAULT_QUICK_PLAY_PREFS;
+}
+
+/**
  * Izbor važi po igri (SPEC_POCETNA §4). Žandar zadržava zatečeni ključ
  * `zandar:quickplay` — već je upisan na uređajima i niko ne gubi izbor.
  */
@@ -29,19 +37,22 @@ export function quickPlayPrefsKey(game: string = "zandar"): string {
  * pokvaren JSON, vrijednost koju više ne nudimo) pada na podrazumijevano, polje
  * po polje — pokvaren cilj ne smije odnijeti i zapamćenu veličinu stola.
  */
-export function parseQuickPlayPrefs(raw: string | null | undefined): QuickPlayPrefs {
-  if (!raw) return DEFAULT_QUICK_PLAY_PREFS;
+export function parseQuickPlayPrefs(
+  raw: string | null | undefined,
+  fallback: QuickPlayPrefs = DEFAULT_QUICK_PLAY_PREFS,
+): QuickPlayPrefs {
+  if (!raw) return fallback;
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return DEFAULT_QUICK_PLAY_PREFS;
+    return fallback;
   }
-  if (typeof data !== "object" || data === null) return DEFAULT_QUICK_PLAY_PREFS;
+  if (typeof data !== "object" || data === null) return fallback;
   const { playerCount, targetScore } = data as Record<string, unknown>;
   return {
-    playerCount: QUICK_PLAY_COUNTS.find((n) => n === playerCount) ?? DEFAULT_QUICK_PLAY_PREFS.playerCount,
-    targetScore: QUICK_PLAY_TARGETS.find((n) => n === targetScore) ?? DEFAULT_QUICK_PLAY_PREFS.targetScore,
+    playerCount: QUICK_PLAY_COUNTS.find((n) => n === playerCount) ?? fallback.playerCount,
+    targetScore: QUICK_PLAY_TARGETS.find((n) => n === targetScore) ?? fallback.targetScore,
   };
 }
 
@@ -59,7 +70,7 @@ export function readQuickPlayPrefsRaw(game: string = "zandar"): string | null {
 }
 
 export function readQuickPlayPrefs(game: string = "zandar"): QuickPlayPrefs {
-  return parseQuickPlayPrefs(readQuickPlayPrefsRaw(game));
+  return parseQuickPlayPrefs(readQuickPlayPrefsRaw(game), defaultQuickPlayPrefs(game));
 }
 
 export function saveQuickPlayPrefs(prefs: QuickPlayPrefs, game: string = "zandar"): void {
@@ -93,5 +104,5 @@ function subscribe(listener: () => void): () => void {
  */
 export function useQuickPlayPrefs(game: string = "zandar"): QuickPlayPrefs {
   const raw = useSyncExternalStore(subscribe, () => readQuickPlayPrefsRaw(game), () => null);
-  return useMemo(() => parseQuickPlayPrefs(raw), [raw]);
+  return useMemo(() => parseQuickPlayPrefs(raw, defaultQuickPlayPrefs(game)), [raw, game]);
 }
