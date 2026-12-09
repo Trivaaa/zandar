@@ -3629,3 +3629,22 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Telefon nije diran:** blok traži širinu ≥ 48rem. Na 7 veličina iz PostHoga (web, Mobile, 30 dana: 384×696, 392×739, 390×677, 320×563, 360×564, 384×589, 375×561) svi elementi su na istom pikselu kao prije, u svih 8 stanja. Na `main`-u telefon ni prije nije imao ovaj kvar (blok „Raub mobile"); oko 11 % web igrača s telefona ima visinu stranice ≤ 600 px.
 
 **Nije provjereno:** pravi sto (samo `/dev/raub`), pravi laptop sa Windows uvećanjem. Na prozoru nižem od ~460 px talon je na najmanjoj veličini (2rem) i još malo dodiruje bodove gornjeg igrača.
+
+## 275. Brza igra: isti igrač više ne sjeda dva puta za isti sto (9.12.2026, `fix/quickplay-double-seat`)
+
+**Prijava 20261209-182515** (Bela, Android 1.6.1, „Greška ja dva puta"): igrač je za stolom `ffa941` imao dva mjesta. Drugo mjesto niko nije igrao, pa je sto stajao na njegovom „tuđem" potezu. U PostHogu (19:24 lokalno) su dva `play_requested` u razmaku od 0,9 s i dva `match_started` u istoj milisekundi, oba sa `humansAtTable: 2`.
+
+**Uzrok, dva dijela:**
+1. **Server:** `seatGameQuickPlay` spaja zahtjev u svaki sto iste igre koji još čeka prave igrače (prozor 2 s). Nije provjeravao da li za njim već sjedi isti igrač.
+2. **Klijent:** `handleFindNewTable` (`RoomScreen`) je otključavao bravu `findingTable` u `finally`, čim server odgovori. U aplikaciji je `/room?id=` ista stranica, pa završni ekran stoji dok novi sto ne stigne, i drugi dodir na „Novi sto" šalje još jedan Quick Play.
+
+**Obim (PostHog, 14 dana):** oko 155 dvostrukih startova kod oko 100 igrača. Bela web 83 (oko 1 % startova Bele), Raub web 39, poker i Remi web po desetak, aplikacija desetak. Na webu je 133 od 143 slučaja poslije kraja partije i sa dva `play_requested`, dakle isti put kao u prijavi.
+
+**Izmjena:**
+- `apps/server/src/quickplaySeat.ts`: `seatOfSameRequester` traži isti nalog (`uid`) ili isti uređaj (`guestId`) za stolom. Botovi i igrači koji su otišli se preskaču, a stari klijent bez oba se ne prepoznaje. `PendingSeatTokens` čuva token sesije u memoriji samo dok sto čeka igrače, pa ponovljen zahtjev dobija **isti** `roomId`, `playerId` i token. Novi token ne bi valjao: klijent sesiju čita jednom po sobi, pa bi ekran sa starim tokenom pao na `INVALID_TOKEN` pri ponovnoj pretplati. Ako tokena nema (restart u prozoru od 2 s), izdaje se novi za isto sjedište. Oblik snimka sobe se ne mijenja.
+- `RoomScreen`: brava „Novi sto" ostaje zaključana poslije uspjeha. Otključava se efektom na promjenu `roomId`, a ručno samo na grešci.
+- Žandar Quick Play nije diran: njegov sto kreće odmah sa botovima, pa sto koji čeka praktično ne postoji (2 duplikata za 14 dana).
+
+**Provjereno:** server 522 testa + 7 novih (`quickplaySeat.test.ts`), typecheck servera i weba, lint `RoomScreen` na osnovici (3 zatečene greške). Lokalni server: dva Bela zahtjeva istog `guestId`-a dala su isto sjedište i isti token (log `🔁`), drugi igrač se spojio normalno (`🤝`), zahtjev poslije prozora otvara nov sto, a sto `playing` ima igrača jednom + drugog čovjeka + 2 bota.
+
+**Izdanje:** server pomaže odmah, i aplikaciji 1.6.1, bez novog paketa. Klijentski dio stiže na web deployem, a u aplikaciju tek sa `versionCode 22`. **Nije provjereno:** uređaj, pravi tok kraja partije u pregledaču. Poslije produkcije provjeriti u PostHogu da `match_started` istog igrača u istoj sekundi padne na ~0.

@@ -119,6 +119,7 @@ import { playRecordsFromCaptures } from "./push/playRecords";
 import { reminderConfigFromEnv, startReminderScheduler } from "./push/scheduler";
 import { parseBelaQuickTarget, parseDisplayName, parseRaubQuickStartScore, parseRoomTargetScore } from "./input";
 import { parseQuickPlayConfig } from "./quickplay";
+import { PendingSeatTokens, seatOfSameRequester } from "./quickplaySeat";
 import {
   guarded,
   parsePlayCardPayload,
@@ -1386,10 +1387,24 @@ async function seatGameQuickPlay(
       (!remi || remiHouseKey(parseRemiHouse(r.remiHouse)) === remiHouseKey(remi.remiHouse)),
   );
   if (open) {
+    // Isti igrač ponovo (dupli „Novi sto"): isto sjedište, ne drugo za istim stolom.
+    const mine = seatOfSameRequester(open.players, identity);
+    if (mine) {
+      let token = pendingSeatTokens.get(open.id, mine.id, now);
+      if (!token) {
+        // Token nije u memoriji (restart u prozoru): novi za isto sjedište.
+        token = createSessionToken();
+        open.sessionTokens.set(mine.id, hashToken(token));
+        persistRoom(open);
+      }
+      fastify.log.info(`🔁 ${game}: ${mine.id} ponovo traži sto, ostaje u ${open.id}`);
+      return { roomId: open.id, playerId: mine.id, playerSessionToken: token };
+    }
     const player = seat(open.players.length, false);
     applyAccountIdentity(player, await accountIdentityFor(profileStore, identity.uid));
     open.players.push(player);
     open.sessionTokens.set(playerId, hashToken(sessionToken));
+    pendingSeatTokens.remember(open.id, playerId, sessionToken, open.matchingUntil ?? now, now);
     io.to(open.id).emit("room:update");
     fastify.log.info(`🤝 ${game}: ${playerId} spojen u sto ${open.id}`);
     if (!tables.startIfFull(open)) persistRoom(open);
@@ -1425,6 +1440,7 @@ async function seatGameQuickPlay(
   };
   storeRoom(room);
   tables.openMatching(room);
+  pendingSeatTokens.remember(room.id, playerId, sessionToken, room.matchingUntil ?? now, now);
   fastify.log.info(`🃏 ${game} Quick Play ${room.id}: čeka prave igrače`);
   return { roomId: room.id, playerId, playerSessionToken: sessionToken };
 }
@@ -2317,6 +2333,9 @@ async function handleTurnTimeout(roomId: string): Promise<void> {
 const analyticsEmitted = new Set<string>();
 /** Kad je meč počeo — Raub dodatno čuva vrijeme u snapshotu sobe. */
 const matchStartTimes = new Map<string, number>();
+
+/** Tokeni stolova brze igre koji još čekaju igrače (ponovljen zahtjev = isto sjedište). */
+const pendingSeatTokens = new PendingSeatTokens();
 
 /** guestId + platforma iz tijela zahtjeva, samo ako su ispravni. */
 function analyticsIdentity(body: {

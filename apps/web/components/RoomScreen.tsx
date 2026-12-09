@@ -89,6 +89,10 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   const findingTable = useRef(false);
   const adsRoom = useRef<string | null>(roomId);
   useEffect(() => { adsRoom.current = roomId; return () => { adsRoom.current = null; }; }, [roomId]);
+  // „Novi sto" se otključava tek u novoj sobi: u aplikaciji je `/room?id=` ista
+  // stranica, pa završni ekran stoji dok novi sto ne stigne, i drugi dodir je
+  // slao još jedan Quick Play (prijava 20261209-182515, igrač dva puta za stolom).
+  useEffect(() => { findingTable.current = false; }, [roomId]);
   const router = useRouter();
   // E3 „Pozovi iz prijatelja" (host sa nalogom).
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -634,10 +638,10 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       });
       markIntro(res.roomId);
       router.push(roomPath(res.roomId));
+      // Uspjeh: brava ostaje zaključana dok se ne promijeni soba (efekat gore).
     } catch (err) {
-      alert("Greška: " + (err instanceof Error ? err.message : "Nepoznato"));
-    } finally {
       findingTable.current = false;
+      alert("Greška: " + (err instanceof Error ? err.message : "Nepoznato"));
     }
   }
 
