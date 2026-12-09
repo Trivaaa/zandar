@@ -28,7 +28,7 @@ export default async function RulesPage({ params }: Props) {
   const Body = { remi: RemiRulesBody, zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody }[slug];
   return <GameGuide game={slug} title={guide.rulesTitle} intro={`Pravila varijante koja se igra na Kartaonici. ${guide.summary}`} path={rulesPath(slug)}>
     <Body SectionTitle={GuideHeading} />
-    {slug !== "remi" && <GuideSection title="Česta pitanja">{RULES_COPY[slug].faq.map(({q,a}) => <div key={q}><h3 className="font-bold">{q}</h3><p>{a}</p></div>)}</GuideSection>}
+    <GuideSection title="Česta pitanja">{RULES_COPY[slug].faq.map(({q,a}) => <div key={q}><h3 className="font-bold">{q}</h3><p>{a}</p></div>)}</GuideSection>
     {slug === "raub" && <GuideSection title="Kako to izgleda za stolom">
       <GuideFigure src="/games/raub/licitacija.webp" alt="Raub licitacija: djelilac na prvoj karti bira Refa, Dalje ili Raub prije nego vidi svoje karte" caption="Djelilac na prvoj karti bira prije nego vidi svoje karte." />
       <GuideFigure src="/games/raub/stih.webp" alt="Štih u Raubu: karte koje igrač ne smije baciti su zatamnjene" caption="Obavezno nadjačavanje: karte koje ne smiješ baciti su zatamnjene." />
@@ -43,6 +43,10 @@ export default async function RulesPage({ params }: Props) {
       <p>Na stolu su 7, 3 i kralj. Desetkom možeš pokupiti 7 i 3, jer daju zbir 10. Kralj ostaje na stolu.</p>
       <p>Ako su na stolu 7, 3 i 10, svojom desetkom biraš jednu kombinaciju: samu desetku ili 7 + 3. Ne uzimaš obje kombinacije istim potezom.</p>
       <p>Žandar kupi sve karte sa stola. Samo čišćenje stola ne nosi poseban bod; bodovi se računaju iz skupljenih karata na kraju ruke.</p>
+    </GuideSection>}
+    {slug === "remi" && <GuideSection title="Kako to izgleda za stolom">
+      <GuideFigure src="/games/remi/sto.webp" alt="Remi sto sa kombinacijama, ruka od petnaest karata i brojač otvaranja" caption="Brojač iznad ruke sabira kombinacije do 51 za otvaranje." />
+      <p>Detaljnije: <Link href="/igre/remi/otvaranje-51" className="text-accent underline">otvaranje 51</Link>, <Link href="/igre/remi/dzoker" className="text-accent underline">džoker u Remiju</Link> i <Link href="/igre/remi/bodovanje" className="text-accent underline">bodovanje</Link>.</p>
     </GuideSection>}
     {slug === "bela" && <GuideSection title="Primjeri bodovanja Bele">
       <p>Bez zvanja i štiglje u ruci su 162 boda, uključujući 10 za zadnji štih. Tim koji je zvao i osvoji 90 bodova upisuje 90, a protivnički tim 72.</p>

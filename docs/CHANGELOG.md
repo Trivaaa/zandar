@@ -3685,3 +3685,30 @@ Snimke su teške 35–65 KB, kraj ruke 15 KB, `og.jpg` 38 KB.
 
 **Nije provjereno:** staging i produkcija, Rich Results Test, prikaz linka na Facebooku. Savjete za početnike treba da pročita vlasnik prije produkcije.
 
+
+## 277. SEO talas 2: Remi u dubinu — otvaranje 51, džoker i bodovanje (9.12.2026, `feat/seo-guides`)
+
+Drugi talas po planu iz 276: Remi dobija razrađenu glavnu stranicu i tri podstranice za pretrage koje ljudi stvarno kucaju („remi otvaranje 51", „džoker u remiju", „remi bodovanje"). Izvor istine je `DEFAULT_REMI_RULES` i `REMI_HOUSE_OPTIONS`, ne `docs/remi-spec.md` (zastarjeli dijelovi iz odluka 13 i 15).
+
+- `/igre/remi` sa ~240 na 975 riječi (`components/seo/guides/RemiGuide.tsx`): pet koraka, kombinacije, vrijednost karata, šest savjeta, „Remi se ne igra svugdje isto" (samo razlike iz tabele „Izvori" u speci: −80/−140, džoker 25/50, džoker se ne baca, 301/501/1001, otvaranje 41, karta sa gomile, grupa iste boje), osam čestih pitanja.
+- Nove stranice:
+  - `/igre/remi/otvaranje-51` (641 riječ): kako se broji, primjeri koji prolaze i ne prolaze, džoker u otvaranju, šta se ne računa, karta sa gomile, iz ruke;
+  - `/igre/remi/dzoker` (585): najviše jedan, koju kartu mijenja, uzimanje iz kente i grupe, bacanje, kazna 20/40;
+  - `/igre/remi/bodovanje` (474): tabela, kazne karata, stvarna ruka sa snimka (−40 / 2 / 7 / 100), ista ruka iz ruke (−100 / 4 / 14 / 200), potrošen špil, kraj partije sa dijeljenim mjestom.
+- `/igre/remi/pravila` dobija česta pitanja (`RULES_COPY.remi`; `RulesSlug` proširen, uklonjen izuzetak `slug !== "remi"`) i snimku sa linkovima na podstranice. Spisak `/pravila` sad linkuje kroz `rulesPath()`, pa Remi vodi na `/igre/remi/pravila`, a ne na nepostojeći `/pravila/remi`.
+- Snimke `public/games/remi/` iz `/dev/remi`: `sto` (41 KB), `dzokeri` (40 KB, bez sjemena — sa `seed=1` harness daje kraj ruke), `kraj-ruke` (isječak tabele), `og.jpg` (91 KB). `videoGameJsonLd` uzima `og.jpg` kad igra nema `screenshot`.
+
+**Testovi:** `lib/seo.test.ts` +5:
+- pravila i kućne opcije sa stranica protiv `DEFAULT_REMI_RULES` i `REMI_HOUSE_OPTIONS`;
+- svaki primjer otvaranja kroz `classifyRemiMeld`/`remiMeldValue`, plus cijeli potez kroz `validateRemiCommit`: 45 pada na 51 i prolazi na 41, doložavanje prije 51 je `NOT_OPENED`, a poslije ne mijenja zbir (54), karta sa gomile mora ući, bez bacanja nema poteza, iz ruke = `closed: "hand"`;
+- džoker kroz `swapRemiJoker`/`remiDiscardError`: iz grupe tek četvrtom bojom, ispod prave karte da, sam ne, samo džokeri u ruci da, „nikad";
+- bodovanje kroz `remiHandPoints` i `remiPlacements`;
+- registar i sitemap.
+
+**Provjereno:**
+- web 500/500, typecheck, lint izmijenjenih fajlova;
+- `next build --webpack` sa produkcijskim prekidačima: po jedan H1, canonical, `index, follow`, og Remi, JSON-LD (`VideoGame` na glavnoj), sitemap 23 adrese;
+- cijele stranice na 390 i 1440 px bez prelijevanja, slike učitane;
+- `build:mobile` prolazi.
+
+**Nije provjereno:** staging, produkcija, Rich Results Test. Savjete i razlike u pravilima treba da pročita vlasnik prije produkcije.

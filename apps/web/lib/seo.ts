@@ -47,7 +47,7 @@ export const GAME_GUIDES = {
     summary: "U Remiju svako igra za sebe. Kombinacije se polažu na sto, a karte koje ostanu u ruci donose kaznene bodove. Na privatnom stolu možete odabrati kućna pravila; vodič prikazuje podrazumijevanu varijantu Kartaonice.",
     rulesDescription: "Pravila Remija na Kartaonici: nizovi, grupe, otvaranje, džokeri, prilaganje karata i bodovanje. Provjeri i kućna pravila svog stola.",
     screenshot: null,
-    ogImage: null,
+    ogImage: "/games/remi/og.jpg",
   },
   raub: {
     name: "Raub", players: "2–4 igrača", rulesTitle: "Pravila Rauba",
@@ -111,6 +111,9 @@ export function gamePath(game: GameId): string {
 export type GuidePage = { game: GameId; path: string; label: string };
 export const GUIDE_PAGES: readonly GuidePage[] = [
   { game: "raub", path: "/igre/raub/bodovanje", label: "Bodovanje u Raubu" },
+  { game: "remi", path: "/igre/remi/otvaranje-51", label: "Otvaranje 51" },
+  { game: "remi", path: "/igre/remi/dzoker", label: "Džoker u Remiju" },
+  { game: "remi", path: "/igre/remi/bodovanje", label: "Bodovanje u Remiju" },
   { game: "zandar", path: "/igre/zandar/bodovanje", label: "Bodovanje u Žandaru" },
   { game: "bela", path: "/igre/bela/sa-prijateljima", label: "Bela s prijateljima" },
 ];
@@ -160,7 +163,7 @@ export function videoGameJsonLd(game: GameId) {
     applicationCategory: "GameApplication",
     operatingSystem: "Web, Android",
     inLanguage: ["bs", "hr", "sr"],
-    ...(guide.screenshot ? { image: `${SITE_URL}${guide.screenshot}` } : {}),
+    ...((guide.screenshot ?? guide.ogImage) ? { image: `${SITE_URL}${guide.screenshot ?? guide.ogImage}` } : {}),
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
     publisher: { "@type": "Organization", name: "Kartaonica", url: SITE_URL },
   };

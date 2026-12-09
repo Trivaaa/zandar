@@ -35,6 +35,14 @@ const SHOTS = {
     { name: "kraj-ruke", url: "/dev/raub?s=handEnd&n=4&seed=3", clip: { x: 8, y: 268, width: 374, height: 250 } },
     { name: "og", url: "/dev/raub?s=trick&n=4&seed=3", og: true },
   ],
+  remi: [
+    // Fiksna scena (lib/remiPreview.ts): kombinacije sa džokerom, brojač otvaranja 0/51.
+    { name: "sto", url: "/dev/remi?s=clarity&n=4" },
+    { name: "dzokeri", url: "/dev/remi?n=2&skip=30" },
+    // Samo pregled ruke, bez dugmadi ispod.
+    { name: "kraj-ruke", url: "/dev/remi?s=handEnd&n=4&seed=1", clip: { x: 8, y: 205, width: 374, height: 265 } },
+    { name: "og", url: "/dev/remi?s=clarity&n=4", og: true },
+  ],
 };
 
 const args = process.argv.slice(2);

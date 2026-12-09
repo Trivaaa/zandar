@@ -71,3 +71,4 @@ Plan: svaka igra dobija glavnu stranicu od ~1000 riječi i podstranice za konkre
 - **JSON-LD:** `BreadcrumbList` na svim vodičima, `VideoGame` na glavnoj stranici igre (`components/seo/JsonLd.tsx`). Bez FAQPage.
 - **Snimke:** `apps/web/scripts/capture-guide-shots.mjs` (uz `next dev -p 3217`) snima `/dev/<igra>?s=…` u `public/games/<igra>/*.webp` i sliku za dijeljenje `og.jpg`. `--try <folder> <url…>` služi za probne snimke.
 - **Talas 1 — Raub:** `/igre/raub` (sadržaj `components/seo/guides/RaubGuide.tsx`), nova `/igre/raub/bodovanje`, snimke na `/pravila/raub`.
+- **Talas 2 — Remi:** `/igre/remi` (sadržaj `components/seo/guides/RemiGuide.tsx`), nove `/igre/remi/otvaranje-51`, `/igre/remi/dzoker` i `/igre/remi/bodovanje`; `/igre/remi/pravila` dobija česta pitanja (`RULES_COPY.remi`) i snimku. Razlike u pravilima su samo iz tabele „Izvori" u `docs/remi-spec.md`.

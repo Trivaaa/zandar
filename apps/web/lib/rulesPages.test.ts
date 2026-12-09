@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
-import { indexablePaths, gameIsLive } from "./seo";
+import { indexablePaths, gameIsLive, rulesPath } from "./seo";
 import { RULES_COPY, rulesPageSlugs } from "./rulesPages";
 
 const publicFile = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
@@ -10,8 +10,8 @@ const publicFile = (name: string) => readFileSync(new URL(`../public/${name}`, i
 describe("javne stranice pravila i AdSense", () => {
   test("svaka igra sa tekstom je u sitemapu", () => {
     const paths = indexablePaths();
-    for (const slug of Object.keys(RULES_COPY)) {
-      assert.equal(paths.includes(`/pravila/${slug}`), gameIsLive(slug), slug);
+    for (const slug of Object.keys(RULES_COPY) as (keyof typeof RULES_COPY)[]) {
+      assert.equal(paths.includes(rulesPath(slug)), gameIsLive(slug), slug);
     }
   });
 

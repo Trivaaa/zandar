@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { GAMES } from "./games";
 import { breadcrumbJsonLd, canIndexSite, GAME_GUIDES, GUIDE_PAGES, guideCrumbs, guidePagesFor, indexablePaths, jsonLdText, publicMetadata, rulesPath, SITE_URL, videoGameJsonLd } from "./seo";
 import { navigationType, searchEntrySource, seoEntry } from "./seoAttribution";
-import { belaHandAward, calculateHandScore, createBelaRules, createDeck, createInitialGameState, createRulesConfig, DEFAULT_RAUB_RULES, RAUB_START_SCORES, RAUB_TRICKS_PER_HAND, raubPlacements, raubScoreDelta } from "@zandar/game-core";
+import { belaHandAward, calculateHandScore, createBelaRules, createDeck, createInitialGameState, createRulesConfig, DEFAULT_RAUB_RULES, RAUB_START_SCORES, RAUB_TRICKS_PER_HAND, raubPlacements, raubScoreDelta, classifyRemiMeld, createRemiRules, DEFAULT_REMI_RULES, remiDeckSize, remiDiscardError, remiHandPenalty, remiHandPoints, remiMeldValue, remiPlacements, remiRulesFromHouse, swapRemiJoker, validateRemiCommit, type RemiTurnContext } from "@zandar/game-core";
+import { DEFAULT_REMI_HOUSE, REMI_HOUSE_OPTIONS, type RemiCard, type Rank, type Suit } from "@zandar/shared-types";
 
 test("only the production web build permits indexing", () => {
   assert.equal(canIndexSite({ app: "production", vercel: "production", platform: "web" }), true);
@@ -175,4 +176,163 @@ test("published Raub scoring examples (/igre/raub/bodovanje) agree with the engi
   const seat = (playerId: string, score: number, seatNo: number) => ({ playerId, score, seatNo });
   const places = raubPlacements({ seats: [seat("goga", -1, 0), seat("marko", 0, 1), seat("milica", 5, 2), seat("zvonko", 5, 3)] } as never);
   assert.deepEqual(places.map((p) => [p.playerId, p.place]), [["goga", 1], ["marko", 2], ["milica", 3], ["zvonko", 3]]);
+});
+
+// ---- Remi (/igre/remi, /otvaranje-51, /dzoker, /bodovanje) ----
+const SUIT: Record<string, Suit> = { "♠": "spades", "♥": "hearts", "♦": "diamonds", "♣": "clubs" };
+let remiId = 0;
+/** "K♠" → prava karta, "Dž" → džoker. */
+const rc = (t: string): RemiCard => {
+  remiId++;
+  if (t === "Dž") return { id: `j${remiId}`, joker: true };
+  const suit = SUIT[t.slice(-1)]!;
+  return { id: `c${remiId}`, joker: false, suit, rank: t.slice(0, -1) as Rank };
+};
+const cards = (s: string) => s.split(" ").map(rc);
+const remiRules = createRemiRules(4);
+const meld = (s: string) => classifyRemiMeld(cards(s), remiRules);
+const meldValue = (s: string) => {
+  const m = meld(s);
+  assert.ok(m, s);
+  return remiMeldValue(m);
+};
+const runRanks = (s: string) => {
+  const m = meld(s);
+  assert.ok(m && m.kind === "run", s);
+  return m.slots.map((x) => x.pos);
+};
+
+test("Remi house rules and defaults on the guides agree with the engine", () => {
+  const r = DEFAULT_REMI_RULES;
+  assert.equal(remiDeckSize(r), 108);
+  assert.equal(r.handSize, 14);
+  assert.equal(r.openingMin, 51);
+  assert.equal(r.maxJokersPerMeld, 1);
+  assert.equal(r.minNaturalsPerMeld, 2);
+  assert.equal(r.closeBonus, -40);
+  assert.equal(r.handCloseBonus, -100);
+  assert.equal(r.handCloseMultiplier, 2);
+  assert.equal(r.notOpenedPenalty, 100);
+  assert.equal(r.jokerPenalty, 20);
+  assert.equal(r.acePenalty, 10);
+  assert.equal(r.jokerDiscard, "with_card");
+  assert.equal(r.swappedJokerMustUse, false);
+  assert.equal(r.maxReshuffles, 1);
+  assert.deepEqual(r.matchEnd, { kind: "hands", hands: 5 });
+  assert.deepEqual(REMI_HOUSE_OPTIONS.hands, [5, 3, 7]);
+  assert.deepEqual(REMI_HOUSE_OPTIONS.opening, [51, 41]);
+  assert.deepEqual(REMI_HOUSE_OPTIONS.handClose, [-100, -80, -140]);
+  assert.deepEqual(REMI_HOUSE_OPTIONS.jokerDiscard, ["with_card", "never"]);
+  assert.deepEqual(REMI_HOUSE_OPTIONS.joker, ["free", "use"]);
+  assert.equal(remiRulesFromHouse(4, { ...DEFAULT_REMI_HOUSE, joker: "use" }).swappedJokerMustUse, true);
+});
+
+test("published Remi opening examples (/igre/remi/otvaranje-51) agree with the engine", () => {
+  // Prolaze
+  assert.equal(meldValue("K♠ K♥ K♦") + meldValue("7♣ 8♣ 9♣"), 54);
+  assert.equal(meldValue("10♠ J♠ Q♠ K♠") + meldValue("6♥ 6♣ 6♦"), 58);
+  assert.equal(meldValue("Q♥ K♥ A♥"), 30);
+  assert.equal(meldValue("9♠ 9♥ 9♣ 9♦"), 36);
+  assert.equal(meldValue("10♦ Dž Q♦") + meldValue("8♠ 8♥ 8♣"), 54);
+  assert.equal(meldValue("9♠ 10♠ J♠ Q♠ K♠ A♠"), 59);
+  // Ne prolaze
+  assert.equal(meldValue("Q♠ Q♥ Q♦") + meldValue("4♣ 5♣ 6♣"), 45);
+  assert.equal(meldValue("A♥ 2♥ 3♥"), 6);
+  assert.equal(meldValue("A♥ 2♥ 3♥") + meldValue("J♠ J♥ J♣"), 36);
+  assert.equal(meld("K♣ A♣ 2♣"), null);
+  // Džoker: 7 8 Dž = 6-7-8 (21), A 2 Dž = A-2-3
+  assert.deepEqual(runRanks("7♥ 8♥ Dž"), [6, 7, 8]);
+  assert.equal(meldValue("7♥ 8♥ Dž"), 21);
+  assert.deepEqual(runRanks("A♥ 2♥ Dž"), [1, 2, 3]);
+
+  // Kroz cijeli potez: 45 pada na 51, prolazi na 41; doloženo se ne broji; karta sa gomile mora ući.
+  const ctx = (hand: RemiCard[], extra: Partial<RemiTurnContext> = {}): RemiTurnContext => ({
+    rules: remiRules, playerId: "p", hand, opened: false, melds: [], pileTop: null, canTakePile: false, nextMeldNo: 1, ...extra,
+  });
+  const ids = (cs: RemiCard[]) => cs.map((c) => c.id);
+  const q = cards("Q♠ Q♥ Q♦"), low = cards("4♣ 5♣ 6♣"), rest = cards("2♦");
+  const commit = { takePile: false, ops: [{ type: "meld" as const, cardIds: ids(q) }, { type: "meld" as const, cardIds: ids(low) }], discard: ids(rest) };
+  assert.deepEqual(validateRemiCommit(ctx([...q, ...low, ...rest]), commit), { ok: false, error: "OPENING_BELOW_MIN" });
+  const at41 = validateRemiCommit(ctx([...q, ...low, ...rest], { rules: remiRulesFromHouse(4, { ...DEFAULT_REMI_HOUSE, opening: 41 }) }), commit);
+  assert.ok(at41.ok);
+
+  const tableRun = { id: "m1", ownerId: "x", ...meld("3♠ 4♠ 5♠")! } as RemiTurnContext["melds"][number];
+  const k = cards("K♠ K♥ K♦"), r7 = cards("7♣ 8♣ 9♣"), six = cards("6♠"), d = cards("2♦");
+  // Doložavanje prije 51 ne prolazi; poslije 51 prolazi, ali zbir ostaje 54.
+  const layoffFirst = validateRemiCommit(ctx([...k, ...six, ...d], { melds: [tableRun], nextMeldNo: 2 }), { takePile: false, ops: [{ type: "layoff", meldId: "m1", cardId: six[0]!.id }, { type: "meld", cardIds: ids(k) }], discard: ids(d) });
+  assert.deepEqual(layoffFirst, { ok: false, error: "NOT_OPENED", opIndex: 0 });
+  const layoffAfter = validateRemiCommit(ctx([...k, ...r7, ...six, ...d], { melds: [tableRun], nextMeldNo: 2 }), { takePile: false, ops: [{ type: "meld", cardIds: ids(k) }, { type: "meld", cardIds: ids(r7) }, { type: "layoff", meldId: "m1", cardId: six[0]!.id }], discard: ids(d) });
+  assert.ok(layoffAfter.ok && layoffAfter.openingSum === 54);
+  // Karta sa gomile mora ući u otvaranje.
+  const pile = rc("5♦");
+  const pileUnused = validateRemiCommit(ctx([...k, ...r7, ...d], { pileTop: pile, canTakePile: true }), { takePile: true, ops: [{ type: "meld", cardIds: ids(k) }, { type: "meld", cardIds: ids(r7) }], discard: ids(d) });
+  assert.deepEqual(pileUnused, { ok: false, error: "PILE_CARD_NOT_USED" });
+  // Potez se završava bacanjem: bez bacanja nema poteza.
+  assert.deepEqual(validateRemiCommit(ctx([...k, ...r7]), { takePile: false, ops: [{ type: "meld", cardIds: ids(k) }, { type: "meld", cardIds: ids(r7) }], discard: [] }), { ok: false, error: "INVALID_DISCARD" });
+  // Otvaranje i zatvaranje u istom potezu = iz ruke.
+  const closeFromHand = validateRemiCommit(ctx([...k, ...r7, ...d]), { takePile: false, ops: [{ type: "meld", cardIds: ids(k) }, { type: "meld", cardIds: ids(r7) }], discard: ids(d) });
+  assert.ok(closeFromHand.ok && closeFromHand.closed === "hand");
+});
+
+test("published Remi joker rules (/igre/remi/dzoker) agree with the engine", () => {
+  assert.equal(meld("8♥ Dž Dž 8♣"), null); // najviše jedan džoker
+  assert.equal(meld("8♥ Dž Dž"), null);
+  assert.equal(meld("8♥ Dž"), null); // bar dvije prave + tri karte
+  assert.equal(meldValue("8♥ 8♣ Dž"), 24);
+  assert.equal(meldValue("10♠ Dž Q♠"), 30);
+  assert.deepEqual(runRanks("10♠ Dž Q♠"), [10, 11, 12]);
+  // Iz kente samo tačna karta
+  const run = meld("10♠ Dž Q♠")!;
+  assert.ok(swapRemiJoker(run, rc("J♠")));
+  assert.equal(swapRemiJoker(run, rc("J♥")), null);
+  assert.equal(swapRemiJoker(run, rc("9♠")), null);
+  // Iz grupe: ni sa dvije ni sa tri prave dok se ne doda četvrta boja
+  const set2 = meld("5♠ 5♥ Dž")!;
+  assert.equal(swapRemiJoker(set2, rc("5♦")), null);
+  const set3 = meld("5♠ 5♥ 5♦ Dž")!;
+  assert.equal(swapRemiJoker(set3, rc("5♥")), null);
+  assert.ok(swapRemiJoker(set3, rc("5♣")));
+  // Bacanje: sam ne, ispod prave karte da, samo džokeri u ruci da, kućno „nikad" ne
+  const [j, seven] = [rc("Dž"), rc("7♣")];
+  const hand = [j, seven, rc("K♠")];
+  assert.equal(remiDiscardError(hand, [j.id], DEFAULT_REMI_RULES), "JOKER_DISCARD");
+  assert.equal(remiDiscardError(hand, [j.id, seven.id], DEFAULT_REMI_RULES), null);
+  assert.equal(remiDiscardError(hand, [seven.id, j.id], DEFAULT_REMI_RULES), "INVALID_DISCARD");
+  const onlyJokers = [rc("Dž"), rc("Dž")];
+  assert.equal(remiDiscardError(onlyJokers, [onlyJokers[0]!.id], DEFAULT_REMI_RULES), null);
+  assert.equal(remiDiscardError(hand, [j.id, seven.id], { jokerDiscard: "never" }), "JOKER_DISCARD");
+  // Džoker u ruci 20, a poslije zatvaranja iz ruke 40
+  assert.equal(remiHandPenalty(cards("Dž"), DEFAULT_REMI_RULES), 20);
+  assert.equal(remiHandPoints({ hand: cards("Dž"), opened: true }, false, "hand", remiRules), 40);
+});
+
+test("published Remi scoring examples (/igre/remi/bodovanje) agree with the engine", () => {
+  const pts = (hand: string, opened: boolean, kind: "normal" | "hand" | "dead", closer = false) =>
+    remiHandPoints({ hand: hand ? cards(hand) : [], opened }, closer, kind, remiRules);
+  assert.equal(remiHandPenalty(cards("K♠ 7♦ Dž"), remiRules), 37);
+  assert.equal(remiHandPenalty(cards("A♠"), remiRules), 10);
+  // Primjer ruke (snimak): Ana −40, Marko 2, Jelena 7, ti 100
+  assert.equal(pts("", true, "normal", true), -40);
+  assert.equal(pts("2♦", true, "normal"), 2);
+  assert.equal(pts("7♣", true, "normal"), 7);
+  assert.equal(pts("K♠ Q♥ 3♦", false, "normal"), 100);
+  // Ista ruka iz ruke: −100, 4, 14, 200
+  assert.equal(pts("", true, "hand", true), -100);
+  assert.equal(pts("2♦", true, "hand"), 4);
+  assert.equal(pts("7♣", true, "hand"), 14);
+  assert.equal(pts("K♠ Q♥ 3♦", false, "hand"), 200);
+  assert.equal(remiRulesFromHouse(4, { ...DEFAULT_REMI_HOUSE, handClose: -80 }).handCloseBonus, -80);
+  // Mrtva ruka: niko ne dobija minus, svi pišu ruku ili 100
+  assert.equal(pts("7♣", true, "dead"), 7);
+  assert.equal(pts("7♣", false, "dead"), 100);
+  // Kraj partije: Ana −20 prva, Marko i Jelena 45 dijele drugo, ti 130 četvrti
+  const seat = (playerId: string, score: number) => ({ playerId, score });
+  const places = remiPlacements({ seats: [seat("ana", -20), seat("marko", 45), seat("jelena", 45), seat("ti", 130)], history: [] } as never);
+  assert.deepEqual(places.map((p) => [p.playerId, p.place]), [["ana", 1], ["marko", 2], ["jelena", 2], ["ti", 4]]);
+});
+
+test("Remi guide pages are registered and in the sitemap", () => {
+  assert.equal(GAME_GUIDES.remi.ogImage, "/games/remi/og.jpg");
+  assert.deepEqual(guidePagesFor("remi").map((p) => p.path), ["/igre/remi/otvaranje-51", "/igre/remi/dzoker", "/igre/remi/bodovanje"]);
+  assert.equal(videoGameJsonLd("remi").image, `${SITE_URL}/games/remi/og.jpg`);
 });

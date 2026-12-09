@@ -3,11 +3,12 @@ import Link from "next/link";
 
 import { RulesFrame } from "@/components/RulesPage";
 import { RULES_COPY, rulesPageSlugs } from "@/lib/rulesPages";
+import { rulesPath } from "@/lib/seo";
 import { sr } from "@/lib/sr";
 
 export const metadata: Metadata = {
   title: "Pravila igara — Kartaonica",
-  description: "Pravila kartaških igara na našem jeziku: Raub, Bela, Žandar i poker.",
+  description: "Pravila kartaških igara na našem jeziku: Raub, Remi, Bela, Žandar i poker.",
   alternates: { canonical: "https://kartaonica.com/pravila" },
 };
 
@@ -19,7 +20,7 @@ export default function PravilaPage() {
         {rulesPageSlugs().map((slug) => (
           <li key={slug}>
             <Link
-              href={`/pravila/${slug}`}
+              href={rulesPath(slug)}
               className="inline-flex min-h-11 items-center text-lg font-bold text-accent underline"
             >
               {sr.rulesTitle[slug]}

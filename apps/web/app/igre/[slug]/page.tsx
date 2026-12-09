@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { GameId } from "@zandar/shared-types";
 import { GameGuide, GuideSection } from "@/components/seo/GameGuide";
 import { RaubGuide } from "@/components/seo/guides/RaubGuide";
+import { RemiGuide } from "@/components/seo/guides/RemiGuide";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { GAMES } from "@/lib/games";
 import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata, videoGameJsonLd } from "@/lib/seo";
@@ -16,7 +17,7 @@ export function generateStaticParams() { return GAMES.map(({ slug }) => ({ slug 
 type Props = { params: Promise<{ slug: string }> };
 
 /** Games with a full guide; the rest keep the short generic sections below. */
-const GUIDE_BODY: Partial<Record<GameId, () => ReactNode>> = { raub: RaubGuide };
+const GUIDE_BODY: Partial<Record<GameId, () => ReactNode>> = { raub: RaubGuide, remi: RemiGuide };
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;

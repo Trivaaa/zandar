@@ -5,7 +5,7 @@ import { GAMES, type GameSlug } from "@/lib/games";
  * a sama pravila su ISTI tekst kao u igri, pa se ne mogu razići.
  * Nova igra: blok ovdje + grana u `components/RulesPage.tsx` + red u sitemap.xml.
  */
-export type RulesSlug = "zandar" | "poker" | "raub" | "bela";
+export type RulesSlug = "zandar" | "poker" | "raub" | "bela" | "remi";
 
 export type RulesCopy = {
   description: string;
@@ -25,6 +25,19 @@ export const RULES_COPY: Record<RulesSlug, RulesCopy> = {
       { q: "Moram li igrati svaku ruku?", a: "Ne. Kad je adut poznat, možeš reći „Ne idem” i ta ruka ti ne nosi ni bodove ni kaznu. Izuzetak je kad su svi prije tebe odustali: tada moraš ići." },
       { q: "Šta je refa?", a: "Ruka u kojoj niko nije uzeo adut. Poništava se, a sljedeća odigrana ruka se boduje duplo (Štih se ne duplira)." },
       { q: "Kolika je kazna ako nosilac ne uspije?", a: "Ako mora dva štiha: sa jednim štihom dobija +3, a bez ijednog +4. Kod Štiha, gdje mora jedan, neuspjeh je +2." },
+    ],
+  },
+  remi: {
+    description: "Pravila Remija: nizovi i grupe, otvaranje 51, džokeri, doložavanje i bodovanje. Igraj Remi online, besplatno.",
+    intro: [
+      "Remi je igra slaganja karata za dvoje do četvoro igrača, sa dva špila i četiri džokera. Svako igra za sebe i pokušava prvi da ostane bez karata.",
+      "Ispod su pravila po kojima se Remi igra na Kartaonici. Na privatnom stolu neka od njih možeš promijeniti: broj ruku, otvaranje i pravila za džokera.",
+    ],
+    faq: [
+      { q: "Koliko treba za otvaranje?", a: "Kombinacije koje spustiš u potezu otvaranja moraju zajedno vrijediti bar 51 bod. Na privatnom stolu može se igrati i sa 41." },
+      { q: "Koliko džokera smije biti u kombinaciji?", a: "Najviše jedan, i uz njega bar dvije prave karte." },
+      { q: "Koliko se piše za zatvaranje?", a: "Ko zatvori dobija −40, a ko zatvori iz ruke −100, uz duple bodove za ostale. Neotvoren igrač piše 100." },
+      { q: "Ko pobjeđuje?", a: "Partija ima pet ruku, a pobjeđuje igrač sa najmanje bodova." },
     ],
   },
   bela: {
