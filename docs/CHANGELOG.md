@@ -3615,3 +3615,17 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Usput:** traka „Instaliraj Kartaonicu" na snimcima je samo u `/dev`; u `/room` je `PwaManager` ne prikazuje. Pun štih od 4 karte alat za pregled ne pravi, pa ga okom nisam vidio. Desni igrač sa „Ne ide" se na telefonu 390×844 ne vidi (bilo je tako i prije izmjene, nije dirano).
 
 **Provjereno:** web 487 testova, typecheck, lint izmijenjenih fajlova. **Nije provjereno:** pravi sto u pregledaču (samo `/dev/raub`, `/dev/bela`), Windows uvećanje na pravom laptopu, aplikacija (CSS stiže tek novim paketom; telefon je uspravan pa se blok ne uključuje).
+
+## 274. Raub na niskom položenom prozoru: talon ne prelazi preko gornjeg igrača (9.12.2026, `fix/raub-low-viewport`)
+
+**Povod:** igrač je poslao dva snimka ekrana sa računara, bez teksta (produkcija `df8642d`). U licitaciji karta s talona prelazi preko imena i bodova gornjeg igrača, a „Karta 1 od 3" je ispod dugmadi. Raspored iz 273 (tvoje sjedište dolje lijevo) je na snimku, pa je prozor niži od izmjerenog tamo: laptop sa uvećanjem daje stranicu oko 1024×480.
+
+**Uzrok:** na položenom prozoru ≥ 48rem talon ima fiksnu kartu 3.85rem i natpis „Karta N od 3" u zasebnom redu ispod. Na visini ispod ~520 px sto je niži od toga, pa talon izlazi iz stola gore (na gornjeg igrača) i dolje (pod panel).
+
+**Izmjena (samo `min-width: 48rem` + položen + `max-height: 700px`, u postojećem bloku iz 273):** „Karta N od 3" ide pored karata, a karta talona je `min(3.85rem, max(2rem, (100cqh − 1.5rem) / 1.417))`. Isti obrazac kao blok „Raub mobile" za telefon, samo sa 1.5rem umjesto 3rem jer je ispod ostao samo „Špil N". Kad ima mjesta, karta ostaje 3.85rem.
+
+**Izmjereno (CDP, 8 stanja Rauba, preklapanje talona sa sjedištima u px²):** 1024×480 3594 → 231, 1093×510 1099 → 0, 1280×500 1810 → 0, 1366×520 532 → 0, 1229×460 5714 → 1155, 911×430 17600 → 2895. Na 1280×560 do 1536×700 karta talona je ista (56 px); pomjeren je samo natpis. 1920×940 je identičan.
+
+**Telefon nije diran:** blok traži širinu ≥ 48rem. Na 7 veličina iz PostHoga (web, Mobile, 30 dana: 384×696, 392×739, 390×677, 320×563, 360×564, 384×589, 375×561) svi elementi su na istom pikselu kao prije, u svih 8 stanja. Na `main`-u telefon ni prije nije imao ovaj kvar (blok „Raub mobile"); oko 11 % web igrača s telefona ima visinu stranice ≤ 600 px.
+
+**Nije provjereno:** pravi sto (samo `/dev/raub`), pravi laptop sa Windows uvećanjem. Na prozoru nižem od ~460 px talon je na najmanjoj veličini (2rem) i još malo dodiruje bodove gornjeg igrača.

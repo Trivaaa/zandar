@@ -6158,4 +6158,18 @@
   .felt-stage[data-game="bela"][data-rows="1"] {
     --stage-hand-h: 7.18rem;
   }
+  /* Raub talon u niskom položenom prozoru (prijava 9.12.2026, laptop sa
+     uvećanjem, stranica ~1024×480): sto je niži od talona, pa je karta prelazila
+     preko imena i bodova gornjeg igrača, a „Karta 1 od 3" je pala pod panel.
+     Širine ima, pa „Karta N od 3" ide pored karata (ne ispod), a ispod ostaje
+     samo „Špil N" (1.5rem). Karta talona se smanji tek kad ni tako ne stane u
+     visinu stola (isti obrazac kao blok „Raub mobile"); kad stane, 3.85rem. */
+  .felt-stage[data-game="raub"] .rb-talon {
+    flex-wrap: nowrap;
+    --card-w-hand: min(3.85rem, max(2rem, (100cqh - 1.5rem) / 1.417));
+  }
+  .felt-stage[data-game="raub"] .rb-talon__flip {
+    flex-basis: auto;
+    text-align: left;
+  }
 }
