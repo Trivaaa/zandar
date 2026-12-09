@@ -50,7 +50,7 @@ export function GameGuide({ game, title, intro, path, children }: {
         <article className="space-y-8 text-base sm:text-lg leading-relaxed">{children}</article>
         <aside className="border-t border-white/15 pt-7 space-y-5" aria-label="Nastavi igrati i učiti">
           <nav aria-label={`Vodiči za igru ${guide.name}`} className="space-y-3">
-            <h2 className="text-lg font-bold">Vodiči za {guide.name}</h2>
+            <h2 className="text-lg font-bold">Vodiči za {game === "bela" ? "Belu" : guide.name}</h2>
             <ul className="flex flex-wrap gap-x-5 gap-y-3">
               {[{ path: gamePath(game), label: `${guide.name} online` }, { path: rulesPath(game), label: guide.rulesTitle }, ...guidePagesFor(game)]
                 .map((page) => <li key={page.path}>{page.path === path

@@ -41,7 +41,7 @@ export const RULES_COPY: Record<RulesSlug, RulesCopy> = {
     ],
   },
   bela: {
-    description: "Pravila Bele: vrijednost karata, zvanja, adut, pad i štiglja. Igraj Belu online u četvero, besplatno.",
+    description: "Pravila Bele (belota): vrijednost karata, zvanja, adut, pad i štiglja. Igraj Belu online u četvero, besplatno.",
     intro: [
       "Bela je timska igra za četvoro: dvoje na dvoje, sa 32 mađarske karte. Igra se u štihovima, a bodove donose i karte i zvanja.",
       "Ispod su pravila po kojima se Bela igra na Kartaonici, sa vrijednostima karata u adutu i van njega.",

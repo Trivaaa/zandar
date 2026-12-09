@@ -43,6 +43,17 @@ const SHOTS = {
     { name: "kraj-ruke", url: "/dev/remi?s=handEnd&n=4&seed=1", clip: { x: 8, y: 205, width: 374, height: 265 } },
     { name: "og", url: "/dev/remi?s=clarity&n=4", og: true },
   ],
+  bela: [
+    { name: "zvanje-aduta", url: "/dev/bela?s=call" },
+    // Ivan zove tercu u žiru, karte zvanja se vide poslije prvog štiha.
+    { name: "zvanja", url: "/dev/bela?s=show" },
+    { name: "stih", url: "/dev/bela?s=trick" },
+    { name: "bela", url: "/dev/bela?s=belaMine" },
+    // Samo tabela ruke, bez dugmadi ispod.
+    { name: "prolaz", url: "/dev/bela?s=handEnd", clip: { x: 12, y: 118, width: 366, height: 332 } },
+    { name: "pad", url: "/dev/bela?s=fail", clip: { x: 12, y: 118, width: 366, height: 332 } },
+    { name: "og", url: "/dev/bela?s=trick", og: true },
+  ],
 };
 
 const args = process.argv.slice(2);

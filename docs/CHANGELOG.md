@@ -3712,3 +3712,28 @@ Drugi talas po planu iz 276: Remi dobija razrađenu glavnu stranicu i tri podstr
 - `build:mobile` prolazi.
 
 **Nije provjereno:** staging, produkcija, Rich Results Test. Savjete i razlike u pravilima treba da pročita vlasnik prije produkcije.
+
+## 278. SEO talas 3: Bela (belot) u dubinu — zvanja i bodovanje (9.12.2026, `feat/seo-guides`)
+
+Treći talas po planu iz 276. Izvor istine je `DEFAULT_BELA_RULES` i odluke u `docs/bela-spec.md` (do 22).
+
+- `/igre/bela` sa ~240 na 1150 riječi (`components/seo/guides/BelaGuide.tsx`): pet koraka, tabela jačine i vrijednosti karata, pravila za štih, zvanja i bela, šest savjeta, „Bela se ne igra svugdje isto" (samo alternative iz tabele P-1…P-17, bez geografije), osam čestih pitanja.
+- Nove stranice:
+  - `/igre/bela/zvanja` (689 riječi): tabela, niz prirodnim redom, kad se zvanja vide, poređenje u pet koraka, tri primjera ko upisuje, bela, zvanje bez štiha (odluka 22);
+  - `/igre/bela/bodovanje` (627): odakle bodovi, prolaz i pad sa stvarnim rukama iz motora (119 : 63 i 182 : 0), visi (81 : 81 → 181 : 62), štiglja 252/272, kraj partije kad oba tima pređu cilj.
+- „Belot" u naslovu glavne stranice (novo opciono polje `GameGuideInfo.titleName`), u opisu i u naslovima svih Bela stranica. `/pravila/bela` dobija dvije snimke i linkove na nove stranice. Blok „Vodiči za …" kaže „za Belu" (padež).
+- Snimke `public/games/bela/` iz `/dev/bela`: `zvanje-aduta`, `zvanja`, `stih`, `bela` (31–70 KB), isječci tabele ruke `prolaz` i `pad` (16–18 KB), `og.jpg` (44 KB). Ko je šta bacio i koliko je ko upisao pročitano je iz motora, istim tokom kao harness (`createSeededRandom` + bot), pa opisi ispod slika odgovaraju sceni.
+
+**Testovi:** `lib/seo.test.ts` +4:
+- svako pravilo sa stranica protiv `DEFAULT_BELA_RULES`, 152 boda kroz `belaCardPoints` cijelog špila, obje kolone tabele vrijednosti;
+- svaki niz i četiri iste kroz `findBelaDeclarations` (i belot = 100, VII/VIII = 0, karta u dva zvanja), poređenje kroz `compareBelaDeclarations`, sva tri primjera i izjednačenje kroz `resolveBelaDeclarations`;
+- svaki broj bodovanja kroz `belaHandAward` i `belaMatchWinner`;
+- registar.
+
+**Provjereno:**
+- web 504/504, typecheck, lint izmijenjenih fajlova;
+- `next build --webpack` sa produkcijskim prekidačima: po jedan H1, canonical, `index, follow`, og Bela, JSON-LD, sitemap 25 adresa;
+- cijele stranice na 390 i 1440 px bez prelijevanja;
+- `build:mobile` prolazi.
+
+**Nije provjereno:** staging, produkcija. Prenos zvanja kod štiglje je u `scoreHand`, a test ga provjerava samo preko `belaHandAward` sa već prenesenim zvanjem; motor to pokriva svojim testovima. Savjete i razlike u pravilima treba da pročita vlasnik prije produkcije.

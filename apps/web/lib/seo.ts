@@ -32,7 +32,9 @@ export function publicMetadata(title: string, description: string, path: string,
   };
 }
 
-type GameGuideInfo = {
+export type GameGuideInfo = {
+  /** Name in the page title when people search under another name too (Bela → „Bela (belot)"). */
+  titleName?: string;
   name: string; players: string; rulesTitle: string; description: string; intro: string; summary: string;
   rulesDescription: string; screenshot: string | null;
   /** Share image (1200×630) from scripts/capture-guide-shots.mjs; null → /og-share.jpg. */
@@ -68,13 +70,13 @@ export const GAME_GUIDES = {
     ogImage: null,
   },
   bela: {
-    name: "Bela", players: "4 igrača · dva tima", rulesTitle: "Pravila Bele (belota)",
-    description: "Igraj Belu online u četvoro, dva na dva. Napravi privatni sto, pozovi prijatelje i pročitaj pravila aduta, zvanja i bodovanja.",
+    name: "Bela", titleName: "Bela (belot)", players: "4 igrača · dva tima", rulesTitle: "Pravila Bele (belota)",
+    description: "Igraj Belu (belot) online u četvoro, dva na dva, besplatno. Brza partija ili privatni sto za prijatelje, uz pravila aduta, zvanja i bodovanja.",
     intro: "Partner preko puta, adut u ruci i još jedna partija. Zaigraj Belu online ili okupi četvoro prijatelja za privatnim stolom.",
     summary: "Bela, poznata i kao belot, igra se sa 32 karte u dva tima. Zovete adut, prijavljujete zvanja i skupljate bodove kroz osam štihova. Ovdje su opisana pravila varijante koja se igra na Kartaonici.",
     rulesDescription: "Pravila Bele i belota na Kartaonici: jačina karata, izbor aduta, zvanja, bela, obavezno nadjačavanje, pad i bodovanje.",
     screenshot: "/games/bela.webp",
-    ogImage: null,
+    ogImage: "/games/bela/og.jpg",
   },
   poker: {
     name: "Poker", players: "2–4 igrača", rulesTitle: "Pravila Pokera",
@@ -115,6 +117,8 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
   { game: "remi", path: "/igre/remi/dzoker", label: "Džoker u Remiju" },
   { game: "remi", path: "/igre/remi/bodovanje", label: "Bodovanje u Remiju" },
   { game: "zandar", path: "/igre/zandar/bodovanje", label: "Bodovanje u Žandaru" },
+  { game: "bela", path: "/igre/bela/zvanja", label: "Zvanja u Beli" },
+  { game: "bela", path: "/igre/bela/bodovanje", label: "Bodovanje u Beli" },
   { game: "bela", path: "/igre/bela/sa-prijateljima", label: "Bela s prijateljima" },
 ];
 

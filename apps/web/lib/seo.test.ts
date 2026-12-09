@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { GAMES } from "./games";
 import { breadcrumbJsonLd, canIndexSite, GAME_GUIDES, GUIDE_PAGES, guideCrumbs, guidePagesFor, indexablePaths, jsonLdText, publicMetadata, rulesPath, SITE_URL, videoGameJsonLd } from "./seo";
 import { navigationType, searchEntrySource, seoEntry } from "./seoAttribution";
-import { belaHandAward, calculateHandScore, createBelaRules, createDeck, createInitialGameState, createRulesConfig, DEFAULT_RAUB_RULES, RAUB_START_SCORES, RAUB_TRICKS_PER_HAND, raubPlacements, raubScoreDelta, classifyRemiMeld, createRemiRules, DEFAULT_REMI_RULES, remiDeckSize, remiDiscardError, remiHandPenalty, remiHandPoints, remiMeldValue, remiPlacements, remiRulesFromHouse, swapRemiJoker, validateRemiCommit, type RemiTurnContext } from "@zandar/game-core";
+import { BELA_CARD_POINTS, belaCardPoints, belaHandAward, belaMatchWinner, compareBelaDeclarations, createBelaDeck, DEFAULT_BELA_RULES, findBelaDeclarations, resolveBelaDeclarations, calculateHandScore, createBelaRules, createDeck, createInitialGameState, createRulesConfig, DEFAULT_RAUB_RULES, RAUB_START_SCORES, RAUB_TRICKS_PER_HAND, raubPlacements, raubScoreDelta, classifyRemiMeld, createRemiRules, DEFAULT_REMI_RULES, remiDeckSize, remiDiscardError, remiHandPenalty, remiHandPoints, remiMeldValue, remiPlacements, remiRulesFromHouse, swapRemiJoker, validateRemiCommit, type RemiTurnContext } from "@zandar/game-core";
 import { DEFAULT_REMI_HOUSE, REMI_HOUSE_OPTIONS, type RemiCard, type Rank, type Suit } from "@zandar/shared-types";
 
 test("only the production web build permits indexing", () => {
@@ -335,4 +335,110 @@ test("Remi guide pages are registered and in the sitemap", () => {
   assert.equal(GAME_GUIDES.remi.ogImage, "/games/remi/og.jpg");
   assert.deepEqual(guidePagesFor("remi").map((p) => p.path), ["/igre/remi/otvaranje-51", "/igre/remi/dzoker", "/igre/remi/bodovanje"]);
   assert.equal(videoGameJsonLd("remi").image, `${SITE_URL}/games/remi/og.jpg`);
+});
+
+// ---- Bela (/igre/bela, /zvanja, /bodovanje) ----
+const BELA_SUIT: Record<string, Suit> = { srce: "hearts", list: "spades", tikva: "diamonds", zir: "clubs" };
+const BELA_RANK: Record<string, Rank> = { VII: "7", VIII: "8", IX: "9", X: "10", U: "J", O: "Q", K: "K", A: "A" };
+let belaId = 0;
+/** "IX X U srce" → karte; više boja: "U srce, U list". */
+const bc = (s: string) => s.split(", ").flatMap((part) => {
+  const words = part.split(" ");
+  const suit = BELA_SUIT[words.at(-1)!]!;
+  return words.slice(0, -1).map((r) => ({ id: `b${belaId++}`, suit, rank: BELA_RANK[r]! }));
+});
+const belaDecl = (s: string) => findBelaDeclarations(bc(s)).map((d) => d.points);
+
+test("Bela rules on the guides agree with the engine", () => {
+  const r = DEFAULT_BELA_RULES;
+  assert.equal(createBelaDeck().length, 32);
+  assert.equal(BELA_CARD_POINTS, 152);
+  assert.equal(createBelaDeck().reduce((sum, c) => sum + belaCardPoints(c, "hearts"), 0), 152);
+  assert.equal(r.lastTrickBonus, 10);
+  assert.equal(r.talonCards, 2);
+  assert.equal(r.dealerMustCall, true);
+  assert.equal(r.callRounds, 1);
+  assert.equal(r.firstLead, "right_of_dealer");
+  assert.equal(r.mustOvertakePartner, true);
+  assert.equal(r.declarationsWinnerOnly, true);
+  assert.equal(r.declareOnTrumpCall, true);
+  assert.equal(r.belaPoints, 20);
+  assert.equal(r.belaAlwaysScores, true);
+  assert.equal(r.failGivesCallerDeclarations, true);
+  assert.equal(r.tieRule, "hang");
+  assert.equal(r.stigljaBonus, 90);
+  assert.equal(r.stigljaTakesDeclarations, true);
+  assert.equal(r.pointsDivisor, 1);
+  assert.equal(r.belotWinsMatch, false);
+  assert.equal(r.bothOverTarget, "caller");
+  // Vrijednosti iz tabele
+  const pts = (card: string, trump: Suit | null) => belaCardPoints(bc(card)[0]!, trump);
+  assert.deepEqual(["U srce", "IX srce", "A srce", "X srce", "K srce", "O srce", "VIII srce", "VII srce"].map((c) => pts(c, "hearts")), [20, 14, 11, 10, 4, 3, 0, 0]);
+  assert.deepEqual(["U srce", "IX srce", "A srce", "X srce", "K srce", "O srce", "VIII srce", "VII srce"].map((c) => pts(c, "spades")), [2, 0, 11, 10, 4, 3, 0, 0]);
+});
+
+test("published Bela declaration examples (/igre/bela/zvanja) agree with the engine", () => {
+  assert.deepEqual(belaDecl("IX X U srce"), [20]);
+  assert.deepEqual(belaDecl("O K A zir"), [20]);
+  assert.deepEqual(belaDecl("VII VIII IX X list"), [50]);
+  assert.deepEqual(belaDecl("IX X U O K tikva"), [100]);
+  assert.deepEqual(belaDecl("VII VIII IX X U O K A srce"), [100]); // belot = 100
+  assert.deepEqual(belaDecl("X U K srce"), []);
+  assert.deepEqual(belaDecl("U srce, U list, U tikva, U zir"), [200]);
+  assert.deepEqual(belaDecl("IX srce, IX list, IX tikva, IX zir"), [150]);
+  for (const r of ["A", "X", "K", "O"]) assert.deepEqual(belaDecl(`${r} srce, ${r} list, ${r} tikva, ${r} zir`), [100]);
+  assert.deepEqual(belaDecl("VIII srce, VIII list, VIII tikva, VIII zir"), []);
+  assert.deepEqual(belaDecl("VII srce, VII list, VII tikva, VII zir"), []);
+  // Ista karta u dva zvanja: četiri dečka + U O K srce
+  assert.deepEqual(belaDecl("U O K srce, U list, U tikva, U zir").sort((a, b) => b - a), [200, 20]);
+
+  // Poređenje
+  const one = (s: string) => findBelaDeclarations(bc(s))[0]!;
+  assert.ok(compareBelaDeclarations(one("VII VIII IX X list"), one("O K A zir"), null) > 0); // kvarta > terca
+  assert.ok(compareBelaDeclarations(one("VII VIII IX X U O srce"), one("IX X U O K list"), null) > 0); // šest > pet
+  assert.ok(compareBelaDeclarations(one("O K A zir"), one("U O K list"), null) > 0); // do asa > do kralja
+  assert.ok(compareBelaDeclarations(one("U O K srce"), one("U O K list"), "hearts") > 0); // adut
+  assert.equal(compareBelaDeclarations(one("U O K srce"), one("U O K list"), null), 0); // isto → redoslijed
+
+  // Ko upisuje: samo tim sa najjačim pojedinačnim zvanjem, ali sva svoja.
+  const teamOf = (id: string) => ({ ti: 0, ivan: 1, tamara: 0, mirza: 1 })[id]!;
+  const resolve = (decl: Record<string, string[]>, trump: Suit | null = null) =>
+    resolveBelaDeclarations(["ti", "ivan", "tamara", "mirza"].map((playerId) => ({ playerId, declarations: (decl[playerId] ?? []).map(one) })), teamOf, trump, true)
+      .map((p) => [p.playerId, p.declarations.reduce((sum, d) => sum + d.points, 0)]);
+  // Dvije terce protiv kvarte: Ivan upisuje 50, ti ništa.
+  assert.deepEqual(resolve({ ti: ["IX X U srce", "O K A zir"], ivan: ["VII VIII IX X list"] }), [["ivan", 50]]);
+  // Kvarta + partnerkina terca = 70; Mirzina terca do asa se ne broji.
+  assert.deepEqual(resolve({ ti: ["VII VIII IX X list"], tamara: ["IX X U srce"], mirza: ["O K A zir"] }), [["ti", 50], ["tamara", 20]]);
+  // Terca do kralja protiv terce do asa: Ivan.
+  assert.deepEqual(resolve({ ti: ["U O K list"], ivan: ["O K A zir"] }), [["ivan", 20]]);
+  // Isto zvanje: bliži prvom na potezu (ti otvaraš)
+  assert.deepEqual(resolve({ ti: ["U O K srce"], ivan: ["U O K list"] }), [["ti", 20]]);
+});
+
+test("published Bela scoring examples (/igre/bela/bodovanje) agree with the engine", () => {
+  const rules = createBelaRules();
+  const award = (card: [number, number], decl: [number, number], callerTeam: 0 | 1, hanging = 0, bela: [number, number] = [0, 0]) =>
+    belaHandAward({ card, decl, bela, callerTeam, hanging, rules });
+  // Prolaz (snimak): mi 119, vi 43 + 20 → 119 : 63
+  assert.deepEqual(award([119, 43], [0, 20], 0), { outcome: "pass", awarded: [119, 63], hanging: 0 });
+  // Pad (snimak): zvali vi, 23 + 20 = 43 prema 139 → 182 : 0
+  assert.deepEqual(award([139, 23], [0, 20], 1), { outcome: "fail", awarded: [182, 0], hanging: 0 });
+  // Pad nosi i belu tima koji je zvao
+  assert.deepEqual(award([60, 102], [0, 0], 0, 0, [20, 0]).awarded, [0, 182]);
+  // Visi: 81 : 81, pa protivnik zove i prolazi 100 : 62 → 181 : 62
+  const tie = award([81, 81], [0, 0], 0);
+  assert.deepEqual(tie, { outcome: "hang", awarded: [0, 81], hanging: 81 });
+  assert.deepEqual(award([62, 100], [0, 0], 1, tie.hanging), { outcome: "pass", awarded: [62, 181], hanging: 0 });
+  // Štiglja: 152 + 10 + 90 = 252; sa preuzetom tercom 272
+  assert.equal(152 + DEFAULT_BELA_RULES.lastTrickBonus + DEFAULT_BELA_RULES.stigljaBonus, 252);
+  assert.deepEqual(award([252, 0], [20, 0], 0).awarded, [272, 0]);
+  // Kraj: 420 + 90 = 510, 490 + 72 = 562; oba preko 501, pobjeđuje tim koji je zvao
+  assert.deepEqual(award([90, 72], [0, 0], 0).awarded, [90, 72]);
+  assert.equal(belaMatchWinner([510, 562], 0, createBelaRules({ targetScore: 501 })), 0);
+  assert.equal(belaMatchWinner([499, 562], 0, createBelaRules({ targetScore: 501 })), 1);
+});
+
+test("Bela guide pages are registered and in the sitemap", () => {
+  assert.equal(GAME_GUIDES.bela.ogImage, "/games/bela/og.jpg");
+  assert.deepEqual(guidePagesFor("bela").map((p) => p.path), ["/igre/bela/zvanja", "/igre/bela/bodovanje", "/igre/bela/sa-prijateljima"]);
 });

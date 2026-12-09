@@ -2,7 +2,7 @@ import { GameGuide, GuideSection } from "@/components/seo/GameGuide";
 import { gameIsLive, publicMetadata } from "@/lib/seo";
 
 const path = "/igre/bela/sa-prijateljima";
-export const metadata = publicMetadata("Bela online sa prijateljima — privatni sto | Kartaonica", "Kako napraviti privatni sto za Belu, poslati pozivnicu i okupiti četiri igrača u dva tima. Igranje u pregledaču, bez obavezne instalacije.", path, gameIsLive("bela"));
+export const metadata = publicMetadata("Bela (belot) online sa prijateljima — privatni sto | Kartaonica", "Kako napraviti privatni sto za Belu (belot), poslati pozivnicu i okupiti četiri igrača u dva tima. Igranje u pregledaču, bez obavezne instalacije.", path, gameIsLive("bela"), "/games/bela/og.jpg");
 
 export default function FriendsPage() {
   return <GameGuide game="bela" title="Bela online sa prijateljima" intro="Okupite četvoro, podijelite se u dva tima i igrajte preko linka. Jedna osoba napravi sto, a ostali otvore pozivnicu." path={path}>

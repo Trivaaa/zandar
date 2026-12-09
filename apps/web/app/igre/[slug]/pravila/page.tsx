@@ -48,10 +48,15 @@ export default async function RulesPage({ params }: Props) {
       <GuideFigure src="/games/remi/sto.webp" alt="Remi sto sa kombinacijama, ruka od petnaest karata i brojač otvaranja" caption="Brojač iznad ruke sabira kombinacije do 51 za otvaranje." />
       <p>Detaljnije: <Link href="/igre/remi/otvaranje-51" className="text-accent underline">otvaranje 51</Link>, <Link href="/igre/remi/dzoker" className="text-accent underline">džoker u Remiju</Link> i <Link href="/igre/remi/bodovanje" className="text-accent underline">bodovanje</Link>.</p>
     </GuideSection>}
+    {slug === "bela" && <GuideSection title="Kako to izgleda za stolom">
+      <GuideFigure src="/games/bela/zvanje-aduta.webp" alt="Zvanje aduta u Beli: igrač bira srce, list, tikvu, žir ili Dalje, sa šest karata u ruci" caption="Zvanje aduta: šest karata vidiš, dvije su još zatvorene." />
+      <GuideFigure src="/games/bela/stih.webp" alt="Štih u Beli: tražena je tikva, a igraču je dozvoljena samo jedna karta" caption="Karte koje ne smiješ baciti su zatamnjene, a iznad ruke piše zašto." />
+    </GuideSection>}
     {slug === "bela" && <GuideSection title="Primjeri bodovanja Bele">
       <p>Bez zvanja i štiglje u ruci su 162 boda, uključujući 10 za zadnji štih. Tim koji je zvao i osvoji 90 bodova upisuje 90, a protivnički tim 72.</p>
       <p>Ako tim koji je zvao osvoji samo 70, pada: protivnički tim upisuje svih 162 boda.</p>
       <p>Kod rezultata 81 : 81 bodovi tima koji je zvao vise. Tih 81 bod čeka pobjednika sljedeće ruke; protivnik odmah upisuje svojih 81.</p>
+      <p>Svi slučajevi sa stvarnim rukama su u <Link href="/igre/bela/bodovanje" className="text-accent underline">bodovanju Bele</Link>, a sva zvanja sa primjerima u vodiču <Link href="/igre/bela/zvanja" className="text-accent underline">zvanja u Beli</Link>.</p>
     </GuideSection>}
   </GameGuide>;
 }
