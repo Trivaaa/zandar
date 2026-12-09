@@ -14,7 +14,8 @@
     "simulate:poker": "tsx scripts/simulate-poker.ts",
     "simulate:raub": "tsx scripts/simulate-raub.ts",
     "simulate:bela": "tsx scripts/simulate-bela.ts",
-    "simulate:remi": "tsx scripts/simulate-remi.ts"
+    "simulate:remi": "tsx scripts/simulate-remi.ts",
+    "simulate:tablic": "tsx scripts/simulate-tablic.ts"
   },
   "dependencies": {
     "@zandar/shared-types": "workspace:*"

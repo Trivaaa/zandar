@@ -3648,3 +3648,56 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Provjereno:** server 522 testa + 7 novih (`quickplaySeat.test.ts`), typecheck servera i weba, lint `RoomScreen` na osnovici (3 zatečene greške). Lokalni server: dva Bela zahtjeva istog `guestId`-a dala su isto sjedište i isti token (log `🔁`), drugi igrač se spojio normalno (`🤝`), zahtjev poslije prozora otvara nov sto, a sto `playing` ima igrača jednom + drugog čovjeka + 2 bota.
 
 **Izdanje:** server pomaže odmah, i aplikaciji 1.6.1, bez novog paketa. Klijentski dio stiže na web deployem, a u aplikaciju tek sa `versionCode 22`. **Nije provjereno:** uređaj, pravi tok kraja partije u pregledaču. Poslije produkcije provjeriti u PostHogu da `match_started` istog igrača u istoj sekundi padne na ~0.
+
+## 276. Tablić — spec v0.1 (9.12.2026, `docs/tablic-spec`)
+
+Vlasnik hoće Tablić kao pravu igru. Lažna vrata su za 30 dana pokazala 2.424 igrača koji su vidjeli karticu, 382 dodira (16 %; Remi prije izdanja 26 %) i 32 prijave (PostHog, samo produkcija). Spec je u `docs/tablic-spec.md`, po šablonu Remija i Bele. Najvažnija su tačna lokalna pravila, izgled kao kod ostalih igara, glatki prelazi i tutorijal sa najbitnijim koracima.
+
+**Odluke vlasnika (9.12.2026):**
+1. Ostatak stola dobija zadnji koji je nosio (Pagat kaže djelilac, ali to je rjeđe).
+2. 2 igrača i 4 u parovima; 3 igrača kasnije.
+3. Brza igra do 51, privatni sto 51 ili 101.
+4. Table se broje uvijek, osim zadnjom kartom ruke.
+
+**Prijedlozi koji čekaju potvrdu (P-1…P-9):**
+- igra na desno;
+- bez ponovnog dijeljenja;
+- as 1 ili 11, biran po grupi;
+- nošenje nije obavezno (razlika od Žandara);
+- ostatak djeliocu ako niko nije nosio;
+- jednak zbir znači još jednu ruku;
+- parovi u brzoj igri nasumično;
+- privatni sto podrazumijevano do 101;
+- web i aplikacija.
+
+**Zamke za kod:**
+- Žandarov `capture.ts` daje jednu grupu po potezu i žandara koji čisti sto. Tablić zato dobija svoj `game-core/src/tablic/`, a Žandar se ne dira (HARD RULE 9).
+- `RulesConfig.aceValue` i `allowMultipleDisjointCaptures` postoje u `shared-types`, ali ih motor ne čita.
+- `getSingleWinner` i `findOwnerOfCard` u `scoring.ts` nisu izvezene.
+- Test `tutorials.test.ts` danas tvrdi da `findTutorial("tablic") === null`.
+
+## 277. Tablić — motor, bot i simulacija (faza F2) (9.12.2026, `feat/tablic-core`)
+
+Vlasnik je odgovorio „ok idi dalje", pa su prijedlozi P-1…P-9 upisani kao odluke 5–13 (`docs/tablic-spec.md` v0.2), a motor je napisan po šablonu Remija. Žandar kod nije diran.
+
+**Šta je napravljeno:**
+- `packages/shared-types/src/tablic.ts`: `TablicRules`, stanje samo za server, `TablicPlayerView`, `TablicAction { cardId, captureIds }`, `TablicPace`, payload.
+- `packages/game-core/src/tablic/`:
+  - `config`: `DEFAULT_TABLIC_RULES`, uz svaku vrijednost oznaka odluke.
+  - `capture`: podjela izabranih karata stola u odvojene grupe sa zbirom jednakim odigranoj karti; as 1 ili 11 po grupi; sva najveća nošenja poredana od najboljeg; `tablicClearValues` za rizik table.
+  - `match`: dijeljenje, potez, tabla (bez table zadnjom kartom ruke), nova podjela, ostatak zadnjem koji je nosio (bez nošenja djeliocu), obračun, cilj i jednak zbir.
+  - `view`: pogled bez špila i tuđih ruku, automatski potez.
+  - `pace`, `bot`, `simulate`, `testkit`.
+- Skripta `simulate:tablic`.
+
+**Mjerenja:** 10.000 mečeva × 1 na 1 i 2 na 2 × do 51 i do 101 bez ijedne greške. Brza igra traje medijan 14,9 min (1 na 1) i 12,2 min (2 na 2); partija do 101 traje 21,6–29,6 min. Tabela je u specu, u sekciji „Nalaz simulacije".
+
+**Testovi:** game-core 724 + 6 novih za bota (39 za Tablić), typecheck `game-core` i `shared-types` čist. Lint za `game-core` nije pušten, jer `eslint` nije instaliran u paketu.
+
+**Zamke:**
+- Odigrani as u praksi uvijek može kao 11: as na stolu sam čini grupu od 11. Zato „jedna vrijednost po potezu" nikad ne odbija nošenje koje igrač očekuje.
+- Prvi test je pogrešno računao špil poslije dijeljenja (52 − 4 − 12 = 36, a ne 40). Motor je bio tačan.
+- Bot protiv „početnika" pobjeđuje 85 %. Prije izdanja treba oslabiti protivnika u brzoj igri.
+
+**Sljedeće:** F1 tabla `UI_Tablic` i F3 server (`TablicTables`, `tablic:action`, `GAME_IDS`).
+

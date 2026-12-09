@@ -1238,3 +1238,5 @@ export * from "./ads";
 // Remi — tipovi stanja i pogleda (docs/remi-spec.md).
 export * from "./remi";
 export * from "./remiHouse";
+// Tablić — tipovi stanja i pogleda (docs/tablic-spec.md).
+export * from "./tablic";
