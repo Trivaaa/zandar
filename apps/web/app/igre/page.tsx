@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GAMES } from "@/lib/games";
-import { GAME_GUIDES, hasGameGuide, publicMetadata } from "@/lib/seo";
+import { GAME_GUIDES, hasGameGuide, publicMetadata, rulesPath } from "@/lib/seo";
 import { sr } from "@/lib/sr";
 
 export const metadata = publicMetadata("Kartaške igre online i pravila | Kartaonica", "Izaberi dostupnu kartašku igru, pročitaj pravila ili napravi sto za prijatelje. Pogledaj i koje igre pripremamo.", "/igre");
@@ -19,7 +19,7 @@ export default function GamesPage() {
             return <article key={game.slug} className="rounded-token-lg border border-white/20 p-6 space-y-4">
               <h3 className="text-2xl font-bold"><Link href={`/igre/${game.slug}`} className="text-accent underline">{guide.name} online</Link></h3>
               <p className="text-muted">{guide.players}{game.beta ? " · Beta" : ""}</p><p>{guide.summary}</p>
-              <Link href={game.slug === "remi" ? "/igre/remi/pravila" : `/pravila/${game.slug}`} className="inline-block underline">{guide.rulesTitle}</Link>
+              <Link href={rulesPath(game.slug)} className="inline-block underline">{guide.rulesTitle}</Link>
             </article>;
           })}
         </div>

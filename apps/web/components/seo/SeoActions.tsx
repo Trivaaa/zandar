@@ -6,7 +6,7 @@ import type { GameId } from "@zandar/shared-types";
 import { gameGuidePlayPath } from "@/lib/routes";
 import { sr } from "@/lib/sr";
 import { track } from "@/lib/track";
-import { searchEntrySource } from "@/lib/seoAttribution";
+import { navigationType, seoEntry } from "@/lib/seoAttribution";
 
 export function SeoActions({ game, path }: { game: GameId; path: string }) {
   return <div className="flex flex-wrap gap-3">
@@ -31,13 +31,14 @@ export function SeoPageView({ game, path }: { game: GameId; path: string }) {
   useEffect(() => {
     if (seen.current === path) return;
     seen.current = path;
-    const navigation = performance.getEntriesByType("navigation")[0];
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     const entryUrl = navigation?.name ?? window.location.href;
-    const isEntry = !entryTracked && new URL(entryUrl).pathname.replace(/\/$/, "") === path;
-    if (isEntry) entryTracked = true;
+    const firstPage = !entryTracked && new URL(entryUrl).pathname.replace(/\/$/, "") === path;
+    if (firstPage) entryTracked = true;
+    const { isEntry, source } = seoEntry(firstPage, entryUrl, document.referrer);
     track("seo_page_viewed", {
-      game, path, is_entry: isEntry,
-      entry_source: isEntry ? searchEntrySource(entryUrl, document.referrer) : "internal",
+      game, path, is_entry: isEntry, entry_source: source,
+      navigation_type: firstPage ? navigationType(navigation?.type) : "client",
     });
   }, [game, path]);
   return null;

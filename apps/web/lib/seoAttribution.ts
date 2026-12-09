@@ -10,3 +10,21 @@ export function searchEntrySource(url: string, referrer: string): "organic_searc
     return "referral";
   } catch { return "direct_or_unknown"; }
 }
+
+export type EntrySource = ReturnType<typeof searchEntrySource>;
+
+/**
+ * The first guide page of a document is a site entry only when the visitor
+ * came from outside: a new tab or reload from our own pages is `internal`.
+ */
+export function seoEntry(firstPage: boolean, url: string, referrer: string): { isEntry: boolean; source: EntrySource } {
+  if (!firstPage) return { isEntry: false, source: "internal" };
+  const source = searchEntrySource(url, referrer);
+  return { isEntry: source !== "internal", source };
+}
+
+export type NavigationKind = "navigate" | "reload" | "back_forward" | "prerender" | "unknown" | "client";
+
+export function navigationType(type: string | undefined): NavigationKind {
+  return type === "navigate" || type === "reload" || type === "back_forward" || type === "prerender" ? type : "unknown";
+}

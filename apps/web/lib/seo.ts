@@ -14,7 +14,10 @@ export function canIndexSite(env = {
   return env.app === "production" && env.vercel !== "preview" && env.vercel !== "development" && env.platform !== "native";
 }
 
-export function publicMetadata(title: string, description: string, path: string, available = true): Metadata {
+export const DEFAULT_OG_IMAGE = "/og-share.jpg";
+
+export function publicMetadata(title: string, description: string, path: string, available = true, image = DEFAULT_OG_IMAGE): Metadata {
+  const imageUrl = `${SITE_URL}${image}`;
   return {
     title,
     description,
@@ -23,11 +26,18 @@ export function publicMetadata(title: string, description: string, path: string,
     openGraph: {
       title, description, url: `${SITE_URL}${path}`, type: "website", locale: "bs_BA",
       siteName: "Kartaonica",
-      images: [{ url: `${SITE_URL}/og-share.jpg`, width: 1200, height: 630, alt: "Kartaonica — kartaške igre online" }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: "Kartaonica — kartaške igre online" }],
     },
-    twitter: { card: "summary_large_image", title, description, images: [`${SITE_URL}/og-share.jpg`] },
+    twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
   };
 }
+
+type GameGuideInfo = {
+  name: string; players: string; rulesTitle: string; description: string; intro: string; summary: string;
+  rulesDescription: string; screenshot: string | null;
+  /** Share image (1200×630) from scripts/capture-guide-shots.mjs; null → /og-share.jpg. */
+  ogImage: string | null;
+};
 
 export const GAME_GUIDES = {
   remi: {
@@ -37,6 +47,7 @@ export const GAME_GUIDES = {
     summary: "U Remiju svako igra za sebe. Kombinacije se polažu na sto, a karte koje ostanu u ruci donose kaznene bodove. Na privatnom stolu možete odabrati kućna pravila; vodič prikazuje podrazumijevanu varijantu Kartaonice.",
     rulesDescription: "Pravila Remija na Kartaonici: nizovi, grupe, otvaranje, džokeri, prilaganje karata i bodovanje. Provjeri i kućna pravila svog stola.",
     screenshot: null,
+    ogImage: null,
   },
   raub: {
     name: "Raub", players: "2–4 igrača", rulesTitle: "Pravila Rauba",
@@ -45,6 +56,7 @@ export const GAME_GUIDES = {
     summary: "U Raubu svako igra za sebe. Kreće se od 11 ili 21 boda, a uzeti štihovi smanjuju rezultat. Nosilac aduta preuzima obavezu: ako ne uzme dovoljno štihova, dobija kaznene bodove.",
     rulesDescription: "Pravila Rauba s primjerima: Raub, Moja, Štih, zamjena karata, obavezno nadjačavanje, refa i računanje bodova.",
     screenshot: "/games/raub.webp",
+    ogImage: "/games/raub/og.jpg",
   },
   zandar: {
     name: "Žandar", players: "2 ili 4 igrača", rulesTitle: "Pravila Žandara",
@@ -53,6 +65,7 @@ export const GAME_GUIDES = {
     summary: "Žandar se igra standardnim špilom od 52 karte. Karte sa stola kupiš istim rangom ili odgovarajućim zbirom, a žandar kupi cijeli sto. U četvoro partneri skupljaju zajedničke bodove.",
     rulesDescription: "Kako se igra Žandar: vrijednosti karata, skupljanje istim rangom i zbirom, obavezno skupljanje, kraj ruke i bodovanje s primjerima.",
     screenshot: "/games/zandar.webp",
+    ogImage: null,
   },
   bela: {
     name: "Bela", players: "4 igrača · dva tima", rulesTitle: "Pravila Bele (belota)",
@@ -61,6 +74,7 @@ export const GAME_GUIDES = {
     summary: "Bela, poznata i kao belot, igra se sa 32 karte u dva tima. Zovete adut, prijavljujete zvanja i skupljate bodove kroz osam štihova. Ovdje su opisana pravila varijante koja se igra na Kartaonici.",
     rulesDescription: "Pravila Bele i belota na Kartaonici: jačina karata, izbor aduta, zvanja, bela, obavezno nadjačavanje, pad i bodovanje.",
     screenshot: "/games/bela.webp",
+    ogImage: null,
   },
   poker: {
     name: "Poker", players: "2–4 igrača", rulesTitle: "Pravila Pokera",
@@ -69,8 +83,9 @@ export const GAME_GUIDES = {
     summary: "Od svojih i zajedničkih karata sastavljaš najbolju kombinaciju od pet karata. Između otkrivanja zajedničkih karata igrači prate ulog, podižu ga ili odustaju.",
     rulesDescription: "Pravila Texas Hold’em pokera na Kartaonici: tok ruke, ulozi, zajedničke karte i jačina kombinacija. Igra sa virtuelnim žetonima.",
     screenshot: "/games/poker.webp",
+    ogImage: null,
   },
-} satisfies Record<GameId, object>;
+} satisfies Record<GameId, GameGuideInfo>;
 
 export function hasGameGuide(slug: string): slug is GameId {
   return Object.prototype.hasOwnProperty.call(GAME_GUIDES, slug);
@@ -80,13 +95,78 @@ export function gameIsLive(slug: string, games: readonly GameConfig[] = GAMES): 
   return games.some((game) => game.slug === slug && game.status === "live");
 }
 
-export function indexablePaths(games: readonly GameConfig[] = GAMES): string[] {
+/** Remi came after the `/pravila/<igra>` pages already existed, so its rules live under `/igre`. */
+export function rulesPath(game: GameId): string {
+  return game === "remi" ? "/igre/remi/pravila" : `/pravila/${game}`;
+}
+
+export function gamePath(game: GameId): string {
+  return `/igre/${game}`;
+}
+
+/**
+ * Guides beyond the game page and its rules. One list drives the sitemap,
+ * the "Vodiči" block on every guide page and the tests.
+ */
+export type GuidePage = { game: GameId; path: string; label: string };
+export const GUIDE_PAGES: readonly GuidePage[] = [
+  { game: "raub", path: "/igre/raub/bodovanje", label: "Bodovanje u Raubu" },
+  { game: "zandar", path: "/igre/zandar/bodovanje", label: "Bodovanje u Žandaru" },
+  { game: "bela", path: "/igre/bela/sa-prijateljima", label: "Bela s prijateljima" },
+];
+
+export function guidePagesFor(game: GameId, pages: readonly GuidePage[] = GUIDE_PAGES): GuidePage[] {
+  return pages.filter((page) => page.game === game);
+}
+
+export function indexablePaths(games: readonly GameConfig[] = GAMES, pages: readonly GuidePage[] = GUIDE_PAGES): string[] {
   const paths = ["/", "/igre", "/pravila", "/o-nama", "/privatnost", "/uslovi", "/delete-account"];
   for (const game of games) {
     if (game.status !== "live" || !hasGameGuide(game.slug)) continue;
-    paths.push(`/igre/${game.slug}`, game.slug === "remi" ? "/igre/remi/pravila" : `/pravila/${game.slug}`);
-    if (game.slug === "zandar") paths.push("/igre/zandar/bodovanje");
-    if (game.slug === "bela") paths.push("/igre/bela/sa-prijateljima");
+    paths.push(gamePath(game.slug), rulesPath(game.slug), ...guidePagesFor(game.slug, pages).map((page) => page.path));
   }
   return paths;
+}
+
+export type Crumb = { name: string; path: string };
+
+/** Same trail as the visible „Putanja" on guide pages. */
+export function guideCrumbs(game: GameId, title: string, path: string): Crumb[] {
+  const crumbs: Crumb[] = [{ name: "Kartaonica", path: "/" }, { name: "Igre", path: "/igre" }, { name: GAME_GUIDES[game].name, path: gamePath(game) }];
+  if (path !== gamePath(game)) crumbs.push({ name: title, path });
+  return crumbs;
+}
+
+export function breadcrumbJsonLd(crumbs: readonly Crumb[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem", position: index + 1, name: crumb.name, item: `${SITE_URL}${crumb.path === "/" ? "" : crumb.path}`,
+    })),
+  };
+}
+
+export function videoGameJsonLd(game: GameId) {
+  const guide = GAME_GUIDES[game];
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    name: guide.name,
+    url: `${SITE_URL}${gamePath(game)}`,
+    description: guide.description,
+    genre: "Kartaška igra",
+    gamePlatform: ["Web pregledač", "Android"],
+    applicationCategory: "GameApplication",
+    operatingSystem: "Web, Android",
+    inLanguage: ["bs", "hr", "sr"],
+    ...(guide.screenshot ? { image: `${SITE_URL}${guide.screenshot}` } : {}),
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+    publisher: { "@type": "Organization", name: "Kartaonica", url: SITE_URL },
+  };
+}
+
+/** `</script>` inside a string must not close the tag. */
+export function jsonLdText(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }

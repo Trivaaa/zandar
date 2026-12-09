@@ -3648,3 +3648,40 @@ Odluke o oglasima su iste kao prije: ista pravila, a za odluke u trenutku (inter
 **Provjereno:** server 522 testa + 7 novih (`quickplaySeat.test.ts`), typecheck servera i weba, lint `RoomScreen` na osnovici (3 zatečene greške). Lokalni server: dva Bela zahtjeva istog `guestId`-a dala su isto sjedište i isti token (log `🔁`), drugi igrač se spojio normalno (`🤝`), zahtjev poslije prozora otvara nov sto, a sto `playing` ima igrača jednom + drugog čovjeka + 2 bota.
 
 **Izdanje:** server pomaže odmah, i aplikaciji 1.6.1, bez novog paketa. Klijentski dio stiže na web deployem, a u aplikaciju tek sa `versionCode 22`. **Nije provjereno:** uređaj, pravi tok kraja partije u pregledaču. Poslije produkcije provjeriti u PostHogu da `match_started` istog igrača u istoj sekundi padne na ~0.
+
+## 276. SEO talas 1: Raub u dubinu, registar vodiča, JSON-LD i snimke iz motora (9.12.2026, `feat/seo-guides`)
+
+**Povod:** za 3 dana poslije objave SEO stranica (6.12.) pretraga je davala ~6,9 novih web igrača dnevno, prije ~4,2. Cijeli prirast su nosile stranice igara, najviše `/igre/raub`, a 21 od 22 posjetioca iz pretrage je zaigrao. Search Console je tada vidio samo početnu kao indeksiranu, a pretraga „kartaonica" je rasla 224 % (brend, ne SEO). Stranice igara su imale ~240 riječi i jednu sliku. Vlasnik je odobrio plan u talasima (Raub, Remi, Bela, Žandar): Raub bez geografije varijanti, a Žandar dobija poređenje sa Tablićem uz njegovu provjeru.
+
+**Osnova (važi za sve igre):**
+- `lib/seo.ts`: `GUIDE_PAGES` je jedan spisak podstranica (sitemap, blok „Vodiči za …" u `GameGuide`, testovi). `rulesPath()` zamjenjuje pet ručnih Remi izuzetaka. `publicMetadata` prima sliku za dijeljenje, a `GAME_GUIDES` ima `ogImage`.
+- JSON-LD: `BreadcrumbList` prati vidljivu putanju, `VideoGame` je na glavnoj stranici igre. `jsonLdText` mijenja `<` u `\u003c`, pa tekst ne može zatvoriti `<script>`.
+- `GuideFigure`: obična `<img>` (izvoz za aplikaciju nema `next/image`), lijeno učitavanje, `width`/`height` iz stvarne snimke (720×1366). Na telefonu je slika široka 17rem, inače bi jedna snimka telefona zauzela cijeli ekran.
+- Mjerenje: `seo_page_viewed` je ranije označavao kao ulaz i novi tab ili osvježavanje sa naših stranica (`is_entry=true`, `entry_source=internal`, 11 takvih od 6. do 9.12.). Nije bila greška u izvoru, nego u značenju „ulaza". Sad `seoEntry()` vraća ulaz samo za dolazak spolja, a događaj nosi i `navigation_type`.
+- `scripts/capture-guide-shots.mjs`: Chrome preko CDP-a (ugrađeni `WebSocket` u Node 22, bez novih zavisnosti), telefon 390×740 @2x iz `Emulation.setDeviceMetricsOverride` (zamka sa ~500 px na Windowsu), `sharp` kroz isti loader kao `build-icons.mjs`. Prije snimka uklanja Next indikator i ponudu „Instaliraj Kartaonicu": headless Chrome dobija `beforeinstallprompt`, pa je traka prekrivala ruku. Opcija `clip` isijeca dio ekrana.
+
+**Raub:**
+- `/igre/raub` sa ~240 na ~1100 riječi (`components/seo/guides/RaubGuide.tsx`): pet koraka, tabela Raub/Moja/Štih, refa, šest savjeta, „Raub se ne igra svugdje isto" (razlike iz tabele u speci i odluke 25, bez geografije), osam čestih pitanja i tri snimke.
+- Nova `/igre/raub/bodovanje` (~700 riječi): tabela bodova, pet primjera i stvarna ruka poslije refe (isječak tabele ruke, jer je gornji okvir iz ugla igrača koji nije igrao).
+- `/pravila/raub`: dvije snimke i link na bodovanje.
+- Slika za dijeljenje `public/games/raub/og.jpg`.
+- Sjeme u `/dev/raub?s=handEnd` ne mijenja stanje: svih 7 proba je dalo istu ruku 9. Nije istraživano, jer je ta ruka dobar primjer.
+
+**Testovi:** `lib/seo.test.ts` +6:
+- registar i sitemap (igra koja nije živa nestaje sa svim podstranicama, bez duplikata);
+- `rulesPath`;
+- JSON-LD (putanja i bijeg iz `<script>`);
+- ulaz i atribucija;
+- tvrdnje sa stranice protiv `DEFAULT_RAUB_RULES`;
+- svaka brojka iz primjera bodovanja kroz `raubScoreDelta` i `raubPlacements`.
+
+**Provjereno:**
+- web 495/495 testova, typecheck, lint na osnovici (4 zatečene greške u `JoinFlow`/`RoomScreen`);
+- `next build --webpack` sa produkcijskim `APP_ENV` i prekidačima: `/igre/raub` 1121 riječ, `/igre/raub/bodovanje` 699, `/pravila/raub` 943, po jedan H1, canonical, JSON-LD se parsira, sitemap 20 adresa;
+- cijele stranice na 390 i 1440 px bez horizontalnog prelijevanja, sve slike učitane;
+- `build:mobile` prolazi (nove stranice su statične).
+
+Snimke su teške 35–65 KB, kraj ruke 15 KB, `og.jpg` 38 KB.
+
+**Nije provjereno:** staging i produkcija, Rich Results Test, prikaz linka na Facebooku. Savjete za početnike treba da pročita vlasnik prije produkcije.
+

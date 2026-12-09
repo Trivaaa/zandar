@@ -1,12 +1,14 @@
+import Link from "next/link";
 import { RULES_COPY } from "@/lib/rulesPages";
 import { notFound } from "next/navigation";
 import { GameGuide, GuideHeading, GuideSection } from "@/components/seo/GameGuide";
+import { GuideFigure } from "@/components/seo/GuideFigure";
 import { ZandarRulesBody } from "@/components/ZandarRules";
 import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { BelaRulesBody } from "@/components/bela/BelaRules";
 import { RemiRulesBody } from "@/components/remi/RemiRules";
 import { PokerRulesBody } from "@/components/poker/PokerRules";
-import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata } from "@/lib/seo";
+import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata, rulesPath } from "@/lib/seo";
 
 export const dynamicParams = false;
 export function generateStaticParams() { return Object.keys(GAME_GUIDES).map(slug => ({ slug })); }
@@ -16,7 +18,7 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   if (!hasGameGuide(slug)) return {};
   const guide = GAME_GUIDES[slug];
-  return publicMetadata(`${guide.rulesTitle} — kako se igra | Kartaonica`, guide.rulesDescription, slug === "remi" ? "/igre/remi/pravila" : `/pravila/${slug}`, gameIsLive(slug));
+  return publicMetadata(`${guide.rulesTitle} — kako se igra | Kartaonica`, guide.rulesDescription, rulesPath(slug), gameIsLive(slug), guide.ogImage ?? undefined);
 }
 
 export default async function RulesPage({ params }: Props) {
@@ -24,13 +26,18 @@ export default async function RulesPage({ params }: Props) {
   if (!hasGameGuide(slug)) notFound();
   const guide = GAME_GUIDES[slug];
   const Body = { remi: RemiRulesBody, zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody }[slug];
-  return <GameGuide game={slug} title={guide.rulesTitle} intro={`Pravila varijante koja se igra na Kartaonici. ${guide.summary}`} path={slug === "remi" ? "/igre/remi/pravila" : `/pravila/${slug}`}>
+  return <GameGuide game={slug} title={guide.rulesTitle} intro={`Pravila varijante koja se igra na Kartaonici. ${guide.summary}`} path={rulesPath(slug)}>
     <Body SectionTitle={GuideHeading} />
     {slug !== "remi" && <GuideSection title="Česta pitanja">{RULES_COPY[slug].faq.map(({q,a}) => <div key={q}><h3 className="font-bold">{q}</h3><p>{a}</p></div>)}</GuideSection>}
+    {slug === "raub" && <GuideSection title="Kako to izgleda za stolom">
+      <GuideFigure src="/games/raub/licitacija.webp" alt="Raub licitacija: djelilac na prvoj karti bira Refa, Dalje ili Raub prije nego vidi svoje karte" caption="Djelilac na prvoj karti bira prije nego vidi svoje karte." />
+      <GuideFigure src="/games/raub/stih.webp" alt="Štih u Raubu: karte koje igrač ne smije baciti su zatamnjene" caption="Obavezno nadjačavanje: karte koje ne smiješ baciti su zatamnjene." />
+    </GuideSection>}
     {slug === "raub" && <GuideSection title="Primjeri bodovanja Rauba">
       <p><strong>Uspješan Raub:</strong> imaš 11 bodova, nosiš adut i uzmeš dva štiha. Rezultat se smanjuje za 2 i ostaje ti 9.</p>
       <p><strong>Neispunjena obaveza:</strong> imaš 11 bodova, kažeš „Moja”, ali uzmeš samo jedan štih. Umjesto smanjenja dobijaš kaznu +3, pa ideš na 14.</p>
       <p><strong>Poslije refe:</strong> u ruci s Raubom ili Mojom dva štiha skidaju 4 boda. I kazna se udvostručuje: +3 postaje +6. Ruka sa „Štihom” ne troši refu.</p>
+      <p>Svi slučajevi sa primjerima su u <Link href="/igre/raub/bodovanje" className="text-accent underline">bodovanju Rauba</Link>.</p>
     </GuideSection>}
     {slug === "zandar" && <GuideSection title="Primjeri skupljanja karata">
       <p>Na stolu su 7, 3 i kralj. Desetkom možeš pokupiti 7 i 3, jer daju zbir 10. Kralj ostaje na stolu.</p>

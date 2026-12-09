@@ -21,7 +21,7 @@ Događaji prolaze kroz postojeći produkcijski gate u `track()`:
 
 | Događaj | Polja | Svrha |
 | --- | --- | --- |
-| `seo_page_viewed` | `game`, `path`, `is_entry`, `entry_source` | Prikaz vodiča; `is_entry=true` za stranicu ulaska u dokument |
+| `seo_page_viewed` | `game`, `path`, `is_entry`, `entry_source`, `navigation_type` | Prikaz vodiča; `is_entry=true` samo kad je to prva stranica dokumenta **i** posjetilac nije došao sa naših stranica (od 9.12.2026; ranije je i novi tab ili osvježavanje sa kartaonica.com bio „ulaz" sa `entry_source=internal`). `navigation_type`: `navigate`, `reload`, `back_forward`, `prerender`, `unknown` za prvu stranicu, `client` za prelaz unutar aplikacije |
 | `seo_cta_clicked` | `game`, `path`, `action=quick_play/private_room` | Klik na igranje ili privatni sto |
 
 Izvor `organic_search` je procjena iz prepoznatog referrer hosta. UTM i poznati oglasni identifikatori imaju prednost i daju `campaign`. Bez referrera koristi se `direct_or_unknown`, nikad automatski organski promet. Ne šaljemo upit pretrage, pun referrer niti sadržaj URL parametara. Lista pretraživačkih domena je ograničena; drugi izvori ostaju `referral`.
@@ -62,3 +62,12 @@ Izdanje je izdvojeno iz produkcijske grane `cd42feb`, jer radni checkout za prvo
 SEO događaji su tipizirani lokalno u web paketu (`lib/seoEvents.ts`), bez izmjene zajedničkih paketa. Izdanje mijenja samo `apps/web` i ovu dokumentaciju: prema `railway.json` ne pokreće serverski deploy. Nema izmjena Android/iOS datoteka, builda APK/AAB-a ni objave mobilne aplikacije.
 
 Završna provjera ovog izdanja: 483/483 web testova, web typecheck, ESLint i produkcijski webpack build prolaze. Provjereno je 17 javnih URL-ova bez JavaScripta, postojeći kanonski URL-ovi pravila, sitemap, privatne noindex stranice i 404. Browser provjera prolazi na 320, 390 i 1440 px; presretnuti zahtjevi potvrđuju pravilan izbor Rauba, Žandara, Bele i privatnog stola. Ova objava ne uključuje mobilni build. Ranije navedena provjera mobilnog exporta pripada prvobitnoj implementaciji, ne ovom izdanju.
+
+## Talasi dubine (od 9.12.2026)
+
+Plan: svaka igra dobija glavnu stranicu od ~1000 riječi i podstranice za konkretne pretrage, uz snimke iz pravog motora. Objava ide igru po igru: Raub, pa Remi, Bela i Žandar. Svaka brojka sa stranice ima test u `lib/seo.test.ts` protiv game-core.
+
+- **Registar:** `GUIDE_PAGES` u `lib/seo.ts` (sitemap, blok „Vodiči za …" i testovi), `rulesPath()` (Remi ostaje na `/igre/remi/pravila`).
+- **JSON-LD:** `BreadcrumbList` na svim vodičima, `VideoGame` na glavnoj stranici igre (`components/seo/JsonLd.tsx`). Bez FAQPage.
+- **Snimke:** `apps/web/scripts/capture-guide-shots.mjs` (uz `next dev -p 3217`) snima `/dev/<igra>?s=…` u `public/games/<igra>/*.webp` i sliku za dijeljenje `og.jpg`. `--try <folder> <url…>` služi za probne snimke.
+- **Talas 1 — Raub:** `/igre/raub` (sadržaj `components/seo/guides/RaubGuide.tsx`), nova `/igre/raub/bodovanje`, snimke na `/pravila/raub`.

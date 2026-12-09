@@ -1,9 +1,13 @@
 import { notFound } from "next/navigation";
 import { isUpcomingGameSlug } from "@zandar/shared-types";
 import { TeaserScreen } from "@/components/teaser/TeaserScreen";
+import type { ReactNode } from "react";
+import type { GameId } from "@zandar/shared-types";
 import { GameGuide, GuideSection } from "@/components/seo/GameGuide";
+import { RaubGuide } from "@/components/seo/guides/RaubGuide";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GAMES } from "@/lib/games";
-import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata } from "@/lib/seo";
+import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata, videoGameJsonLd } from "@/lib/seo";
 import { sr } from "@/lib/sr";
 
 export const dynamicParams = false;
@@ -11,11 +15,14 @@ export const dynamicParams = false;
 export function generateStaticParams() { return GAMES.map(({ slug }) => ({ slug })); }
 type Props = { params: Promise<{ slug: string }> };
 
+/** Games with a full guide; the rest keep the short generic sections below. */
+const GUIDE_BODY: Partial<Record<GameId, () => ReactNode>> = { raub: RaubGuide };
+
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   if (hasGameGuide(slug) && gameIsLive(slug)) {
     const guide = GAME_GUIDES[slug];
-    return publicMetadata(`${guide.name} online — igraj s prijateljima | Kartaonica`, guide.description, `/igre/${slug}`);
+    return publicMetadata(`${guide.name} online — igraj s prijateljima | Kartaonica`, guide.description, `/igre/${slug}`, true, guide.ogImage ?? undefined);
   }
   if (!isUpcomingGameSlug(slug)) return {};
   return publicMetadata(`${sr.games[slug].name} — u pripremi | Kartaonica`, `${sr.games[slug].status} ${sr.games[slug].body}`, `/igre/${slug}`, false);
@@ -36,6 +43,8 @@ export default async function GamePage({ params }: Props) {
         alt={`${guide.name}: prikaz karata i stola u Kartaonici`} className="w-full h-auto" />
       <figcaption className="px-4 py-3 text-sm text-muted">Prikaz igre {guide.name} na Kartaonici.</figcaption>
     </figure>}
+    <JsonLd data={videoGameJsonLd(slug)} />
+    {GUIDE_BODY[slug]?.() ?? <>
     <GuideSection title={`Kako se igra ${guide.name}?`}><p>{guide.summary}</p></GuideSection>
     <GuideSection title="Brza partija ili sto za društvo">
       <p><strong>Brza igra:</strong> odaberi „Igraj {guide.name}”, unesi nadimak ako se traži i uđi za javni sto. Za brzu partiju ne moraš unaprijed okupiti cijelu ekipu.</p>
@@ -50,5 +59,6 @@ export default async function GamePage({ params }: Props) {
       <h3 className="font-bold">Mogu li prvo pročitati pravila?</h3>
       <p>Da. Pravila ispod objašnjavaju varijantu koja se igra na Kartaonici. I za stolom možeš otvoriti pravila iz menija.</p>
     </GuideSection>
+    </>}
   </GameGuide>;
 }
