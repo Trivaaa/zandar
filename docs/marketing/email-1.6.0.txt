@@ -1,0 +1,48 @@
+Naslov: Remi je sad i na telefonu — ažuriraj na 1.6.0
+Preheader: Kartaonica 1.6.0: Remi u aplikaciji i jednostavnija početna.
+
+Zdravo,
+
+Remi se nikad ne igra „samo jednu ruku". Zato smo ga spakovali u aplikaciju: od danas ga igraš u autobusu, na pauzi ili na kauču, uz Žandar, Raub, Belu i Poker.
+
+REMI, KAKO SE IGRA KOD NAS
+♠ 2 do 4 igrača, otvaranje 51, džokeri i bacanje na kraju poteza.
+♣ Kućna pravila biraš ti: 3, 5 ili 7 ruku, otvaranje 51 ili 41, i šta smije džoker.
+♥ Dvije minute za potez dok ne otvoriš, pa ruku slažeš na miru.
+♦ Sto ti pokaže gdje karta može: „Dodaj" ili „Uzmi džokera". Ako ne može, kaže i zašto.
+
+Remi je još u beti. Ako nešto zapne, javi nam iz igre ili samo odgovori na ovaj mejl. Svaku poruku čitamo.
+
+Igraj Remi na telefonu:
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dremi_launch%26utm_content%3Dmain_cta
+
+ili igraj na webu, bez instalacije:
+https://kartaonica.com/?igra=remi&utm_source=newsletter&utm_medium=email&utm_campaign=remi_launch&utm_content=web_cta
+
+VEĆ IMAŠ APLIKACIJU? AŽURIRAJ NA 1.6.0
+Remi i sve novo ispod stižu samo sa novom verzijom. Otvori Google Play, potraži Kartaonica i dodirni Ažuriraj:
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dremi_launch%26utm_content%3Dupdate
+Ne vidiš dugme Ažuriraj? Probaj ponovo sutra. Play novu verziju ne pokaže svima u istom trenutku.
+
+JOŠ U 1.6.0
+- Dva dugmeta, nula dileme. Svaka igra na početnoj ima „Igraj" (brzo sjedi za sto) i „Napravi sto" (pozovi svoje društvo).
+- Raub i Bela: zadnji štih se vidi. Ruka koja odlučuje partiju sad ostane na stolu, pa tek onda stiže rezultat.
+- Gomila sitnica koje ste nam prijavili. Hvala vam!
+
+REMI JE BOLJI U DRUŠTVU
+Proslijedi ovaj mejl ekipi ili im pošalji kartaonica.com:
+https://kartaonica.com/?utm_source=newsletter&utm_medium=email&utm_campaign=remi_launch&utm_content=invite
+Onda dodirni „Napravi sto", izaberi Remi i pošalji im poziv. Ko kasni, miješa.
+
+Imaš ideju ili nešto ne radi? Samo odgovori na ovaj mejl.
+
+Vidimo se za stolom,
+Ekipa Kartaonice
+
+Kartaonica na telefonu (Google Play):
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dremi_launch%26utm_content%3Dbadge
+
+--
+Kartaonica · kartaonica.com · Žandar, Raub, Bela, Poker i Remi
+Ovaj mejl dobijaš jer imaš nalog na Kartaonici ili si se prijavio/la za vijesti.
+Ne želiš više ovakve poruke? Odjavi se jednim klikom: {{{RESEND_UNSUBSCRIBE_URL}}}

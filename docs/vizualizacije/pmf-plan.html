@@ -132,7 +132,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 }
 </style>
 
-<nav class="views" aria-label="Stranice"><a href="#">Put do PMF-a</a><a href="#ab-push">A/B: dozvola za obavještenja</a></nav>
+<nav class="views" aria-label="Stranice"><a href="#">Put do PMF-a</a><a href="#ab-push">A/B: dozvola za obavještenja</a><a href="#mejl">Mejl: statistika</a><a href="#ios">iOS lista i ocjene</a></nav>
 <div class="wrap" id="view-pmf">
 
 <header>
@@ -140,8 +140,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <h1>Put do PMF-a</h1>
   <p class="lede">Tri cilja, ovim redom: prvo dokazati da se igrači vraćaju, pa da se do njih može doći po razumnoj cijeni, pa da zarađuju više nego što koštaju. Sljedeća kapija se ne otvara dok prethodna nije prošla.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-    <span class="now"><span class="chip-dot" aria-hidden="true"></span>Sada: faza 1 · mjerenje, produkcija zamrznuta od 22.11.</span>
-    <span class="eyebrow">Brojke osvježene <span class="num">27.11.2026. uveče</span> · sljedeće čitanje <span class="num">29.11.</span> (D7 kohorte 22.11.)</span>
+    <span class="now"><span class="chip-dot" aria-hidden="true"></span>Sada: faza 1 · mjerenje, nova verzija na produkciji od 28.11.</span>
+    <span class="eyebrow">Brojke osvježene <span class="num">29.11.2026. u 12:00</span> · sljedeće čitanje <span class="num">30.11.</span> (D7 kohorte 22.11.), presuda D7 <span class="num">3.12.</span></span>
   </div>
 </header>
 
@@ -153,7 +153,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <div class="gate-top"><h3>1 · Prove PMF</h3><span class="state go">U toku</span></div>
       <p class="q">Da li se ljudi koji zaigraju vraćaju?</p>
       <ul><li>Aktivacija: angažman koji vodi u povratak</li><li>Povratak: D1, D7, D30</li></ul>
-      <p class="unlock">Prolazi kad jedna igra na jednoj platformi pređe sve pragove na n ≥ 100, dvije kohorte zaredom, uz Sean Ellis ≥ 40 %.</p>
+      <p class="unlock">Prolazi kad jedna igra na jednoj platformi pređe sve pragove na n ≥ 100, dvije kohorte zaredom, samo iz stvarnog ponašanja igrača.</p>
       <span class="arrow" aria-hidden="true">→</span>
     </div>
     <div class="gate">
@@ -176,7 +176,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <!-- Pragovi -->
 <section aria-labelledby="h-gauges">
   <div class="sec-head"><span class="eyebrow">Kapija 1</span><h2 id="h-gauges">Pragovi PMF-a i gdje smo</h2>
-    <p class="lede">Očitano 27.11.2026. uveče. Povratak se broji samo ako je igrač zaigrao tačno N-ti dan, a baza su igrači koji su odigrali bar jedan meč od 1.11. Prvi dan, prva igra i platforma su dan, igra i platforma prvog meča. Vlasnikov S10e izdvojen. <b>Raub na Androidu</b> je prva grupa koja prelazi D1 na n ≥ 100; D7 te publike stiže od 29.11.</p></div>
+    <p class="lede">Očitano 29.11.2026. u 12:00. Povratak se broji samo ako je igrač zaigrao tačno N-ti dan, a baza su igrači koji su odigrali bar jedan meč od 1.11. Prvi dan, prva igra i platforma su dan, igra i platforma prvog meča. Vlasnikov S10e izdvojen. <b>28.11. od 19:16 do 22:18 PostHog nije primao događaje</b>, baš u večernjem špicu, pa je svaki povratak koji pada na 28.11. donja granica. <b>Raub na Androidu</b> i uz tu rupu prelazi D1 četvrtu kohortu zaredom.</p></div>
   <div class="legend">
     <span><i class="sw" style="background:var(--ok)"></i>iznad praga</span>
     <span><i class="sw" style="background:var(--warn)"></i>na granici</span>
@@ -188,27 +188,27 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <div class="g-head"><span class="t">D1</span><span class="th">prag <b class="num">35 %</b> · industrija ~22 %</span></div>
       <div class="bars">
         <!-- skala 0–100 % -->
-        <div class="bar"><span>Raub app</span><div class="track"><div class="fill ok" style="width:71%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>71 %</b> 91/129</span></div>
-        <div class="bar"><span>Raub web</span><div class="track"><div class="fill warn" style="width:34%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>34 %</b> 127/376</span></div>
-        <div class="bar"><span>Bela app</span><div class="track"><div class="fill ok" style="width:57%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>57 %</b> 30/53</span></div>
-        <div class="bar"><span>Bela web</span><div class="track"><div class="fill bad" style="width:25%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>25 %</b> 31/123</span></div>
-        <div class="bar"><span>Poker app</span><div class="track"><div class="fill ok" style="width:43%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>43 %</b> 18/42</span></div>
-        <div class="bar"><span>Poker web</span><div class="track"><div class="fill bad" style="width:18%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>18 %</b> 15/84</span></div>
-        <div class="bar"><span>Žandar app</span><div class="track"><div class="fill ok" style="width:41%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>41 %</b> 18/44</span></div>
-        <div class="bar"><span>Žandar web</span><div class="track"><div class="fill bad" style="width:10%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>10 %</b> 5/52</span></div>
+        <div class="bar"><span>Raub app</span><div class="track"><div class="fill ok" style="width:68%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>68 %</b> 138/203</span></div>
+        <div class="bar"><span>Raub web</span><div class="track"><div class="fill warn" style="width:32%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>32 %</b> 176/547</span></div>
+        <div class="bar"><span>Bela app</span><div class="track"><div class="fill ok" style="width:53%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>53 %</b> 43/81</span></div>
+        <div class="bar"><span>Bela web</span><div class="track"><div class="fill bad" style="width:23%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>23 %</b> 60/257</span></div>
+        <div class="bar"><span>Poker app</span><div class="track"><div class="fill ok" style="width:47%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>47 %</b> 28/59</span></div>
+        <div class="bar"><span>Poker web</span><div class="track"><div class="fill bad" style="width:18%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>18 %</b> 21/114</span></div>
+        <div class="bar"><span>Žandar app</span><div class="track"><div class="fill ok" style="width:45%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>45 %</b> 24/53</span></div>
+        <div class="bar"><span>Žandar web</span><div class="track"><div class="fill bad" style="width:9%"></div><div class="tick" style="left:35%"></div></div><span class="val num"><b>9 %</b> 5/54</span></div>
       </div>
-      <p class="g-note">Skala 0–100 %. Kohorte 1.–25.11. (Bela od 22.11.). Raub na Androidu po kohortama: 22.–23.11. 64 % (25/39), 24.–25.11. 75 % (58/77) — dvije zaredom iznad praga. Raub na webu: 31 % pa 36 %. I bez igre preko ponoći (povratak tek poslije 6 h) kohorte 24.–25.11. ostaju 71 % / 34 %. Android publika je dobrim dijelom prešla sa web oglasa, pa je samoizabrana.</p>
+      <p class="g-note">Skala 0–100 %. Kohorte 1.–27.11. (Bela od 22.11.); D1 kohorte 27.11. je donja granica zbog rupe 28.11. Raub na Androidu po kohortama: 22.–23.11. 64 % (25/39), 24.–25.11. 75 % (58/77), 26.11. 68 % (23/34), 27.11. najmanje 60 % (24/40). Raub na webu 27.11. 26 % (24/92). Bela na webu 27.11. 15 % (15/97): skok novih igrača tog dana uglavnom je donio oglas 26.11., čiji je D1 samo 9 % (5/53). Rast Bele na webu od 26.11. nije potvrđen. Android publika je dobrim dijelom prešla sa web oglasa, pa je samoizabrana.</p>
     </div>
     <div class="gauge">
       <div class="g-head"><span class="t">D7</span><span class="th">prag <b class="num">15 %</b> · industrija ~4 %</span></div>
       <div class="bars">
         <!-- skala 0–50 % -->
-        <div class="bar"><span>Svi</span><div class="track"><div class="fill ok" style="width:30%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>15 %</b> 23/158</span></div>
-        <div class="bar"><span>Raub</span><div class="track"><div class="fill ok" style="width:48%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>24 %</b> 12/50</span></div>
-        <div class="bar"><span>Poker</span><div class="track"><div class="fill ok" style="width:30%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>15 %</b> 8/53</span></div>
-        <div class="bar"><span>Žandar</span><div class="track"><div class="fill bad" style="width:10%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>5 %</b> 3/55</span></div>
+        <div class="bar"><span>Svi</span><div class="track"><div class="fill ok" style="width:31.2%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>16 %</b> 28/179</span></div>
+        <div class="bar"><span>Raub</span><div class="track"><div class="fill ok" style="width:54.2%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>27 %</b> 16/59</span></div>
+        <div class="bar"><span>Poker</span><div class="track"><div class="fill warn" style="width:27.6%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>14 %</b> 8/58</span></div>
+        <div class="bar"><span>Žandar</span><div class="track"><div class="fill bad" style="width:12.9%"></div><div class="tick" style="left:30%"></div></div><span class="val num"><b>6 %</b> 4/62</span></div>
       </div>
-      <p class="g-note">Skala 0–50 %. Kohorte 1.–19.11., prije oglasa. Raub 12/50 je i dalje trend, ne presuda. Kohorte iz oglasa (od 22.11.) ulaze u D7 od 29.11.; Bela tada dobija prvi D7.</p>
+      <p class="g-note">Skala 0–50 %. Kohorte 1.–21.11., prije oglasa; trend, ne presuda (Raub Android 8/13, Raub web 8/46). <b>Kohorta 22.11. još nije čitljiva:</b> dan 29.11. traje, do podneva se vratilo 1/24 na Androidu i 7/108 na webu. Put do D7 kohorti iz oglasa, donja granica: D3 (22.–25.11.) Raub Android 51 % (59/116), Raub web 19 % (62/330), Bela Android 30 % (16/53), Bela web 14 % (17/123); D5 (22.–23.11.) Raub Android 44 % (17/39), svi Android 31 % (22/72), svi web 13 % (26/201). Raub Android dobija n ≥ 100 za D7 (kohorte 22.–25.11., n = 116) ujutro 3.12.</p>
       <div class="g-head"><span class="t">D30</span><span class="th">prag <b class="num">6 %</b> · kriva D30/D7 ≥ 0,5</span></div>
       <div class="unk-box">Nema dovoljno starih kohorti.</div>
     </div>
@@ -216,40 +216,43 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <div class="g-head"><span class="t">Aktivacija</span><span class="th">orijentir <b class="num">50–60 %</b></span></div>
       <div class="bars">
         <!-- skala 0–100 % -->
-        <div class="bar"><span>Oglas 24.11.</span><div class="track"><div class="fill ok" style="width:60%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>60 %</b> 396/665</span></div>
-        <div class="bar"><span>Oglas 22.11.</span><div class="track"><div class="fill ok" style="width:57%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>57 %</b> 201/350</span></div>
-        <div class="bar"><span>Oglas 26.11.</span><div class="track"><div class="fill warn" style="width:45%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>45 %</b> 52/116</span></div>
-        <div class="bar"><span>Web bez utm</span><div class="track"><div class="fill ok" style="width:60%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>60 %</b> 101/167</span></div>
+        <div class="bar"><span>Oglas 24.11.</span><div class="track"><div class="fill ok" style="width:59%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>59 %</b> 522/883</span></div>
+        <div class="bar"><span>Oglas 22.11.</span><div class="track"><div class="fill ok" style="width:58%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>58 %</b> 202/350</span></div>
+        <div class="bar"><span>Oglas 26.11.</span><div class="track"><div class="fill warn" style="width:45%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>45 %</b> 54/120</span></div>
+        <div class="bar"><span>Web ostalo</span><div class="track"><div class="fill ok" style="width:58%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>58 %</b> 135/233</span></div>
+        <div class="bar"><span>App oglas</span><div class="track"><div class="fill ok" style="width:94%"></div><div class="tick" style="left:50%"></div></div><span class="val num"><b>94 %</b> 48/51</span></div>
       </div>
-      <p class="g-note">Skala 0–100 %, „otvorio na webu → zaigrao", od 22.11. D1 po oglasu: 24.11. (<code>…743438329</code>, prva igra Raub 68 %) 33 % (73/224), 22.11. (<code>…136459329</code>, prvi Raub oglas) 26 % (51/197). Oglas 26.11. (<code>…479664929</code>) vodi uglavnom na Belu (63 %); D1 još nečitljiv. Pravi prag aktivacije se izvodi iz podataka u fazi 2.</p>
+      <p class="g-note">Skala 0–100 %, „otvorio na webu → zaigrao”, od 22.11. <b>App oglas</b> (od 28.11., Play direktno, <code>fb4a</code> i <code>ig4a</code>) je „instalirao → zaigrao” i nije ista baza; prva igra Bela 23, Raub 20, ostalo 5. To je prva hladna Android publika, njen D1 se čita od 30.11. D1 web oglasa, kohorte 22.–27.11.: 24.11. (<code>…743438329</code>, prva igra Raub 68 %) 32 % (131/414), 22.11. (<code>…136459329</code>) 26 % (53/202), 26.11. (<code>…479664929</code>, uglavnom Bela) 9 % (5/53), bez <code>utm</code> 30 % (35/115). Oglasi 22.11. i 26.11. nemaju novih otvaranja od očitanja 28.11.</p>
     </div>
     <div class="gauge">
       <div class="g-head"><span class="t">Angažman</span><span class="th">DAU/MAU prag <b class="num">20 %</b> · završeno <b class="num">70 %</b></span></div>
       <div class="bars">
-        <div class="bar"><span>DAU/MAU</span><div class="track"><div class="fill warn" style="width:44%"></div><div class="tick" style="left:40%"></div></div><span class="val num"><b>22 %</b> 292/1321</span></div>
-        <div class="bar"><span>Raub web</span><div class="track"><div class="fill bad" style="width:55%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>55 %</b> 898/1621</span></div>
-        <div class="bar"><span>Raub app</span><div class="track"><div class="fill warn" style="width:68%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>68 %</b> 1019/1503</span></div>
-        <div class="bar"><span>Bela web</span><div class="track"><div class="fill ok" style="width:76%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>76 %</b> 857/1133</span></div>
-        <div class="bar"><span>Poker web</span><div class="track"><div class="fill ok" style="width:72%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>72 %</b> 344/475</span></div>
-        <div class="bar"><span>Žandar web</span><div class="track"><div class="fill bad" style="width:44%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>44 %</b> 68/154</span></div>
+        <div class="bar"><span>DAU/MAU</span><div class="track"><div class="fill warn" style="width:46.8%"></div><div class="tick" style="left:40%"></div></div><span class="val num"><b>23 %</b> 364/1557</span></div>
+        <div class="bar"><span>Raub web</span><div class="track"><div class="fill bad" style="width:55%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>55 %</b> 264/482</span></div>
+        <div class="bar"><span>Raub app</span><div class="track"><div class="fill warn" style="width:66%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>66 %</b> 476/725</span></div>
+        <div class="bar"><span>Bela web</span><div class="track"><div class="fill ok" style="width:74%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>74 %</b> 277/376</span></div>
+        <div class="bar"><span>Bela app</span><div class="track"><div class="fill ok" style="width:74%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>74 %</b> 252/339</span></div>
+        <div class="bar"><span>Poker web</span><div class="track"><div class="fill ok" style="width:74%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>74 %</b> 64/87</span></div>
+        <div class="bar"><span>Žandar web</span><div class="track"><div class="fill bad" style="width:44%"></div><div class="tick" style="left:70%"></div></div><span class="val num"><b>44 %</b> 24/54</span></div>
       </div>
-      <p class="g-note">DAU/MAU: prosjek DAU 21.–27.11. ÷ igrači u 30 dana, skala 0–50 %, napumpan kampanjom, ne broji se. Ostalo: završeni ÷ odigrani mečevi po čovjeku od 24.11., skala 0–100 %. Na Androidu: Bela 79 %, Poker 78 %, Žandar 52 %. Raub na webu se prekida uglavnom zatvaranjem taba, ne dugmetom.</p>
+      <p class="g-note">DAU/MAU: prosjek DAU 22.–28.11. ÷ igrači u 30 dana do 28.11., skala 0–50 %, napumpan kampanjom, ne broji se. Ostalo: završeni ÷ odigrani mečevi po čovjeku <b>od 28.11. do 29.11. u 12:00</b>, skala 0–100 %, po novom pravilu (završena = igrač sam odigrao bar pola poteza). Ne porediti sa 24.–27.11. Novo pravilo AFK je pogodilo samo 5 partija, ali <b>sto koji 10 min čeka „Sljedeća ruka”</b> je 16 % Raub partija na webu (78/482) i 8 % u aplikaciji (59/725).</p>
     </div>
     <div class="gauge">
-      <div class="g-head"><span class="t">Dolazak</span><span class="th">DAU · prije oglasa <b class="num">~42</b></span></div>
+      <div class="g-head"><span class="t">Dolazak</span><span class="th">DAU · prije oglasa <b class="num">~42</b> · skala 0–600</span></div>
       <div class="bars">
-        <!-- skala 0–500 igrača -->
-        <div class="bar"><span>22.11.</span><div class="track"><div class="fill ok" style="width:32%"></div></div><span class="val num"><b>160</b></span></div>
-        <div class="bar"><span>23.11.</span><div class="track"><div class="fill ok" style="width:41.4%"></div></div><span class="val num"><b>207</b></span></div>
-        <div class="bar"><span>24.11.</span><div class="track"><div class="fill ok" style="width:56.4%"></div></div><span class="val num"><b>282</b></span></div>
-        <div class="bar"><span>25.11.</span><div class="track"><div class="fill ok" style="width:87.2%"></div></div><span class="val num"><b>436</b></span></div>
-        <div class="bar"><span>26.11.</span><div class="track"><div class="fill ok" style="width:89%"></div></div><span class="val num"><b>445</b></span></div>
-        <div class="bar"><span>27.11.</span><div class="track"><div class="fill ok" style="width:95.6%"></div></div><span class="val num"><b>478</b></span></div>
+        <!-- skala 0–600 igrača -->
+        <div class="bar"><span>22.11.</span><div class="track"><div class="fill ok" style="width:26.7%"></div></div><span class="val num"><b>160</b></span></div>
+        <div class="bar"><span>23.11.</span><div class="track"><div class="fill ok" style="width:34.5%"></div></div><span class="val num"><b>207</b></span></div>
+        <div class="bar"><span>24.11.</span><div class="track"><div class="fill ok" style="width:47%"></div></div><span class="val num"><b>282</b></span></div>
+        <div class="bar"><span>25.11.</span><div class="track"><div class="fill ok" style="width:72.7%"></div></div><span class="val num"><b>436</b></span></div>
+        <div class="bar"><span>26.11.</span><div class="track"><div class="fill ok" style="width:74.2%"></div></div><span class="val num"><b>445</b></span></div>
+        <div class="bar"><span>27.11.</span><div class="track"><div class="fill ok" style="width:91%"></div></div><span class="val num"><b>546</b></span></div>
+        <div class="bar"><span>28.11.</span><div class="track"><div class="fill ok" style="width:78.5%"></div></div><span class="val num"><b>471</b></span></div>
       </div>
-      <p class="g-note">Skala 0–500 igrača sa bar jednim mečem; 27.11. web 296, Android 182. Organske Play instalacije 7 → 24 dnevno (22.–27.11.). Potrošnja oglasa poslije 23.11. nije pročitana (Meta nije povezana), pa nema cijene po igraču; zadnja poznata: 0,039 € po igraču koji je zaigrao (Raub oglas, prvih 17 h).</p>
+      <p class="g-note">Igrači sa bar jednim mečem; 28.11. je donja granica (rupa 19:16–22:18). 29.11. do podneva već 293 (Android 163, web 130). Vraćeni rastu: 151 / 257 / 269 / 287 (25.–28.11.), 28.11. su 61 % DAU-a. <b>Android je prvi put iznad weba</b> (236 : 235). Android instalacije 24.–28.11.: 49 / 100 / 60 / 89 / 85, 29.11. do podneva 41, od toga 25 app oglas. Potrošnja oglasa poslije 23.11. nije pročitana (Meta nije povezana), pa nema cijene po igraču.</p>
     </div>
   </div>
-  <p class="rule"><b>Očitanje 27.11.:</b> Raub na Androidu prelazi D1 na n ≥ 100, dvije kohorte zaredom (64 %, 75 %); Raub na webu je tik ispod (34 %). Platforma razdvaja više od igre. Prije presude: D7 kohorte 22.11. (od 29.11.) i Raub oglas koji vodi pravo na Play, da se vidi drži li Android i bez prelaska sa weba. Žandar je ispod na svemu.</p>
+  <p class="rule"><b>Očitanje 29.11.:</b> presude za D7 još nema. Kohorta 22.11. se zatvara večeras i premala je (Raub Android n = 12). Raub na Androidu i dalje nosi: D1 68 %, četiri kohorte zaredom iznad praga, D3 51 %, D5 44 %. Web je slabiji nego juče: Raub 32 %, Bela 23 %, djelimično zbog rupe u podacima, a oglas 26.11. dovodi ljude koji se ne vraćaju (9 %). Novi app oglas prvi put dovodi hladne instalacije direktno sa Play-a; 94 % ih zaigra, povratak se čita od 30.11. Presuda D7 za Raub Android: 3.12.</p>
 </section>
 
 <!-- Faze -->
@@ -278,10 +281,10 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <div class="card-top"><h3>Koja igra nosi</h3><span class="goal-tag">PMF · sada, od 22.11.</span></div>
         <div class="io">
           <div><p class="k">Ulaz</p><p>Faza 0 gotova (ostale 3 stavke idu usput)</p></div>
-          <div><p class="k">Rad</p><ul><li>Raub oglasi (22.11. i 24.11.), oglas od 26.11. (uglavnom Bela)</li><li>Link sa <code>?igra=</code>, 5–10 € dnevno</li><li>Produkcija zamrznuta za nove igrače ~10–14 dana</li></ul></div>
+          <div><p class="k">Rad</p><ul><li>Raub oglas 24.11., app oglas (Play direktno) od 28.11.; oglasi 22.11. i 26.11. bez novih otvaranja</li><li>Link sa <code>?igra=</code>, 5–10 € dnevno</li><li>Zamrzavanje produkcije prekinuto 28.11. (nova verzija)</li></ul></div>
           <div><p class="k">Izlaz</p><p>150–200 igrača po kandidatu + 7 dana → D1, D7 i cijena po igraču. Najbolja postaje <b>glavna igra</b>.</p></div>
         </div>
-        <p class="fail">Stanje 27.11.: Raub ~500 igrača kojima je to prva igra (do 25.11.; Android 129, web 376), Bela ~180. Kandidat: <b style="color:var(--ink)">Raub na Androidu</b> (D1 71 %, čeka D7); Bela prati.</p>
+        <p class="fail">Stanje 29.11.: prva igra Raub 750 igrača (do 27.11.; Android 203, web 547), Bela 338. Kandidat: <b style="color:var(--ink)">Raub na Androidu</b> (D1 68 %, D3 51 %, D7 presuda 3.12.); Bela prati na Androidu (D1 53 %, n = 81).</p>
       </div>
     </div>
 
@@ -291,7 +294,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <div class="card-top"><h3>Povratak na glavnoj igri</h3><span class="goal-tag">PMF</span></div>
         <div class="io">
           <div><p class="k">Ulaz</p><p>Izabrana glavna igra</p></div>
-          <div><p class="k">Rad</p><ul><li>Prag aktivacije iz podataka</li><li>Manje napuštanja (od 24.11.: Raub web 45 %, Žandar web 56 %, Bela web 24 %)</li><li>Push podsjetnici sa kontrolnom grupom</li><li>Prvi dan: tempo i težina za nove</li></ul></div>
+          <div><p class="k">Rad</p><ul><li>Prag aktivacije iz podataka</li><li>Manje napuštanja (od 28.11., novo pravilo: Raub web 45 %, Žandar web 56 %, Bela web 26 %)</li><li>Push podsjetnici sa kontrolnom grupom</li><li>Prvi dan: tempo i težina za nove</li></ul></div>
           <div><p class="k">Izlaz</p><p>D1 ≥ 35 % i D7 ≥ 15 % na glavnoj igri, n ≥ 100</p></div>
         </div>
       </div>
@@ -303,7 +306,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <div class="card-top"><h3>PMF presuda</h3><span class="goal-tag">PMF · kapija</span></div>
         <div class="io">
           <div><p class="k">Ulaz</p><p>Faza 2 ispunjena</p></div>
-          <div><p class="k">Rad</p><ul><li>Druga kohorta potvrdi D1 i D7</li><li>D30 ≥ 6 %, D30/D7 ≥ 0,5</li><li>Sean Ellis + 5–10 razgovora</li></ul></div>
+          <div><p class="k">Rad</p><ul><li>Druga kohorta potvrdi D1 i D7</li><li>D30 ≥ 6 %, D30/D7 ≥ 0,5</li><li>Bez ankete: presuda samo iz ponašanja</li></ul></div>
           <div><p class="k">Izlaz</p><p>PMF potvrđen → otvara se kapija 2</p></div>
         </div>
         <p class="fail"><b>Ako ne prođe</b> posle dvije iteracije faze 2: nazad na fazu 1 sa drugom igrom, ili preispitati proizvod. Ne skalirati.</p>
@@ -365,6 +368,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <tr><td class="num">do 1.11.</td><td><code>match_ended</code> nedostaje na ~31 % mečeva</td><td>Meč bez kraja je nezavršen</td></tr>
         <tr><td class="num">18.–21.11.</td><td>APK 1.4.5 ne šalje klijentske događaje</td><td>Kampanja 2: aktivacija i D1 su donja granica</td></tr>
         <tr><td class="num">do 22.11.</td><td>Izlazak iz pokera, Rauba i Bele brojao se kao završen</td><td>Završetak pokera nije pouzdan</td></tr>
+        <tr><td class="num">od 28.11.</td><td>Nova verzija na produkciji (statistika, Raub panel „Idem”, pravila Rauba 37–38, 1.5.2 i A/B dozvole); završena partija = stvarno odigrana (AFK)</td><td>Udio završenih ne porediti preko datuma; kohorte od 28.11. čitati odvojeno</td></tr>
+        <tr><td class="num">28.11. 19:16–22:18</td><td>PostHog nije primao događaje (ni serverske)</td><td>DAU i svaki povratak koji pada na 28.11. su donja granica</td></tr>
         <tr><td>uvijek</td><td>Web i aplikacija daju dva ID-a istom čovjeku</td><td>„Nije se vratio" na webu može biti prelazak u aplikaciju</td></tr>
       </tbody>
     </table>
@@ -387,7 +392,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
 </section>
 
-<footer>Izvor: <code>docs/PMF_PLAN.md</code> (pragovi su odluka vlasnika od 21.11.2026). Brojke su iz PostHoga, produkcija, osvježene 27.11.2026. uveče; vlasnikov S10e izdvojen. Potrošnja oglasa poslije 23.11. nije pročitana. Zadaci: <a href="https://claude.ai/artifact/Ec4Gq48ntt6YWcxSFsLAir" target="_blank" rel="noopener">tabla</a>. A/B test obavještenja: <a href="#ab-push">tabla testa</a>.</footer>
+<footer>Izvor: <code>docs/PMF_PLAN.md</code> (pragovi su odluka vlasnika od 21.11.2026). Brojke su iz PostHoga, produkcija, osvježene 29.11.2026. u 12:00; vlasnikov S10e izdvojen. Potrošnja oglasa poslije 23.11. nije pročitana. Zadaci: <a href="https://claude.ai/artifact/Ec4Gq48ntt6YWcxSFsLAir" target="_blank" rel="noopener">tabla</a>. A/B test obavještenja: <a href="#ab-push">tabla testa</a>.</footer>
 </div>
 
 <style>
@@ -440,7 +445,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <h1>Dozvola za obavještenja</h1>
   <p class="lede">Novi uređaj na kraju prve partije dobija jedno od dva pitanja, nasumično pola-pola. <b>Odmah</b>: sistemski dijalog bez objašnjenja, kao u 1.5.1. <b>Sa razlogom</b>: prvo naš list „Revanš kad tebi odgovara?”, a sistemski dijalog tek na „Da, javi mi”. Mjeri se koliko uređaja da dozvolu u 7 dana.</p>
   <div class="toolbar">
-    <button type="button" class="btn" id="ab-refresh">Osvježi iz PostHoga</button>
+    <button type="button" class="btn" id="ab-refresh" hidden>Osvježi iz PostHoga</button>
     <span class="status" id="ab-status" role="status"></span>
   </div>
 </header>
@@ -455,7 +460,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 
 <section aria-labelledby="h-ab-arms">
   <div class="sec-head"><span class="eyebrow">Grupe</span><h2 id="h-ab-arms">Dvije grupe</h2>
-    <p class="lede">Dozvola se broji ako je data najkasnije 7 dana poslije prvog pitanja. Uređaj mlađi od 7 dana još ima vremena, pa procenat raste dok test traje. Povratak sutradan je zaštitna metrika: novi list ne smije oterati igrače.</p></div>
+    <p class="lede">Dozvola se broji ako je data najkasnije 7 dana poslije prvog pitanja. Uređaj mlađi od 7 dana još ima vremena, pa procenat raste dok test traje. Povratak sutradan broji samo uređaje kojima je taj sljedeći dan cijeli prošao. To je zaštitna metrika: novi list ne smije oterati igrače.</p></div>
   <div class="arms">
     <article class="arm" data-arm="direct" aria-labelledby="h-arm-direct">
       <div class="arm-head"><h3 class="t" id="h-arm-direct">Odmah</h3><span class="d">sistemski dijalog, kao 1.5.1</span></div>
@@ -466,6 +471,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <dt>Odbili konačno</dt><dd data-f="denied">–</dd>
         <dt>Vratili se sutradan</dt><dd data-f="d1">–</dd>
       </dl>
+      <p class="g-note">Snimak 5.12. u 21:05: „Odmah” 28 od 159 dozvola (17,6 %), „Sa razlogom” 14 od 145 (9,7 %). Razlika je −7,9 p.p., interval −15,6 do −0,1 p.p., pa po pravilu testa i dalje pobjeđuje „Odmah”. <b>Pobjeda je na samoj granici</b>: rezultat je čitan više puta, a najviše ga nosi 29.11. (13 od 51 prema 3 od 38). Bez tog dana je 13,9 % (15/108) prema 10,3 % (11/107), što nije dokazana razlika. Smjer je isti na 1.5.2 (19,0 % prema 9,2 %) i na 1.5.3 (16,3 % prema 10,0 %). Među uređajima koji su stigli poslije snimka od 1.12. u 22:22 dozvolu su dala 2 od 36 u „Odmah” i 3 od 37 u „Sa razlogom”. U grupi „Sa razlogom” list je vidjelo 140 od 145: 20 je reklo „Da, javi mi” (14 dalo dozvolu, 6 nije potvrdilo sistemski dijalog), 110 „Ne sada”, 10 bez zabilježenog odgovora. Konačno je odbilo 6 uređaja u „Odmah” i nijedan u „Sa razlogom”. Punih 7 dana prošlo je tek za 14 i 19 uređaja. Povratak sutradan je u granici od 5 p.p.: 60 % (90/149) prema 59 % (81/138).</p>
       <div class="prog"><span data-f="prog-label">0 / 100 uređaja do presude</span><div class="track"><div class="fill" data-f="prog" style="width:0%"></div></div></div>
     </article>
     <article class="arm" data-arm="soft" aria-labelledby="h-arm-soft">
@@ -513,19 +519,335 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <footer>Izvor: PostHog, produkcija, događaji sa <code>ask_arm</code> od 27.11.2026. Snimak <span class="num" id="ab-asof">–</span>. „Osvježi iz PostHoga” radi u Claude aplikaciji na računaru na kojem je povezan PostHog server; u pregledaču ostaje zadnji snimak. Spec: <code>docs/Specs/SPEC_PUSH_V2.md</code> A1, changelog 231.</footer>
 </div>
 
-<script id="ab-snapshot" type="application/json">{"asOf":"2026-11-27T19:45:00+01:00","arms":[]}</script>
+<style>
+/* Pogled #mejl: učinak mejla o statistici (28.11.2026), po utm kampanji. */
+.ml .camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.ml .camp{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ml .camp .t{font-family:var(--f-display);font-size:22px;font-weight:700}
+.ml .camp .d{font-size:13px;color:var(--muted)}
+.ml .camp .big{font-size:48px}
+.ml .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px;margin:0}
+.ml .kv dt{color:var(--muted)} .ml .kv dd{margin:0;text-align:right}
+.ml .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.ml .btn{font:600 14px var(--f-body);color:var(--surface);background:var(--felt);border:none;border-radius:999px;padding:9px 18px;cursor:pointer}
+.ml .btn[disabled]{opacity:.55;cursor:progress}
+.ml .btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.ml .status{font-size:13px;color:var(--muted)}
+.ml .status[data-tone="bad"]{color:var(--bad)}
+.ml .sum{display:flex;flex-wrap:wrap;gap:16px}
+.ml .sum .rcard{flex:1 1 180px}
+</style>
+
+<div class="wrap ml" id="view-mejl" hidden>
+<header>
+  <span class="eyebrow">Kartaonica · mejl igračima · poslat 28.11.2026.</span>
+  <h1>Mejl: statistika</h1>
+  <p class="lede">„Koliko često pobjeđuješ?” poslat na 134 adrese (nalozi i utisci), BCC iz info@kartaonica.com. Svaki link nosi svoju oznaku, pa se vidi koliko je ljudi došlo preko kojeg dijela mejla i koliko ih je zaigralo.</p>
+  <div class="toolbar">
+    <button type="button" class="btn" id="ml-refresh" hidden>Osvježi iz PostHoga</button>
+    <span class="status" id="ml-status" role="status"></span>
+  </div>
+</header>
+
+<section aria-labelledby="h-ml-sum">
+  <div class="sec-head"><span class="eyebrow">Ukupno</span><h2 id="h-ml-sum">Šta je mejl donio</h2></div>
+  <div class="sum">
+    <div class="rcard"><span class="big num" id="ml-people">–</span><p>ljudi došlo iz mejla</p></div>
+    <div class="rcard"><span class="big num" id="ml-played">–</span><p>od njih zaigralo</p></div>
+    <div class="rcard"><span class="big num" id="ml-installs">–</span><p>novih instalacija sa Play-a</p></div>
+    <div class="rcard"><span class="big num" id="ml-rate">–</span><p>došlo od 134 poslata</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-ml-camps">
+  <div class="sec-head"><span class="eyebrow">Po linku</span><h2 id="h-ml-camps">Koji dio mejla radi</h2>
+    <p class="lede">„Ljudi” su različite osobe koje su stigle sa tim linkom. Klik na Play kod nekoga ko već ima aplikaciju se ne vidi: Play otvori aplikaciju bez oznake.</p></div>
+  <div class="camps">
+    <article class="camp" data-c="stats"><span class="t">Glavno dugme i „na webu”</span><span class="d"><code>stats</code></span><span class="big num" data-f="ljudi">–</span>
+      <dl class="kv num"><dt>Zaigrali</dt><dd data-f="zaigrali">–</dd><dt>Instalirali</dt><dd data-f="instalirali">–</dd></dl></article>
+    <article class="camp" data-c="stats_invite"><span class="t">Poziv društvu</span><span class="d"><code>stats_invite</code> · link kartaonica.com</span><span class="big num" data-f="ljudi">–</span>
+      <dl class="kv num"><dt>Zaigrali</dt><dd data-f="zaigrali">–</dd><dt>Instalirali</dt><dd data-f="instalirali">–</dd></dl></article>
+    <article class="camp" data-c="stats_badge"><span class="t">Google Play oznaka</span><span class="d"><code>stats_badge</code></span><span class="big num" data-f="ljudi">–</span>
+      <dl class="kv num"><dt>Zaigrali</dt><dd data-f="zaigrali">–</dd><dt>Instalirali</dt><dd data-f="instalirali">–</dd></dl></article>
+  </div>
+</section>
+
+<section aria-labelledby="h-ml-days">
+  <div class="sec-head"><span class="eyebrow">Po danu</span><h2 id="h-ml-days">Iz mejla i svi igrači</h2>
+    <p class="lede">„Zaigrali svi” je posredan znak: skok na dan slanja može biti mejl, ali i oglas ili vikend. 28.11. od 19:16 do 22:18 PostHog nije primao događaje, pa su brojke tog dana donja granica; 30.11. je stanje u 8:56.</p></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Dan</th><th>Iz mejla</th><th>Zaigrali svi</th></tr></thead><tbody id="ml-days"><tr><td colspan="3">–</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="h-ml-rules">
+  <div class="sec-head"><span class="eyebrow">Pravila</span><h2 id="h-ml-rules">Kako se čita</h2></div>
+  <div class="rules">
+    <div class="rcard"><h3>Otvaranja se ne vide</h3><p>Mejl ide iz običnog sandučeta kao BCC, bez piksela za praćenje. Vidi se samo ko je kliknuo, i to zbirno, ne po imenu.</p></div>
+    <div class="rcard"><h3>Kad čitati</h3><p>Većina klikova stigne u prvih 48 sati. Čitanje 30.11. je obavljeno: od 28.11. niko nov nije stigao. Dvije od četiri posjete (13:04 i 13:05) trajale su ispod dvije sekunde bez igranja, pa su možda probni klikovi ili automatska provjera linkova.</p></div>
+    <div class="rcard"><h3>Poređenje</h3><p>Mejl od 22.11. (<code>release_150</code>, 31 adresa) doveo je 2 čovjeka na web.</p></div>
+  </div>
+</section>
+
+<footer>Izvor: PostHog, produkcija, događaji sa kampanjom <code>stats</code>, <code>stats_invite</code> i <code>stats_badge</code> od 28.11.2026. Snimak <span class="num" id="ml-asof">–</span>. „Osvježi iz PostHoga” radi u Claude aplikaciji na računaru na kojem je povezan PostHog server. Mejl: <code>docs/marketing/email-stats.html</code>.</footer>
+</div>
+
+<script id="ml-snapshot" type="application/json">{"asOf":"2026-11-30T08:56:00+01:00","camps":[{"c":"stats","ljudi":3,"zaigrali":2,"instalirali":1},{"c":"stats_invite","ljudi":1,"zaigrali":0,"instalirali":0}],"total":{"c":"ukupno","ljudi":4,"zaigrali":2,"instalirali":1},"days":[{"dan":"2026-11-25","iz_mejla":0,"zaigrali_svi":441},{"dan":"2026-11-26","iz_mejla":0,"zaigrali_svi":446},{"dan":"2026-11-27","iz_mejla":0,"zaigrali_svi":540},{"dan":"2026-11-28","iz_mejla":4,"zaigrali_svi":465},{"dan":"2026-11-29","iz_mejla":0,"zaigrali_svi":558},{"dan":"2026-11-30","iz_mejla":0,"zaigrali_svi":70}]}</script>
+<script>
+(function () {
+  var SENT = 134, START = "2026-11-28";
+  var CAMPS = "('stats','stats_invite','stats_badge')";
+  // Po osobi: oznaku mejla nosi samo dolazak, a ne `play_requested`, pa se igra
+  // traži na svim događajima osobe koja je bar jednom stigla iz mejla.
+  var PERSONS = "(SELECT person_id, argMinIf(toString(properties.utm_campaign), timestamp, toString(properties.utm_campaign) IN " + CAMPS + ") AS c, " +
+    "max(event = 'play_requested') AS played, max(event = 'app_install_attributed' AND toString(properties.utm_campaign) IN " + CAMPS + ") AS installed " +
+    "FROM events WHERE timestamp >= toDateTime('" + START + "') AND person_id IN (SELECT person_id FROM events WHERE timestamp >= toDateTime('" + START + "') AND toString(properties.utm_campaign) IN " + CAMPS + ") GROUP BY person_id)";
+  var Q_CAMPS = "SELECT c, uniq(person_id) AS ljudi, uniqIf(person_id, played = 1) AS zaigrali, uniqIf(person_id, installed = 1) AS instalirali FROM " + PERSONS + " GROUP BY c ORDER BY c";
+  var Q_TOTAL = "SELECT 'ukupno' AS c, uniq(person_id) AS ljudi, uniqIf(person_id, played = 1) AS zaigrali, uniqIf(person_id, installed = 1) AS instalirali FROM " + PERSONS;
+  var Q_DAYS = "SELECT toDate(toTimeZone(timestamp, 'Europe/Sarajevo')) AS dan, uniqIf(person_id, toString(properties.utm_campaign) IN " + CAMPS + ") AS iz_mejla, " +
+    "uniqIf(person_id, event = 'play_requested') AS zaigrali_svi FROM events WHERE timestamp >= toDateTime('2026-11-25') GROUP BY dan ORDER BY dan";
+
+  function parse(text, first) {
+    var lines = String(text || "").split("\n");
+    var h = lines.findIndex(function (l) { return l.trim().indexOf(first + "|") === 0; });
+    if (h < 0) return null;
+    var cols = lines[h].trim().split("|"), rows = [];
+    for (var i = h + 1; i < lines.length; i++) {
+      var l = lines[i].trim(); if (!l) break;
+      var cells = l.split("|"); if (cells.length !== cols.length) break;
+      var r = {}; cols.forEach(function (c, j) { r[c] = j === 0 ? cells[j] : (Number(cells[j]) || 0); }); rows.push(r);
+    }
+    return rows;
+  }
+  function pct(x) { return (Math.round(x * 1000) / 10).toLocaleString("bs-BA") + " %"; }
+  function txt(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+
+  function render(snap) {
+    var by = {}, tot = { ljudi: 0, zaigrali: 0, instalirali: 0 };
+    (snap.camps || []).forEach(function (r) { by[r.c] = r; });
+    if (snap.total) tot = snap.total;
+    else (snap.camps || []).forEach(function (r) { tot.ljudi += r.ljudi; tot.zaigrali += r.zaigrali; tot.instalirali += r.instalirali; });
+    txt("ml-people", String(tot.ljudi));
+    txt("ml-played", tot.ljudi ? tot.zaigrali + " · " + pct(tot.zaigrali / tot.ljudi) : String(tot.zaigrali));
+    txt("ml-installs", String(tot.instalirali));
+    txt("ml-rate", pct(tot.ljudi / SENT));
+    document.querySelectorAll("#view-mejl .camp").forEach(function (el) {
+      var r = by[el.dataset.c] || { ljudi: 0, zaigrali: 0, instalirali: 0 };
+      el.querySelector('[data-f="ljudi"]').textContent = String(r.ljudi);
+      el.querySelector('[data-f="zaigrali"]').textContent = String(r.zaigrali);
+      el.querySelector('[data-f="instalirali"]').textContent = String(r.instalirali);
+    });
+    var tb = document.getElementById("ml-days");
+    tb.textContent = "";
+    (snap.days || []).forEach(function (d) {
+      var tr = document.createElement("tr");
+      [d.dan, String(d.iz_mejla), String(d.zaigrali_svi)].forEach(function (v, i) {
+        var td = document.createElement("td"); td.textContent = v; if (i) td.className = "num"; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    var a = new Date(snap.asOf);
+    txt("ml-asof", isNaN(a) ? "–" : a.toLocaleString("bs-BA", { dateStyle: "medium", timeStyle: "short" }));
+  }
+
+  var snap;
+  try { snap = JSON.parse(document.getElementById("ml-snapshot").textContent); } catch (e) { snap = { camps: [], days: [] }; }
+  render(snap);
+
+  var btn = document.getElementById("ml-refresh"), status = document.getElementById("ml-status");
+  function say(t, bad) { status.textContent = t; if (bad) status.dataset.tone = "bad"; else delete status.dataset.tone; }
+  say("Brojke su snimak iz PostHoga (vrijeme snimka je na dnu stranice). Za nove brojke napiši Claudeu u razgovoru u VS Code-u: „osvježi dashboard”.");
+  var mcpP = null;
+  function run(mcp, q) {
+    return mcp.callTool("host:posthog", "exec", { command: "call --json execute-sql " + JSON.stringify({ query: q }), context: "email campaign dashboard refresh", llm_model: "unknown" })
+      .then(function (res) { var p = res && res.payload; return p && typeof p === "object" ? p.results : p; });
+  }
+  btn.addEventListener("click", function () {
+    btn.disabled = true; say("Pitam PostHog…");
+    if (!mcpP) mcpP = window.claude && typeof window.claude.use === "function" ? window.claude.use("mcp") : Promise.resolve(null);
+    mcpP.then(function (mcp) {
+      if (!mcp) { say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak; reci Claudeu „osvježi dashboard” i upisaće nove.", true); return; }
+      return Promise.all([run(mcp, Q_CAMPS), run(mcp, Q_TOTAL), run(mcp, Q_DAYS)]).then(function (out) {
+        var camps = parse(out[0], "c"), total = parse(out[1], "c"), days = parse(out[2], "dan");
+        if (!camps || !days) { say("PostHog je odgovorio, ali bez tabele rezultata. Snimak ostaje.", true); return; }
+        render({ asOf: new Date().toISOString(), camps: camps, total: total && total[0], days: days });
+        say("Osvježeno uživo.");
+      }, function (err) {
+        var code = err && err.code;
+        if (code === "server_not_connected") say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak; reci Claudeu „osvježi dashboard” i upisaće nove.", true);
+        else if (code === "not_in_manifest" || code === "approval_required" || code === "consent_required") say("Stranica nema dozvolu za PostHog. Dozvoli je u meniju artifacta (Permissions).", true);
+        else if (code === "tool_error") say("PostHog je odbio upit: " + String(err.message || "").slice(0, 160), true);
+        else say("Osvježavanje nije uspjelo (" + (code || "nepoznato") + "). Snimak ostaje.", true);
+      });
+    }).finally(function () { btn.disabled = false; });
+  });
+})();
+</script>
+
+<style>
+/* Pogled #ios: iOS lista čekanja (web) i Play kartica za ocjenu (Android 1.5.3). Koristi .ml stilove. */
+.ml .warnbox{background:var(--brass-soft);border:1px solid var(--brass);border-radius:12px;padding:12px 16px;font-size:14px}
+.ml .goal{font-size:13px;color:var(--muted)}
+</style>
+
+<div class="wrap ml" id="view-ios" hidden>
+<header>
+  <span class="eyebrow">Kartaonica · na produkciji od 30.11.2026.</span>
+  <h1>iOS lista i ocjene</h1>
+  <p class="lede">Dvije nove stvari iz istog izdanja. <b>iOS lista</b>: posjetilac weba na iPhoneu 3 s poslije dolaska dobija list „Javi mi kad izađe” i može ostaviti e-mail. <b>Ocjena</b>: Android 1.5.3 poslije pobjede u brzoj igri pokreće Google Play karticu za ocjenu.</p>
+  <div class="toolbar">
+    <button type="button" class="btn" id="io-refresh" hidden>Osvježi iz PostHoga</button>
+    <span class="status" id="io-status" role="status"></span>
+  </div>
+</header>
+
+<section aria-labelledby="h-io-list">
+  <div class="sec-head"><span class="eyebrow">Web · iOS</span><h2 id="h-io-list">Lista čekanja za iOS aplikaciju</h2>
+    <p class="lede">Ljudi, ne prikazi. Cilj iz speca: bar 5 % onih koji vide list ostavi e-mail (lažna vrata su davala 2,1 %), a igranje na iOS-u ne pada ispod 65 %.</p></div>
+  <div class="sum">
+    <div class="rcard"><span class="big num" id="io-visitors">–</span><p>ljudi na iOS-u (web)</p></div>
+    <div class="rcard"><span class="big num" id="io-shown">–</span><p>vidjelo list</p></div>
+    <div class="rcard"><span class="big num" id="io-submitted">–</span><p>ostavilo e-mail</p><p class="goal" id="io-rate"></p></div>
+    <div class="rcard"><span class="big num" id="io-dismissed">–</span><p>zatvorilo bez prijave</p></div>
+  </div>
+  <div class="tbl-wrap"><table><thead><tr><th>Mjesto</th><th>Vidjeli</th><th>E-mail</th><th>Zatvorili</th></tr></thead><tbody id="io-places"><tr><td colspan="4">–</td></tr></tbody></table></div>
+  <p class="g-note">Snimak 5.12. u 21:05: list je vidjelo <b>29 različitih ljudi</b>, a e-mail su ostavila <b>4</b> (1 na početnoj, 3 na kraju partije), to je 14 %. Zatvorilo ga je 21 bez prijave, a 4 nemaju zabilježen odgovor. Kartice iznad broje ljude, tabela broji po mjestu, pa je njen zbir veći. Zadnja adresa je od 3.12. u 21:25, zadnji prikaz od 5.12. u 20:39. Igru je pokrenulo 27 od 41 čovjeka na iOS-u (66 %), tik iznad zaštitne granice od 65 %. Adrese su na <code>/admin/prijave</code> (tema <code>ios-app</code>).</p>
+</section>
+
+<section aria-labelledby="h-io-rev">
+  <div class="sec-head"><span class="eyebrow">Android 1.5.3</span><h2 id="h-io-rev">Kartica za ocjenu</h2>
+    <p class="lede">Pita se igrač koji je aplikaciju koristio bar 2 dana i završio bar 3 partije <b>na ovoj verziji</b>, i to u trenutku pobjede u brzoj igri. Zato prva pitanja stižu tek kad ljudi na 1.5.3 odigraju tri partije.</p></div>
+  <div class="sum">
+    <div class="rcard"><span class="big num">22</span><p>recenzije na Play-u do 5.12., prije kartice 3: <b>+19</b> (cilj 30+ do 30.12.)</p></div>
+    <div class="rcard"><span class="big num">4,9</span><p>ocjena na Play-u (cilj ≥ 4,5) · Play konzola, upisano ručno 5.12.</p></div>
+    <div class="rcard"><span class="big num" id="io-devices">–</span><p>uređaja na 1.5.3 i novijim</p></div>
+    <div class="rcard"><span class="big num" id="io-asked">–</span><p>kartica pokrenuta (<code>review_requested</code>)</p></div>
+    <div class="rcard"><span class="big num" id="io-skipped">–</span><p>pobjeda bez pitanja (<code>review_skipped</code>)</p></div>
+  </div>
+  <div class="tbl-wrap"><table><thead><tr><th>Razlog preskoka</th><th>Puta</th><th>Uređaja</th></tr></thead><tbody id="io-reasons"><tr><td colspan="3">–</td></tr></tbody></table></div>
+  <p class="warnbox"><b>Rupa u mjerenju.</b> <code>review_requested</code> se šalje tek kad Play javi da je kartica završena, pa se pokušaj u kojem se to ne javi ne vidi. Razlog <code>cooldown</code> znači da je uređaj već pitan, a od 124 takva uređaja 17 nema zabilježen <code>review_requested</code>. Pokušaja je zato bar 156, a ne 139. Skorašnji prekid ili sto koji se ne učitava preskočio je pitanje bar jednom na 86 uređaja (326 puta). Aplikacija 1.6.0 živa je od 5.12. oko 20:50 i u PostHogu još nema događaja sa nje.</p>
+  <p class="g-note"><b>Odgovori (zvjezdice i tekst) nisu ovdje:</b> Play ne javlja aplikaciji ni da li je kartica prikazana ni šta je igrač ocijenio. Ocjene se čitaju samo u Play konzoli (Ratings and reviews). Cilj iz speca: 30+ novih ocjena i prosjek ≥ 4,5 za 30 dana.</p>
+</section>
+
+<footer>Izvor: PostHog, produkcija, od 30.11.2026. 00:00. Snimak <span class="num" id="io-asof">–</span>. „Osvježi iz PostHoga” radi u Claude aplikaciji na računaru na kojem je povezan PostHog server. Spec: <code>docs/Specs/SPEC_IOS_LISTA.md</code>, <code>SPEC_OCJENE.md</code>.</footer>
+</div>
+
+<script id="io-snapshot" type="application/json">{"asOf":"2026-12-05T21:05:00+01:00","ios":[{"k":"adrese_nove","ljudi":4},{"k":"ios_igrali","ljudi":27},{"k":"ios_posjetioci","ljudi":41},{"k":"landing_dismissed","ljudi":16},{"k":"landing_shown","ljudi":20},{"k":"landing_submitted","ljudi":1},{"k":"match_end_dismissed","ljudi":13},{"k":"match_end_shown","ljudi":19},{"k":"match_end_submitted","ljudi":3},{"k":"u_upisali","ljudi":4},{"k":"u_vidjeli","ljudi":29},{"k":"u_zatvorili","ljudi":21}],"rev":[{"k":"pitano","n":139,"ljudi":139},{"k":"preskok_bug","n":6,"ljudi":1},{"k":"preskok_cooldown","n":838,"ljudi":124},{"k":"preskok_friction","n":326,"ljudi":86},{"k":"preskok_moved_on","n":31,"ljudi":24},{"k":"preskok_push_prompt","n":21,"ljudi":19},{"k":"uredjaji_153","n":0,"ljudi":517}]}</script>
+<script>
+(function () {
+  var START = "2026-11-30 00:00:00";
+  var Q_IOS = "SELECT k, sum(ljudi) AS ljudi FROM (" +
+    "SELECT 'ios_posjetioci' AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND properties.$os = 'iOS' AND properties.$lib = 'web' " +
+    "UNION ALL SELECT concat(toString(properties.place), '_', replaceOne(event, 'ios_waitlist_', '')) AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND event IN ('ios_waitlist_shown', 'ios_waitlist_dismissed', 'ios_waitlist_submitted') GROUP BY k " +
+    "UNION ALL SELECT 'adrese_nove' AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND event = 'signup_succeeded' AND properties.game = 'ios-app' " +
+    "UNION ALL SELECT 'u_vidjeli' AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND event = 'ios_waitlist_shown' " +
+    "UNION ALL SELECT 'u_upisali' AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND event = 'ios_waitlist_submitted' " +
+    "UNION ALL SELECT 'u_zatvorili' AS k, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND event = 'ios_waitlist_dismissed' AND person_id NOT IN (SELECT person_id FROM events WHERE timestamp >= toDateTime('" + START + "') AND event = 'ios_waitlist_submitted')" +
+    ") GROUP BY k ORDER BY k";
+  var Q_REV = "SELECT k, sum(n) AS n, sum(ljudi) AS ljudi FROM (" +
+    "SELECT 'uredjaji_153' AS k, 0 AS n, uniq(person_id) AS ljudi FROM events WHERE timestamp >= toDateTime('" + START + "') AND properties.app_version IN ('862daa1', '38fb367') " +
+    "UNION ALL SELECT if(event = 'review_requested', if(toString(properties.launched) = 'false', 'pitanje_palo', 'pitano'), concat('preskok_', toString(properties.reason))) AS k, count() AS n, uniq(person_id) AS ljudi " +
+    "FROM events WHERE timestamp >= toDateTime('" + START + "') AND event IN ('review_requested', 'review_skipped') GROUP BY k" +
+    ") GROUP BY k ORDER BY k";
+  var REASONS = { cooldown: "već pitan, razmak 15 dana", moved_on: "otišao dalje prije kartice", version: "već pitan na ovoj verziji", max_asks: "pitan 3 puta", bug: "prijavio grešku (14 dana)", friction: "skorašnji prekid ili sto koji se ne učitava", push_prompt: "isti ekran: pitanje za obavještenja", not_ready: "Play nije pripremio karticu", disabled: "isključeno na serveru" };
+  var PLACES = { landing: "Dolazak na početnu", match_end: "Kraj partije" };
+
+  function parse(text, first) {
+    var lines = String(text || "").split("\n");
+    var h = lines.findIndex(function (l) { return l.trim().indexOf(first + "|") === 0; });
+    if (h < 0) return null;
+    var cols = lines[h].trim().split("|"), rows = [];
+    for (var i = h + 1; i < lines.length; i++) {
+      var l = lines[i].trim(); if (!l) break;
+      var cells = l.split("|"); if (cells.length !== cols.length) break;
+      var r = {}; cols.forEach(function (c, j) { r[c] = j === 0 ? cells[j] : (Number(cells[j]) || 0); }); rows.push(r);
+    }
+    return rows;
+  }
+  function pct(x) { return (Math.round(x * 1000) / 10).toLocaleString("bs-BA") + " %"; }
+  function txt(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+  function row(tb, cells) {
+    var tr = document.createElement("tr");
+    cells.forEach(function (v, i) { var td = document.createElement("td"); td.textContent = v; if (i) td.className = "num"; tr.appendChild(td); });
+    tb.appendChild(tr);
+  }
+
+  function render(snap) {
+    var io = {}; (snap.ios || []).forEach(function (r) { io[r.k] = r.ljudi; });
+    function g(k) { return io[k] || 0; }
+    var shown = g("u_vidjeli"), sub = g("u_upisali");
+    txt("io-visitors", String(g("ios_posjetioci")));
+    txt("io-shown", String(shown));
+    txt("io-submitted", String(sub));
+    txt("io-rate", shown ? pct(sub / shown) + " od onih koji su vidjeli · cilj 5 % · nove adrese " + g("adrese_nove") : "cilj 5 %");
+    txt("io-dismissed", String(g("u_zatvorili")));
+    var tb = document.getElementById("io-places"); tb.textContent = "";
+    ["landing", "match_end"].forEach(function (p) { row(tb, [PLACES[p], String(g(p + "_shown")), String(g(p + "_submitted")), String(g(p + "_dismissed"))]); });
+
+    var rv = {}; (snap.rev || []).forEach(function (r) { rv[r.k] = r; });
+    txt("io-devices", String((rv.uredjaji_153 || {}).ljudi || 0));
+    var asked = (rv.pitano || {}).n || 0, failed = (rv.pitanje_palo || {}).n || 0;
+    txt("io-asked", String(asked) + (failed ? " (+" + failed + " palo)" : ""));
+    var rb = document.getElementById("io-reasons"); rb.textContent = "";
+    var skipped = 0;
+    (snap.rev || []).filter(function (r) { return r.k.indexOf("preskok_") === 0; }).forEach(function (r) {
+      skipped += r.n;
+      var key = r.k.replace("preskok_", "");
+      row(rb, [REASONS[key] || key, String(r.n), String(r.ljudi)]);
+    });
+    if (!rb.children.length) row(rb, ["nema preskoka", "0", "0"]);
+    txt("io-skipped", String(skipped));
+    var a = new Date(snap.asOf);
+    txt("io-asof", isNaN(a) ? "–" : a.toLocaleString("bs-BA", { dateStyle: "medium", timeStyle: "short" }));
+  }
+
+  var snap;
+  try { snap = JSON.parse(document.getElementById("io-snapshot").textContent); } catch (e) { snap = { ios: [], rev: [] }; }
+  render(snap);
+
+  var btn = document.getElementById("io-refresh"), status = document.getElementById("io-status");
+  function say(t, bad) { status.textContent = t; if (bad) status.dataset.tone = "bad"; else delete status.dataset.tone; }
+  say("Brojke su snimak iz PostHoga (vrijeme snimka je na dnu stranice). Za nove brojke napiši Claudeu u razgovoru u VS Code-u: „osvježi dashboard”.");
+  var mcpP = null;
+  function run(mcp, q) {
+    return mcp.callTool("host:posthog", "exec", { command: "call --json execute-sql " + JSON.stringify({ query: q }), context: "ios waitlist and rating dashboard refresh", llm_model: "unknown" })
+      .then(function (res) { var p = res && res.payload; return p && typeof p === "object" ? p.results : p; });
+  }
+  btn.addEventListener("click", function () {
+    btn.disabled = true; say("Pitam PostHog…");
+    if (!mcpP) mcpP = window.claude && typeof window.claude.use === "function" ? window.claude.use("mcp") : Promise.resolve(null);
+    mcpP.then(function (mcp) {
+      if (!mcp) { say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak.", true); return; }
+      return Promise.all([run(mcp, Q_IOS), run(mcp, Q_REV)]).then(function (out) {
+        var ios = parse(out[0], "k"), rev = parse(out[1], "k");
+        if (!ios || !rev) { say("PostHog je odgovorio, ali bez tabele rezultata. Snimak ostaje.", true); return; }
+        render({ asOf: new Date().toISOString(), ios: ios, rev: rev });
+        say("Osvježeno uživo.");
+      }, function (err) {
+        var code = err && err.code;
+        if (code === "server_not_connected") say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak.", true);
+        else if (code === "not_in_manifest" || code === "approval_required" || code === "consent_required") say("Stranica nema dozvolu za PostHog. Dozvoli je u meniju artifacta (Permissions).", true);
+        else if (code === "tool_error") say("PostHog je odbio upit: " + String(err.message || "").slice(0, 160), true);
+        else say("Osvježavanje nije uspjelo (" + (code || "nepoznato") + "). Snimak ostaje.", true);
+      });
+    }).finally(function () { btn.disabled = false; });
+  });
+})();
+</script>
+
+<script id="ab-snapshot" type="application/json">{"asOf":"2026-12-05T21:05:00+01:00","arms":[{"arm":"direct","devices":159,"devices_13plus":158,"granted_7d":28,"denied":6,"soft_shown":1,"soft_accepted":0,"soft_dismissed":1,"d1_eligible":149,"d1_returned":90,"full_7d":14},{"arm":"soft","devices":145,"devices_13plus":145,"granted_7d":14,"denied":0,"soft_shown":140,"soft_accepted":20,"soft_dismissed":110,"d1_eligible":138,"d1_returned":81,"full_7d":19}]}</script>
 <script>
 (function () {
   // Pogledi: #ab-push ili početni.
-  var views = { "ab-push": document.getElementById("view-ab-push"), "": document.getElementById("view-pmf") };
+  var views = { "ab-push": document.getElementById("view-ab-push"), "mejl": document.getElementById("view-mejl"), "ios": document.getElementById("view-ios"), "": document.getElementById("view-pmf") };
+  var titles = { "ab-push": "Kartaonica — dozvola za obavještenja", "mejl": "Kartaonica — mejl o statistici", "ios": "Kartaonica — iOS lista i ocjene", "": "Kartaonica — put do PMF-a" };
   function route() {
-    var key = location.hash === "#ab-push" ? "ab-push" : "";
+    var h = location.hash.replace("#", "");
+    var key = views[h] ? h : "";
     Object.keys(views).forEach(function (k) { if (views[k]) views[k].hidden = k !== key; });
     document.querySelectorAll(".views a").forEach(function (a) {
-      var on = (a.getAttribute("href") === "#ab-push") === (key === "ab-push");
+      var on = a.getAttribute("href").replace("#", "") === key;
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    document.title = key === "ab-push" ? "Kartaonica — dozvola za obavještenja" : "Kartaonica — put do PMF-a";
+    document.title = titles[key];
   }
   window.addEventListener("hashchange", route);
   route();
@@ -534,8 +856,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   var QUERY = "SELECT arm, count() AS devices, countIf(sdk >= 33) AS devices_13plus, " +
     "countIf(granted_at > toDateTime('2000-01-01') AND granted_at <= first_at + INTERVAL 7 DAY) AS granted_7d, " +
     "countIf(denied) AS denied, countIf(soft_shown) AS soft_shown, countIf(soft_accepted) AS soft_accepted, " +
-    "countIf(soft_dismissed) AS soft_dismissed, countIf(d0 < today()) AS d1_eligible, " +
-    "countIf(d0 < today() AND has(days, d0 + 1)) AS d1_returned, countIf(first_at <= now() - INTERVAL 7 DAY) AS full_7d " +
+    "countIf(soft_dismissed) AS soft_dismissed, countIf(d0 < today() - 1) AS d1_eligible, " +
+    "countIf(d0 < today() - 1 AND has(days, d0 + 1)) AS d1_returned, countIf(first_at <= now() - INTERVAL 7 DAY) AS full_7d " +
     "FROM (SELECT person_id, " +
     "argMinIf(properties.ask_arm, timestamp, properties.ask_arm IN ('direct','soft')) AS arm, " +
     "minIf(timestamp, properties.ask_arm IN ('direct','soft')) AS first_at, " +
@@ -619,7 +941,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     var d1 = D && S && D.d1_eligible && S.d1_eligible ? S.d1_returned / S.d1_eligible - D.d1_returned / D.d1_eligible : null;
     if (!D && !S) {
       title = "Test još nije počeo";
-      body = "Nema uređaja ni u jednoj grupi. Prvi stižu kad 1.5.2 izađe na Play i novi igrači završe prvu partiju.";
+      body = "Nema uređaja ni u jednoj grupi. Prvi stižu kad novi igrači sa 1.5.2 završe prvu partiju.";
     } else if (nMin < 100) {
       tone = "warn";
       title = "Premalo podataka za presudu";
@@ -683,7 +1005,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   var btn = document.getElementById("ab-refresh");
   var status = document.getElementById("ab-status");
   function say(text, bad) { status.textContent = text; if (bad) status.dataset.tone = "bad"; else delete status.dataset.tone; }
-  say("Prikazan zadnji snimak.");
+  say("Brojke su snimak iz PostHoga (vrijeme snimka je na dnu stranice). Za nove brojke napiši Claudeu u razgovoru u VS Code-u: „osvježi dashboard”.");
 
   var mcpP = null;
   btn.addEventListener("click", function () {
@@ -691,7 +1013,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     say("Pitam PostHog…");
     if (!mcpP) mcpP = window.claude && typeof window.claude.use === "function" ? window.claude.use("mcp") : Promise.resolve(null);
     mcpP.then(function (mcp) {
-      if (!mcp) { say("Uživo osvježavanje ovdje ne radi. Otvori stranicu u Claude aplikaciji na računaru sa PostHog serverom.", true); return; }
+      if (!mcp) { say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak; reci Claudeu „osvježi dashboard” i upisaće nove.", true); return; }
       return mcp.callTool("host:posthog", "exec", {
         command: "call --json execute-sql " + JSON.stringify({ query: QUERY }),
         context: "A/B dashboard refresh: push permission ask",
@@ -704,7 +1026,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         say("Osvježeno uživo.");
       }, function (err) {
         var code = err && err.code;
-        if (code === "server_not_connected") say("PostHog server nije dostupan ovdje. Radi samo u Claude aplikaciji na računaru gdje je PostHog povezan. Snimak ostaje.", true);
+        if (code === "server_not_connected") say("Uživo osvježavanje radi samo kad je PostHog povezan sa Claude aplikacijom na ovom uređaju. Brojke ispod su zadnji snimak; reci Claudeu „osvježi dashboard” i upisaće nove.", true);
         else if (code === "cancelled") say("Upit je otkazan u aplikaciji. Snimak ostaje.", true);
         else if (code === "not_in_manifest" || code === "approval_required" || code === "consent_required") say("Stranica nema dozvolu za PostHog. Dozvoli je u meniju artifacta (Permissions), pa pokušaj ponovo.", true);
         else if (code === "tool_error") say("PostHog je odbio upit: " + String(err.message || "").slice(0, 160), true);
@@ -715,3 +1037,4 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   });
 })();
 </script>
+

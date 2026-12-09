@@ -198,7 +198,7 @@ Uklonjeni (ostaju u istoriji PostHoga, bez backfill-a): `game_started`,
 | DAU / WAU / MAU | Trends → `match_started` → Unique users (rolling 7/30) |
 | Retention D1/D7/D30 | Retention → start `first_open`, povratak `match_started`, Day, **recurring** |
 | Mečeva po igraču | Trends → `match_started` → Average per user; ukupno mečeva = `uniq(properties.match_id)` |
-| Aktivacija | Funnel `first_open` → `match_ended` (`end_reason=completed`) u 24h |
+| Aktivacija | Dvije različite partije (`match_id`) započete u 24 h od `first_open`, ista platforma, svi novi kojima je prošlo 24 h; upit ispod (definicija `PMF_PLAN.md` §2.1, od 30.11.2026.) |
 | Stopa završetka | `match_ended{completed}` ÷ `match_started` |
 | Stickiness | DAU ÷ MAU |
 | Udio igre sa prijateljima | `match_started` gdje `mode=private_room` i `human_count ≥ 2` |
@@ -216,9 +216,46 @@ Uklonjeni (ostaju u istoriji PostHoga, bez backfill-a): `game_started`,
 **Pragovi i pravila čitanja su u `docs/PMF_PLAN.md`** (od 21.11.2026: D1 ≥ 35 %,
 D7 ≥ 15 %, D30 ≥ 6 %, povratak tačno N-ti dan, presuda tek sa n ≥ 100 po grupi).
 Stari orijentiri (zapisani prije podataka: D1 30–35 %, D7 12–15 %, D30 ~5 %) više ne važe.
-Za aktivaciju (50–60 %) i završetak (≥ 70 %) orijentiri ostaju.
+Za start (50–60 %) i završetak (≥ 70 %) orijentiri ostaju; aktivacija (dvije partije u 24 h) nema prag.
 
 Timezone projekta: `Europe/Sarajevo`, ne mijenja se.
+
+## Aktivacija
+
+Definicija je u `PMF_PLAN.md` §2.1 (30.11.2026.). Ne traži nov događaj. Vraća po danu
+prvog otvaranja i platformi: nove, start (1+), aktivirane (2+ u 24 h) i brzi signal (2+ u 3 h).
+Kohorta kojoj nisu prošla 24 h nije u rezultatu, pa je današnji dan djelimičan. ID-evi
+iz tabele „Izbaciti iz čitanja metrika" idu u `NOT IN`. Android igrač bez `first_open`
+(izdanje 1.4.5, ~18.–21.11.) nije u imeniocu.
+
+```sql
+WITH o AS (
+  SELECT person_id AS pid, min(timestamp) AS t0, argMin(properties.platform, timestamp) AS pl
+  FROM events
+  WHERE event = 'first_open' AND properties.app_env = 'production'
+    AND person_id NOT IN ('c0b97962-99a7-5a93-8dd3-518a7da59ea2')
+    AND timestamp >= toDateTime('2026-11-22 00:00:00')
+  GROUP BY pid
+  HAVING t0 <= now() - toIntervalHour(24)
+),
+m AS (
+  SELECT person_id AS pid, properties.platform AS mpl, properties.match_id AS mid, min(timestamp) AS ts
+  FROM events
+  WHERE event = 'match_started' AND properties.app_env = 'production'
+    AND timestamp >= toDateTime('2026-11-22 00:00:00')
+  GROUP BY pid, mpl, mid
+),
+p AS (
+  SELECT o.pid AS pid, any(o.pl) AS pl, any(o.t0) AS t0,
+    uniqIf(m.mid, m.mpl = o.pl AND m.ts >= o.t0 AND m.ts < o.t0 + toIntervalHour(24)) AS s24,
+    uniqIf(m.mid, m.mpl = o.pl AND m.ts >= o.t0 AND m.ts < o.t0 + toIntervalHour(3)) AS s3
+  FROM o LEFT JOIN m ON o.pid = m.pid
+  GROUP BY o.pid
+)
+SELECT pl, toString(toDate(toTimeZone(t0, 'Europe/Sarajevo'))) AS kohorta,
+  count() AS novi, countIf(s24 >= 1) AS prva, countIf(s24 >= 2) AS aktivirani, countIf(s3 >= 2) AS brzi_signal
+FROM p GROUP BY pl, kohorta ORDER BY pl, kohorta
+```
 
 ## Čitanje kampanje `zandar_boost_01`
 

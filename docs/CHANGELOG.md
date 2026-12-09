@@ -3193,6 +3193,33 @@ Izvor: tabla „UI · Gdje je dugme za meni" (`UI_MeniPozicija`, M1 + M6 + M7) i
 
 **Nije provjereno:** dva prava naloga za privatnim stolom (staging), uređaj, pravni pregled teksta.
 
+## 239. Railway: produkcijske postavke iz `railway.json` u dashboard (2026-11-29, bez koda)
+
+**Zašto:** Railway gasi Config-as-Code, a vrijednosti iz fajla ne prepisuje u dashboard. Bez prenosa bi servis izgubio healthcheck i watch paths.
+
+**Urađeno (vlasnik, servis `server`):** watch paths (5, bez `railway.json`), healthcheck `/health`, timeout 60. Start komanda, restart On Failure 10, Nixpacks i build komanda su već bili upisani. Config File putanja je prazna. `railway.json` nije diran.
+
+**Rok:** dashboard i dokumentacija kažu 1.1.2027; Railway vodič i stariji zapisi 1.12.2026.
+
+**Provjereno:** deploy `4a2376a2` Active, `♻ Restored 129 room(s)`, `/health` → `production` (5/5), CORS za kartaonica.com i `https://localhost`, Socket.IO handshake, kartaonica.com 200.
+
+**Nije provjereno:** da web-only push ne pokreće deploy kad fajl više ne bude čitan; brisanje `railway.json`.
+
+## 240. Sljedeća ruka sama za 30 s kad sjede bar dva čovjeka + botovi 20 % brži (2026-11-29, `fix/auto-next-hand`)
+
+**Povod:** prijava 20261129-162559 (Android): Raub brza igra `dc2f9d`, dva čovjeka i dva bota. Host (web) poslije 17:10 nema nijedan događaj u PostHogu; drugi igrač je poslije 6. ruke ostao na rezultatu ruke bez izlaza, a `match_ended` nikad nije stigao. Uzrok: sljedeću ruku smije samo host, rok od 10 min (changelog 234) važi samo kad je za stolom jedan čovjek, a `afterGrace` na rezultatu ruke vraća `ignore` dok je drugi čovjek povezan. Isto je važilo za Žandar i Belu (poker ide sam).
+
+**Odluke vlasnika 29.11.2026:** (A) sa bar dva čovjeka ruka kreće sama poslije 30 s, uz brojčanik, host može ranije; sam protiv botova ostaje kako je bilo; (C) botovi 20 % brži; (B) bot na mjestu igrača koji ode — ne mijenja se (ostaje odluka od 7.11.).
+
+**Server:** `afk.ts` `nextHandAutoMs` (`NEXT_HAND_AUTO_MS`, 30 s), `autoNextHandApplies`, `nextHandAt(room, players)` od `handEndedAt` (preživi restart). Tajmer sjedi u istoj mapi kao rok zaglavljenog stola (Žandar `armStallTimer`, Raub/Bela `routeStall`), pa ga gase isti putevi (nova ruka, pauza, glasanje, kraj); kad okine, provjerava fazu i broj ruke i ide istim putem kao host (`startNextHand` / `dealNext`). `game:state` nosi opciono `nextHandAt` samo na rezultatu ruke bez prekida.
+
+**Web:** `lib/nextHand.ts` (`nextHandText`, testiran) + `useCountdown`; Žandar `RoundEndOverlay`, Raub `HandSummaryCard`, Bela `BelaHandSummary`: host „Sljedeća ruka · N s", ostali „Sljedeća ruka za N s", na nuli „Sljedeća ruka počinje…". Bez polja ostaje stari tekst. Dev: `?auto=1` na `/dev/game`, `/dev/raub`, `/dev/bela`. Aplikacija dobija brojčanik tek novim paketom; ruka ipak kreće sama i u starom paketu (server).
+
+**Botovi × 0,8:** Žandar `BOT_MOVE_TIMING` (tier 2 normal 2,4–4,8 s), poker 0,8–4 s, Raub 2–5,6 / 0,8–6,4 / 0,64–1,6 s (odluka 39), Bela 2–5,6 s. Žandar bot nosi timing u snapshotu, pa hidrirane sobe zadržavaju staru brzinu do kraja partije. Simulacija 2.000 mečeva: Raub 4P od 21 36,8 → 31,6 min, 2P 11,1 → 10,1; Bela 501 13,4 → 11,4, 1001 25,0 → 21,3; poker 16,0 → 14,6. Raub kartica 35 → 30 min.
+
+**Provjereno:** server 433, game-core 561, web 396 testova, typecheck; lint bez novih nalaza. Pravi server sa snimkom Žandar sobe na rezultatu ruke i `NEXT_HAND_AUTO_MS=3000`: poslije restarta soba sa dva čovjeka sama prešla na ruku 7, soba sa jednim čovjekom čeka hosta. Snimci brojčanika na dev stranicama (sve tri igre).
+
+**Nije provjereno:** pravi sto sa dva čovjeka u pregledaču i na uređaju; tekst za igrača koji nije host okom (samo test).
 
 ## 241. Bela: zvanja se vide prije prve karte (odluka 20) (2026-11-29, `feat/bela-declare-upfront`)
 

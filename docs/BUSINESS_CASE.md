@@ -1,6 +1,6 @@
 # Kartaonica — business case (procjena potencijala)
 
-> **Verzija 1.0, 22.11.2026.** Nastao iz razgovora vlasnika i Claudea, sa pogledom serijskog preduzetnika. Procjenjuje stvarni potencijal, a ne ambiciju.
+> **Verzija 1.1, 29.11.2026** (1.0: 22.11.2026; nove sekcije §2.1 i §5.6, koje ispravljaju procjenu tržišta i prihoda od reklama). Nastao iz razgovora vlasnika i Claudea, sa pogledom serijskog preduzetnika. Procjenjuje stvarni potencijal, a ne ambiciju.
 > **Status:** mišljenje i okvir za odluke, ne plan. Brojke o tržištu i prihodu su procjene sa rasponom, a ne mjerenja. Osvježiti poslije PMF presude (faza 3 u `docs/PMF_PLAN.md`).
 > **Povezano:** `docs/PMF_PLAN.md` (pragovi, faze, očitanja), `docs/KONKURENCIJA_MONETIZACIJA.md` (konkurencija, nacrt monetizacije).
 
@@ -19,7 +19,7 @@
 
 **Kartaonica može postati profitabilan nišni biznis**, ali ne firma za investitore (venture scale).
 
-- Samo sa reklamama i kozmetikom, dobar ishod je **50–300 k€ godišnje dobiti** za 2–4 godine.
+- Samo sa reklamama i kozmetikom, dobar ishod je **50–300 k€ godišnje dobiti** za 2–4 godine. **Ispravka 29.11.2026: previsoko, realnije ~7–22 k€ prihoda na 5.000 DAU, a sa kupovinama ~20–60 k€ (§5.6).**
 - Sa žetonima i VIP-om plafon raste na **~1–1,5 M$ prihoda godišnje** u odličnom scenariju.
 - Očekivani ishod je danas manji od oba, jer **PMF još nije dokazan**: nijedna igra nema D7 na n ≥ 100.
 - Najveća prednost je strukturalna: troškovi su skoro nula, pa vlasnik može čekati PMF koliko treba. Većina startupa propadne baš zato što to ne može.
@@ -41,6 +41,21 @@
 - **Turska, Okey Plus (Peak Games):** ambiciozni scenarij. U prvih 9 mjeseci 2017. prihod je bio oko 18 M $, a Zynga je kartaške igre kupila za [100 M $](https://gamesbeat.com/zynga-pays-100-million-for-peak-games-casual-card-game-studio/). Tamo su drugačiji uslovi: 85 M ljudi, okej je nacionalna razbibriga, studio je imao finansiranje, a prihod su davali žetoni i VIP.
 
 **Zaključak:** tržište je malo, ali stvarno. Za Raub i Žandar ozbiljne konkurencije nema, a za Belu i Tablić ima (Bela Online je besplatna i bez reklama).
+
+### 2.1 Dopuna 29.11.2026: instalacije na Play-u kao mjera potražnje
+
+Pročitano sa Play-a 29.11.2026. (ukupno od objave, donja granica raspona; instalacije nisu aktivni igrači):
+
+| Aplikacija | Instalacije | Ocjena |
+|---|---|---|
+| [Tablić Masters](https://play.google.com/store/apps/details?id=com.gameslade.tablic) | 500 K+ | 4,6 |
+| [Bela (gameon)](https://play.google.com/store/apps/details?id=com.gameon.bela) | 500 K+ | 3,0 |
+| [Lora](https://play.google.com/store/apps/details?id=com.bigosaur.lora) | 100 K+ | 3,5 |
+| [Bela Online](https://play.google.com/store/apps/details?id=co.sombrerito.belaonline) | 50 K+ | 4,2 |
+| [Belot.BG](https://play.google.com/store/apps/details?id=com.casualino.bgbelot) (Bugarska) | 1 M+ | 4,5 |
+| [VIP Remi](https://play.google.com/store/apps/details?id=com.casualino.vipremi) (Rumunija) | 500 K+ | 4,4 |
+
+Jedna domaća igra može preći pola miliona instalacija. Popularna Bela sa ocjenom 3,0 je otvorena prilika. Za Raub u pretrazi nema ozbiljnog konkurenta, ali zato nema ni mjere veličine publike. **Opreznija procjena dobrog ishoda za 3 godine: 10–30 k MAU, odnosno 2,5–7,5 k DAU** (subjektivno, umjesto 30–80 k iz tabele iznad). Prihode i broj igrača Casualina nismo našli u izvorima koji su se mogli otvoriti.
 
 ---
 
@@ -146,6 +161,27 @@ Reklama prikazana u DE, AT, CH i SE plaća se 5–10× više nego u BiH, a dijas
 - Realan scenarij (~1.000 MAU) traži zrelu ekonomiju žetona: stolove sa ulogom samo za ljude, dnevne nagrade i VIP. To dolazi tek poslije uslova iz §6.
 - Veći serveri i trošak sticanja igrača nisu uračunati. Plaćena kampanja koja drži MAU pomjera prag naviše.
 - Poređenja radi: 23.11.2026 je bilo 454 MAU i prosječno 83 DAU, napumpano kampanjom. Do cilja treba otprilike 6× više igrača i uvedena monetizacija.
+
+### 5.6 Ispravka 29.11.2026: reklame donose manje, i oglasi se odbijaju
+
+Raniji ARPDAU od reklama (0,01–0,04 € u §5.4, 0,02–0,06 $ u §5.1) nije izveden iz broja prikaza. Izmjereno: igrač završi oko 2,4 partije po aktivnom danu na Androidu, pa je najviše toliko prilika za reklamu između partija. Cijene prikaza za BiH, RS i HR nisu poznate; korišteni su [procjena za niže tržište](https://www.appadrevenue.com/guides/how-much-do-mobile-ads-pay) (~0,85 $ između partija), istočna Evropa 2022. (~1,5 $ sa nagradom) i [evropski prosjek](https://blog.playio.co/mobile-game-ecpm-benchmarks-2026) (~3,6 $ i ~8,9 $, sekundarni izvor). Kurs 0,914.
+
+| Model | Prikazi po DAU dnevno (između + sa nagradom) | Prihod po DAU dnevno | DAU za 500 KM neto | Godišnje na 5.000 DAU |
+|---|---|---|---|---|
+| Reklame, oprezno | 1 + 0,3 | ~0,0012 € | ~8.000 | ~2 k€ |
+| **Reklame, sredina** | 2 + 0,5 (1,5 $ i 3 $) | **~0,004 €** | **~2.400** | **~7 k€** |
+| Reklame, evropske cijene | 2,4 + 0,5 | ~0,012 € | ~800 | ~22 k€ |
+| Reklame (sredina) i kupovine | 2 + 0,5 | 0,010–0,032 € | ~1.260–380 | ~18–58 k€ |
+
+Kupovine: 1–2,5 % MAU po 5–10 € mjesečno, Play 15 %, DAU/MAU 25 %. U 500 KM (256 €) su uračunati alati ~30 € mjesečno (sa Vercel Pro), a uz kupovine i firma ~75 €. Godišnji iznosi su prije troškova i poreza. **Oglasi nisu uračunati:** 7 €/dan je ~210 € mjesečno.
+
+**Šta se mijenja:**
+- Igrač iz oglasa donese kroz reklame ~0,01–0,05 € za 30 dana (4,5–8,5 aktivnih dana na Androidu, produženje krive D1–D5, nije izmjereno), a košta ≈ 0,05 €. Primjer iz §3.1 (0,20 € naspram 0,08 €) je previše optimističan. **Bez kupovina računica je na ivici.**
+- Uz današnji priliv (~60 Android i ~135 web novih dnevno) DAU bi se ustalio na oko 600–1.100. To je dovoljno za 500 KM samo ako dio ljudi plaća, i tek kad prihod pokrije i oglase.
+- Iz §5.1 „Dobar" (5.000 DAU, ~70 k$) traži ~10× više prihoda po igraču nego sredina ovog modela. Realan dobar ishod bez kupovina je ~7–22 k€ godišnje, a sa kupovinama ~20–60 k€.
+- Volja za plaćanjem je zato hipoteza H3, odmah iza povratka (`docs/HIPOTEZE.md`).
+
+Važi iznad §1, §3.1, §5.1, §5.4 i §5.5 gdje se razlikuju, dok se ne izmjeri stvarni prihod (H4).
 
 ---
 
