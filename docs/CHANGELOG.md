@@ -3701,3 +3701,46 @@ Vlasnik je odgovorio „ok idi dalje", pa su prijedlozi P-1…P-9 upisani kao od
 
 **Sljedeće:** F1 tabla `UI_Tablic` i F3 server (`TablicTables`, `tablic:action`, `GAME_IDS`).
 
+
+## 278. Tablić — server (faza F3) (9.12.2026, `feat/tablic-server`)
+
+Vlasnik je rekao „da, komituj i nastavi sa serverom". Tablić sada ima pravi sto na serveru, po šablonu Remija i Bele. Žandar kod nije diran. Igrači ga još ne vide: na početnoj je i dalje `status: "door"`, a produkcijski server ga pušta tek uz `TABLIC_ENABLED=1`.
+
+**Server:**
+- `apps/server/src/tablic/table.ts` sadrži `TablicTables`. Jedan potez je karta plus nošenje (`tablic:action`). Sat sljedećeg igrača kreće tek kad se ispriča prethodni potez (`tablicPresentationMs`). Bot dobija samo svoj pogled. Partner čovjeka igra bez namjernih grešaka, a ostali botovi kao protivnik (`tablicBotConfig`, isto kao kod Bele). Kad istekne rok, server odigra najbolje nošenje, a bez nošenja spušta najslabiju kartu. Pauza, glasanje, `soloWithBots`, sljedeća ruka bez hosta (dva čovjeka), rok za „Sljedeću ruku", revanš i `rearm` poslije restarta rade isto kao kod Remija.
+- `release.ts` (`TABLIC_ENABLED`): staging i dev da, produkcija tek uz `1`.
+- `index.ts`:
+  - `/api/rooms` i `/api/invites` primaju samo 2 ili 4 igrača. Cilj je 101 ili 51, a bez polja 101 (`parseRoomTargetScore`).
+  - Brza igra je uvijek do 51. Bez polja je 1 na 1, a `playerCount: 4` daje 2 na 2. Spajaju se samo igrači istog izbora. Parovi se u brzoj igri miješaju (odluka 11), a na privatnom stolu idu po redu ulaska.
+  - Uz to: start, popuna botovima, sve socket rute, izlazak, hidracija i sweeper.
+  - Tempo: `TABLIC_PACE_PERCENT` / `TABLIC_PACE_JSON` / `TABLIC_TURN_MS` / `TABLIC_MATCH_WINDOW_MS`.
+- Ostala mjesta:
+  - Analitika: `tablicMatchLike` (plasman po strani). Statistika profila broji 2 na 2 kao timsku igru.
+  - Traka „Vrati se za sto" pokazuje rezultat strana. Uz to su ažurirani `tableWatch`, pozivi, naziv u podsjetnicima i tema utiska.
+  - `GAME_IDS`, `GAME_PROTOCOL` (`tablic:1`), `inviteSummary` („Tablić · 1 na 1 · do 101") i `ads.ts`.
+
+**Web (samo da build ostane ispravan, igra je i dalje skrivena):** `GameId` sada ima `tablic`, pa je svaka mapa po igri morala dobiti unos.
+- `TablicRulesBody` (pravila iz speca).
+- Tutorijal sa 4 koraka iz speca. Test ih provjerava pravim motorom: dama nosi 8 + 5, as kao 11 nosi 6 + 5, devetka nosi dvije grupe i čisti sto, a gomila 10♦ A 2♣ 7 vrijedi 4.
+- SEO vodič i FAQ: `/igre/tablic/pravila` je `noindex` dok igra nije `live`.
+- Nazivi u `sr.ts` i „Miješamo špil" (`do 51`).
+- Tutorijal na početnoj ostaje zaključan za Tablić (`HomePage`: `status !== "live"`).
+
+**Provjera:**
+- Server: 553 testa (23 nova u `tablic/table.test.ts`), web 490, game-core 730. Typecheck servera, weba i `shared-types` je čist, lint izmijenjenih web fajlova čist.
+- E2E na lokalnom serveru:
+  - Brza igra daje prvo stanje za 336 ms od klika.
+  - 25 poteza kroz socket, pa gašenje servera usred 2. ruke, pa `♻ Restored 3 room(s)`.
+  - Nastavak do kraja meča: 62 : 50 u 4. ruci, ukupno 96 poteza.
+  - Nijedan potez nije odbijen. Nema `isBot`/`teamId`/špila ni tuđe ruke u stanju.
+  - Klijent bez `tablic:1` dobija `UPDATE_REQUIRED`.
+
+**Zamke:**
+- `/api/me` sada u `completedMatchesByGame` vraća i `tablic: 0`. Stari klijenti višak ignorišu, a test je dopunjen.
+- Sljedeća ruka sama kreće samo kad su za stolom bar dva čovjeka (`autoNextHandApplies`). Sam protiv bota, ruku pokreće host, uz rok `nextHandIdleMs`.
+- `resolveTablicPace(0)` daje `maxTurnMs: 0`, pa test sa trajanjima mora postaviti i `maxTurnMs`, inače se priča poteza skrati na nulu.
+- Remi test sto je jednom pao pod opterećenjem punog paketa, a sam prolazi 26/26 (tajming).
+
+**Otvoreno (spec, „Otvorena pitanja"):** koliko igrača ima brza igra (danas 1 na 1, a 2 na 2 samo uz `playerCount: 4`); slabiji protivnik prije izdanja (85 % protiv početnika).
+
+**Sljedeće:** F1 tabla `UI_Tablic`, pa F4 ekran (`components/tablic/`, `tablicLive`, klijent šalje `tablic` + `tablic:1`).

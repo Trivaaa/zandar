@@ -611,7 +611,7 @@ export const FEEDBACK_LIMITS = {
  * Tema kratke prijave sa stola (spec C2): ide u naslov mejla, npr.
  * „[Kartaonica · Greška · Bela] ne mogu pozvat".
  */
-export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "drugo"] as const;
+export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "tablic", "drugo"] as const;
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
 
 export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
@@ -712,7 +712,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   /** `target_score`: Bela brza igra, do koliko se igra (501 ili 1001, od 1.5.2). */
   play_requested: {
     mode: MatchMode;
-    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     guest?: true;
     play_request_id?: string;
     start_score?: number;
@@ -721,13 +721,13 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   /** Profil i Postavke (SPEC_PROFIL_POSTAVKE §7, D9/D14). */
   settings_opened: { from: "profile_pill" };
   /** SPEC_STATISTIKA §10 (C1): kartica statistike prikazana; `matches` = partije u toj igri. */
-  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; source: "profile" | "other_profile"; matches: number };
-  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi"; to: "zandar" | "poker" | "raub" | "bela" | "remi" };
+  stats_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; source: "profile" | "other_profile"; matches: number };
+  stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; to: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
-  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; outcome: "win" | "loss"; streak: number };
-  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi"; from: "profile" | "home_raub" | "match_end" };
+  match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; outcome: "win" | "loss"; streak: number };
+  game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; from: "profile" | "home_raub" | "match_end" };
   game_setting_changed: {
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     setting: "players" | "target" | "start_score" | "deck" | "table" | `house_${string}`;
     value: string | number;
     previous_value?: string | number;
@@ -780,7 +780,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    */
   table_load_stuck: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     phase: "shuffle" | "loading";
     room_status: string;
     is_public: boolean;
@@ -794,7 +794,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    * prilika se ne troši.
    */
   review_requested: {
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     days: number;
     matches: number;
     ask_no: number;
@@ -802,7 +802,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   };
   /** Igrač ispunjava dane, partije i pobjedu u brzoj igri, a nije pitan. Jednom po kraju partije. */
   review_skipped: {
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     reason:
       | "max_asks"
       | "cooldown"
@@ -847,13 +847,13 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     room_id: string;
     invited_count: number;
     source: "new_room" | "lobby";
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     platform?: AnalyticsPlatform;
   };
   /** Pozvani prijatelj ušao u sobu (bez odobrenja hosta). `wait_ms` = od poziva do ulaska. */
   friend_invite_accepted: {
     room_id: string;
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     wait_ms: number;
     platform?: AnalyticsPlatform;
   };
@@ -861,7 +861,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     mode: MatchMode;
     match_id: string;
     /** Igra (od pokera). Događaji bez polja su Žandar. */
-    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     player_count: number;
     human_count: number;
     bot_count: number;
@@ -873,7 +873,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   match_ended: Partial<RaubMatchTelemetry & RaubEndTelemetry> & {
     mode: MatchMode;
     match_id: string;
-    game?: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     end_reason: MatchEndReason;
     hands_played: number;
     duration_ms?: number;
@@ -982,7 +982,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    * prelazi sa drugog uređaja istog naloga.
    */
   table_resume_click: {
-    game: "zandar" | "poker" | "raub" | "bela" | "remi";
+    game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     phase: "lobby" | "playing" | "finished";
     my_turn: boolean;
     place: "bar" | "sheet";

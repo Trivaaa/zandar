@@ -27,7 +27,7 @@ const KIND_ICONS: Record<FeedbackKind, ComponentType<{ className?: string }>> = 
 
 /** Teme prijave po stolu; Bela teme ostaju kakve jesu. */
 const TABLE_TOPICS: Record<"bela" | "remi", readonly FeedbackTopic[]> = {
-  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi"),
+  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi" && t !== "tablic"),
   remi: ["remi", "prijatelji", "drugo"],
 };
 

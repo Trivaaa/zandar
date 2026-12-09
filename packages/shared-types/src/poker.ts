@@ -6,12 +6,14 @@
 import type { Card, PublicPlayer } from "./index";
 
 /** Igre koje se stvarno igraju za stolom. Soba bez polja `game` je Žandar. */
-export const GAME_IDS = ["zandar", "poker", "raub", "bela", "remi"] as const;
+export const GAME_IDS = ["zandar", "poker", "raub", "bela", "remi", "tablic"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 /** Nepoznata ili nedostajuća vrijednost = Žandar (stari klijenti, stari snapshoti). */
 export function parseGameId(value: unknown): GameId {
-  return value === "poker" || value === "raub" || value === "bela" || value === "remi" ? value : "zandar";
+  return value === "poker" || value === "raub" || value === "bela" || value === "remi" || value === "tablic"
+    ? value
+    : "zandar";
 }
 
 /**
@@ -26,6 +28,7 @@ export function inviteSummary(game: GameId, playerCount: number, targetScore: nu
   if (game === "bela") return `Bela · ${playerCount} igrača · do ${targetScore}`;
   // Remi: `targetScore` sobe je broj ruku (odluka 13).
   if (game === "remi") return `Remi · ${playerCount} igrača · ${targetScore} ${targetScore === 3 ? "ruke" : "ruku"}`;
+  if (game === "tablic") return `Tablić · ${playerCount === 4 ? "2 na 2" : "1 na 1"} · do ${targetScore}`;
   return `Žandar · ${playerCount} igrača · do ${targetScore}`;
 }
 
@@ -289,4 +292,9 @@ export function clientSupportsGame(games: unknown, game: GameId): boolean {
  * (Štih / Moja, bez rauba naslijepo): APK 1.4.0 zna Raub, ali ne i nove
  * korake, pa dobija „ažuriraj aplikaciju" umjesto stola koji ne radi.
  */
-export const GAME_PROTOCOL: Partial<Record<GameId, string>> = { raub: "raub:2", bela: "bela:1", remi: "remi:1" };
+export const GAME_PROTOCOL: Partial<Record<GameId, string>> = {
+  raub: "raub:2",
+  bela: "bela:1",
+  remi: "remi:1",
+  tablic: "tablic:1",
+};

@@ -16,13 +16,13 @@ import { pluralForm } from "./plural";
 const MISSING_WORDS = ["", "jedan", "dva", "tri"] as const;
 
 /** Ime igre u genitivu — „partija Žandara / Pokera / Rauba". */
-const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele", remi: "Remija" };
-const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi" };
+const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele", remi: "Remija", tablic: "Tablića" };
+const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi", tablic: "Tablić" };
 
-/** „jedan na jedan" / „dva na dva" (samo Žandar ima timove) / „u troje" / „u četvoro". */
+/** „jedan na jedan" / „dva na dva" (timovi: Žandar i Tablić) / „u troje" / „u četvoro". */
 function lineupPhrase(game: GameId, players: number): string {
   if (players === 2) return "jedan na jedan";
-  if (game === "zandar" && players === 4) return "dva na dva";
+  if ((game === "zandar" || game === "tablic") && players === 4) return "dva na dva";
   return players === 3 ? "u troje" : "u četvoro";
 }
 
@@ -1115,6 +1115,7 @@ export const sr = {
     raub: "Pravila Rauba",
     bela: "Pravila Bele",
     remi: "Pravila Remija",
+    tablic: "Pravila Tablića",
   },
   /* Profil → „Moje igre" i list po igri (SPEC_PROFIL_POSTAVKE §3, §5). */
   profileGames: {
@@ -1166,7 +1167,7 @@ export const sr = {
     note: "Uz poruku šaljemo i verziju aplikacije i telefon, da brže nađemo grešku.",
     snapshotNote: "Uz prijavu šaljemo i stanje partije, uključujući tvoje karte, da grešku možemo ponoviti.",
     topicLabel: "O čemu se radi?",
-    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", remi: "Remi", drugo: "Nešto drugo" },
+    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", remi: "Remi", tablic: "Tablić", drugo: "Nešto drugo" },
     noEmail: "Bez e-maila ne možemo ti odgovoriti. Upiši adresu ili dodirni Pošalji još jednom.",
     invalidEmail: "Provjeri e-adresu ili ostavi polje prazno.",
     /** QA 2026-11-09 P9: „Pošalji" nije sivo bez objašnjenja — prazno slanje kaže šta fali. */

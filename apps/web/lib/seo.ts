@@ -30,6 +30,15 @@ export function publicMetadata(title: string, description: string, path: string,
 }
 
 export const GAME_GUIDES = {
+  // Tablić: stranica postoji, ali je `noindex` dok igra nije `live` (gameIsLive).
+  tablic: {
+    name: "Tablić", players: "2 ili 4 igrača", rulesTitle: "Pravila Tablića",
+    description: "Tablić online na Kartaonici. Nosi karte zbirom, čisti sto i upisuj table — jedan na jedan ili dvoje na dvoje.",
+    intro: "Nosi karte sa stola zbirom, očisti sto i upiši tablu. Igraj Tablić jedan na jedan ili dvoje na dvoje, u brzoj partiji ili sa društvom.",
+    summary: "U Tabliću kartom iz ruke nosiš karte sa stola iste vrijednosti ili istog zbira, i više grupa odjednom. Bodove nose asovi, slike, desetke, Velika i Mala, najviše karata i table. Ovdje su pravila varijante koja se igra na Kartaonici.",
+    rulesDescription: "Pravila Tablića na Kartaonici: vrijednosti karata, as 1 ili 11, nošenje zbirom i više grupa, tabla, ostatak stola i bodovanje.",
+    screenshot: null,
+  },
   remi: {
     name: "Remi", players: "2–4 igrača", rulesTitle: "Pravila Remija",
     description: "Remi online na Kartaonici. Slaži nizove i grupe, pročitaj pravila i napravi privatni sto za društvo.",

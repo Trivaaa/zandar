@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Igor · v0.1: odluke 1–4 iz razgovora sa vlasnikom · v0.2: prijedlozi P-1…P-9 prihvaćeni („ok idi dalje“, 9.12.2026) kao odluke 5–13
 
-> Status: pravila potvrđena (odluke 1–13); motor na `feat/tablic-core` (faza F2). Lažna vrata za Tablić su živa na početnoj od 21.11.2026 (`status: "door"` u `apps/web/lib/games.ts`, `ComingSoonSheet`, `tablic` u `UPCOMING_GAME_SLUGS`).
+> Status: pravila potvrđena (odluke 1–13); motor na `feat/tablic-core` (faza F2), server na `feat/tablic-server` (faza F3, iza `TABLIC_ENABLED`); pravila, tutorijal i SEO vodič već su u webu, ali skriveni dok je igra `door`. Lažna vrata za Tablić su živa na početnoj od 21.11.2026 (`status: "door"` u `apps/web/lib/games.ts`, `ComingSoonSheet`, `tablic` u `UPCOMING_GAME_SLUGS`).
 > Dizajn: tabla „UI · Tablić" (`UI_Tablic`) na Claude Design platnu „Kartaonica · identitet" još ne postoji. Pravi se u fazi 1, poslije potvrde pravila.
 > Jezik interfejsa: ijekavica, obraćanje na „ti", rodno neutralno. Riječi „bot", „računar" i „AI" se ne pojavljuju nigdje u UI-ju (HARD RULE 5).
 > Svako pravilo koje vlasnik treba da potvrdi nosi oznaku **(P-n)**. Kad se potvrdi ili promijeni, postaje **(odluka N)** u sekciji „Odluke", kao u `docs/remi-spec.md` i `docs/bela-spec.md`.
@@ -319,7 +319,8 @@ F1 i F2 idu paralelno, a F4 čeka obje.
 | --- | --- | --- |
 | Ulazi li Tablić u A/B `game-help-v1` ako test na produkciji već traje (nova igra mijenja test) | podaci | F5 |
 | Zvuk i vibracija za tablu: nov zvuk ili postojeći | dizajn | F4 |
-| Cilj brze igre 2 na 2: da li 51 traje predugo ili prekratko | simulacija (F2) | F3 |
+| Brza igra: koliko igrača. Server danas uzima 1 na 1 kad klijent ne pošalje broj, a 2 na 2 tek kad klijent pošalje `playerCount: 4`; spajaju se samo igrači istog izbora. Da li izbor ide u Profil → Moje igre | vlasnik | F4 |
+| Protivnik u brzoj igri pobjeđuje početnika u 85 % mečeva (simulacija F2). Treba ga oslabiti prije izdanja, kao poker i Žandar | vlasnik + simulacija | F7 |
 | Redoslijed na početnoj kad Tablić postane živ (`WEB_FIRST_VISIT_ORDER`) | vlasnik | F7 |
 
 ## Odluke

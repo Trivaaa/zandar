@@ -5,7 +5,7 @@ import { GAMES, type GameSlug } from "@/lib/games";
  * a sama pravila su ISTI tekst kao u igri, pa se ne mogu razići.
  * Nova igra: blok ovdje + grana u `components/RulesPage.tsx` + red u sitemap.xml.
  */
-export type RulesSlug = "zandar" | "poker" | "raub" | "bela";
+export type RulesSlug = "zandar" | "poker" | "raub" | "bela" | "tablic";
 
 export type RulesCopy = {
   description: string;
@@ -14,6 +14,20 @@ export type RulesCopy = {
 };
 
 export const RULES_COPY: Record<RulesSlug, RulesCopy> = {
+  tablic: {
+    description: "Pravila Tablića: vrijednosti karata, as 1 ili 11, nošenje zbirom i više grupa, tabla i bodovanje. Igraj Tablić online, besplatno.",
+    intro: [
+      "Tablić je igra sa 52 karte za dvoje ili četvoro igrača, dvoje na dvoje. Kartom iz ruke nosiš karte sa stola iste vrijednosti ili istog zbira i skupljaš bodove.",
+      "Ispod su pravila po kojima se Tablić igra na Kartaonici. Po kućama se neka pravila razlikuju, pa pogledaj posebno dijelove o tabli i ostatku stola.",
+    ],
+    faq: [
+      { q: "Koliko igrača može igrati Tablić?", a: "Dvoje, jedan na jedan, ili četvoro u parovima. Partner sjedi preko puta." },
+      { q: "Moram li nositi kad mogu?", a: "Ne. Nošenje nije obavezno: kartu smiješ samo spustiti na sto i kad bi mogla nositi." },
+      { q: "Kad se tabla ne broji?", a: "Kad sto očisti zadnja karta ruke. Karte nosiš, ali bez dodatnog boda." },
+      { q: "Ko dobija karte koje ostanu na stolu?", a: "Zadnji igrač ili par koji je nosio. Ako u cijeloj ruci niko nije nosio, dobija ih djelilac." },
+      { q: "Do koliko se igra?", a: "Brza igra do 51. Za stolom s prijateljima biraš 101 ili 51. Ako su na kraju ruke obje strane preko cilja, pobjeđuje veći zbir." },
+    ],
+  },
   raub: {
     description: "Pravila Rauba: adut, Štih, Raub i Moja, zamjena karata, refa i bodovanje. Igraj Raub online, besplatno.",
     intro: [
