@@ -43,6 +43,9 @@ export const TARGETS = {
     // 261) i u produkcijskoj aplikaciji. Web isto pali
     // `NEXT_PUBLIC_TUTORIAL_EXPERIMENT=1` na Vercelu.
     NEXT_PUBLIC_TUTORIAL_EXPERIMENT: "1",
+    // Izdanje 1.7.0 (odluka vlasnika 2026-12-10): Tablić kao BETA. Server traži
+    // `TABLIC_ENABLED=1` na Railwayu, web `NEXT_PUBLIC_TABLIC=1` na Vercelu.
+    NEXT_PUBLIC_TABLIC: "1",
   },
   staging: {
     NEXT_PUBLIC_API_URL: "https://zandar-production.up.railway.app",
