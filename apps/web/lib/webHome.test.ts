@@ -15,8 +15,8 @@ describe("web početna — Igraj pravo za sto (W1)", () => {
     assert.equal(webQuickPlayChoice(() => 0, "raub").prefs.targetScore, 21);
   });
 
-  test("Tablić bez zapisa: 1 na 1 (odluka 14)", () => {
-    assert.equal(webQuickPlayChoice(() => 0, "tablic").prefs.playerCount, 2);
+  test("Tablić bez zapisa: 2 na 2 (odluka 15)", () => {
+    assert.equal(webQuickPlayChoice(() => 0, "tablic").prefs.playerCount, 4);
   });
 
   test("izbor se ne pamti kao zadnji", () => {

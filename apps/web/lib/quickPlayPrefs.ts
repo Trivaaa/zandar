@@ -17,11 +17,12 @@ export const QUICK_PLAY_TARGETS: readonly QuickPlayTarget[] = [11, 21];
 export const DEFAULT_QUICK_PLAY_PREFS: QuickPlayPrefs = { playerCount: 4, targetScore: 21 };
 
 /**
- * Podrazumijevano po igri. Tablić brza igra je 1 na 1 dok igrač ne izabere
- * 2 na 2 (odluka 14, docs/tablic-spec.md); cilj se za Tablić ne bira (uvijek 51).
+ * Podrazumijevano po igri. Tablić brza igra je 2 na 2 dok igrač ne izabere
+ * 1 na 1 (odluka 15, 10.12.2026 — zamjenjuje 1 na 1 iz odluke 14,
+ * docs/tablic-spec.md); cilj se za Tablić ne bira (uvijek 51).
  */
 export function defaultQuickPlayPrefs(game: string = "zandar"): QuickPlayPrefs {
-  return game === "tablic" ? { ...DEFAULT_QUICK_PLAY_PREFS, playerCount: 2 } : DEFAULT_QUICK_PLAY_PREFS;
+  return game === "tablic" ? { ...DEFAULT_QUICK_PLAY_PREFS, playerCount: 4 } : DEFAULT_QUICK_PLAY_PREFS;
 }
 
 /**
