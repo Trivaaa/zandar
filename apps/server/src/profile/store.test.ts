@@ -12,8 +12,12 @@ import {
 import type { AccessTokenSource } from "../google/serviceAuth";
 import {
   createFirestoreProfileStore,
+  coPlayerUids,
   createMemoryProfileStore,
+  nextRecent,
   NICKNAME_RESERVATION_MS,
+  RECENT_KEEP_MS,
+  RECENT_MAX,
   type ProfileStore,
 } from "./store";
 
@@ -241,6 +245,8 @@ function fakeFirestore() {
         const prev = docs.get(name)?.fields ?? {};
         const next: Record<string, any> = w.updateMask ? { ...prev } : {};
         for (const [k, v] of Object.entries(w.update.fields)) next[k] = v;
+        // Kao pravi Firestore: polje iz maske bez vrijednosti se briše.
+        for (const f of (w.updateMask?.fieldPaths ?? []) as string[]) if (!(f in w.update.fields)) delete next[f];
         for (const t of w.updateTransforms ?? []) {
           // Kao pravi Firestore: `a.b` je polje `b` u mapi `a`.
           const [head, sub] = (t.fieldPath as string).split(".");
@@ -499,4 +505,65 @@ test("statsHidden (v0.3): memorija i Firestore — upis, čitanje, vraćanje", a
     assert.equal((await store.getProfile("u1"))?.statsHidden, undefined);
     assert.equal((await store.getProfile("u1"))?.avatar, "jez", "ostala polja netaknuta");
   }
+});
+
+// ---------------------------------------------------------------------------
+// SPEC_PRIJATELJI_SA_STOLA — nedavni saigrači (R14), izvor zahtjeva (R0),
+// brisanje profila gosta (R8), blokade gosta (R6)
+// ---------------------------------------------------------------------------
+
+async function friendsFromTableContract(store: ProfileStore) {
+  const res = (opponents: string[], partner?: string) => ({
+    place: 1, players: 4, mode: "quick_play" as const, opponents, ...(partner ? { partner } : {}), hands: 3, outcome: "win" as const,
+  });
+  await store.setNickname("g1", "Dule", "dule");
+  await store.recordMatchResult("m1", "g1", "bela", res(["a", "bot:2"], "b"), 1000);
+  await store.recordMatchResult("m2", "g1", "raub", res(["human", "a"]), 2000);
+  assert.deepEqual((await store.getProfile("g1"))?.recent, [
+    { uid: "a", game: "raub", at: 2000 },
+    { uid: "b", game: "bela", at: 1000 },
+  ], "partner ulazi, bot i igrač bez uid-a ne; ponovljen ide naprijed bez duplikata");
+
+  await store.setRequest("g1", "a", true, 3000, { source: "match_end", game: "raub" });
+  assert.deepEqual(await store.getRequest("g1", "a"), { at: 3000, source: "match_end", game: "raub" });
+  await store.setRequest("c", "g1", true, 3100);
+  assert.deepEqual(await store.getRequest("c", "g1"), { at: 3100 }, "stari zahtjev: bez izvora");
+  assert.equal(await store.getRequest("a", "g1"), null);
+
+  await store.setBlock("g1", "x", true);
+  assert.deepEqual(await store.blockedUids("g1"), ["x"]);
+  await store.setFriends("g1", "b", true);
+  await store.setAvatar("g1", "sova");
+
+  await store.deleteProfileIdentity("g1", 5000);
+  const p = await store.getProfile("g1");
+  assert.equal(p?.nickname, undefined);
+  assert.equal(p?.avatar, undefined);
+  assert.equal(p?.recent, undefined);
+  assert.equal(p?.completedMatches, 2, "statistika ostaje");
+  assert.equal(await store.uidForNickname("dule"), null);
+  assert.equal(await store.nicknameAvailability("dule", "z", 5001), "taken", "rezervisan 30 dana");
+  assert.equal(await store.nicknameAvailability("dule", "g1", 5001), "own", "svoj ga može vratiti");
+  assert.deepEqual(await store.friendUids("g1"), []);
+  assert.equal(await store.hasRequest("g1", "a"), false);
+  assert.equal(await store.hasRequest("c", "g1"), false);
+  assert.deepEqual(await store.blockedUids("g1"), []);
+}
+
+test("memorija: prijatelji sa stola — nedavni, izvor zahtjeva, brisanje profila gosta", async () => {
+  await friendsFromTableContract(createMemoryProfileStore());
+});
+
+test("Firestore: prijatelji sa stola — isti ugovor", async () => {
+  const fake = fakeFirestore();
+  await friendsFromTableContract(createFirestoreProfileStore(createFirestore("p", tokens, fake.impl)));
+});
+
+test("nextRecent: najviše RECENT_MAX, stariji od 14 dana ispadaju", () => {
+  const prev = Array.from({ length: RECENT_MAX }, (_, i) => ({ uid: `o${i}`, game: "raub" as const, at: 1000 + i }));
+  const next = nextRecent(prev, ["n1"], "bela", 2000);
+  assert.equal(next.length, RECENT_MAX);
+  assert.deepEqual(next[0], { uid: "n1", game: "bela", at: 2000 });
+  assert.deepEqual(nextRecent([{ uid: "old", game: "raub", at: 0 }], ["n"], "raub", RECENT_KEEP_MS), [{ uid: "n", game: "raub", at: RECENT_KEEP_MS }]);
+  assert.deepEqual(coPlayerUids({ opponents: ["bot:1", "human", "a", "a"], partner: "b" }), ["a", "b"]);
 });

@@ -1,5 +1,15 @@
 import type { FastifyInstance } from "fastify";
 
+import {
+  GAME_IDS,
+  parseFriendRequestSource,
+  type AnalyticsEvents,
+  type AnalyticsPlatform,
+  type GameId,
+  type ServerAnalyticsEvent,
+} from "@zandar/shared-types";
+
+import { parseGuestId, parsePlatform } from "../analytics";
 import type { AuthUser } from "../auth/idToken";
 import { SlidingWindowLimiter } from "../rateLimit";
 import {
@@ -13,8 +23,9 @@ import {
 import type { ProfileStore } from "./store";
 
 /**
- * Prijatelji (SPEC_IDENTITET tok d, §6.6). Sve rute traže NALOG SA NADIMKOM:
- * gost nema prijatelje, a nedovršen nalog (bez nadimka, Q10) ne šalje i ne
+ * Prijatelji (SPEC_IDENTITET tok d, §6.6). Sve rute traže PROFIL — nadimak na
+ * `uid`-u. Od SPEC_PRIJATELJI_SA_STOLA R2 i gost (anonimni nalog) sa nadimkom
+ * ima prijatelje; bez nadimka (gost ili nedovršen nalog, Q10) ne šalje i ne
  * prima zahtjeve. Drugi igrač se uvijek adresira javnim ID-jem (ključ
  * nadimka), nikad `uid`-om.
  */
@@ -31,6 +42,26 @@ const SEARCH_LIMIT = 20;
 
 export type FriendEntry = { profileId: string; nickname: string; avatar: string | null };
 
+/** R14: „Nedavno za stolom" — najviše ovoliko, iz zadnjih 7 dana. */
+export const RECENT_SHOWN = 5;
+export const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type RecentEntry = FriendEntry & { game: GameId; at: number; relation: "none" | "outgoing" };
+
+type Track = <E extends ServerAnalyticsEvent>(
+  distinctId: string | null | undefined,
+  event: E,
+  properties: AnalyticsEvents[E],
+) => void;
+
+/** guestId + platforma iz tijela zahtjeva (analitika) — samo ispravni. */
+function identityOf(body: unknown): { guestId?: string; platform?: AnalyticsPlatform } {
+  const b = (typeof body === "object" && body !== null ? body : {}) as { guestId?: unknown; platform?: unknown };
+  const guestId = parseGuestId(b.guestId);
+  const platform = parsePlatform(b.platform);
+  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}) };
+}
+
 export function registerFriendRoutes(
   app: FastifyInstance,
   deps: {
@@ -40,6 +71,8 @@ export function registerFriendRoutes(
     onFriendsChanged?: (uids: string[]) => void;
     /** Novi zahtjev je UPISAN (ne tiho odbijen zbog blokade) — push primaocu (§8). */
     onRequestSent?: (from: { uid: string; nickname: string }, toUid: string) => void;
+    /** Analitika (R0); bez nje se ništa ne šalje. */
+    track?: Track;
     now?: () => number;
   },
 ): void {
@@ -51,20 +84,36 @@ export function registerFriendRoutes(
 
   type Reply = { code: (status: number) => { send: (body: unknown) => unknown } };
 
-  /** Nalog sa nadimkom, ili odgovor greške i `null`. */
+  /** Igrač sa profilom (nalog ili gost sa nadimkom, R2), ili odgovor greške i `null`. */
   async function member(request: { headers: { authorization?: string | undefined } }, reply: Reply) {
     const user = await requireUser(request, reply);
     if (!user) return null;
-    if (user.anonymous) {
-      reply.code(403).send({ error: "Potreban je nalog", code: "account_required" });
-      return null;
-    }
     const profile = await store.getProfile(user.uid);
     if (!profile?.nickname) {
       reply.code(403).send({ error: "Prvo izaberi nadimak", code: "nickname_required" });
       return null;
     }
-    return { ...user, nickname: profile.nickname };
+    return { ...user, nickname: profile.nickname, recent: profile.recent ?? [] };
+  }
+
+  /**
+   * R14: ljudi sa profilom sa kojima je igrao u zadnjih 7 dana, a nisu
+   * prijatelji, nisu blokirani (ni u jednom smjeru) i nisu mu poslali zahtjev
+   * (taj je već gore, u „Zahtjevi"). Najnoviji prvi, najviše 5.
+   */
+  async function recentOf(me: { uid: string; recent: { uid: string; game: GameId; at: number }[] }): Promise<RecentEntry[]> {
+    const since = now() - RECENT_WINDOW_MS;
+    const out: RecentEntry[] = [];
+    for (const r of [...me.recent].sort((a, b) => b.at - a.at)) {
+      if (r.at < since || r.uid === me.uid || out.length >= RECENT_SHOWN) continue;
+      const relation = await relationOf(store, me.uid, r.uid);
+      if (relation !== "none" && relation !== "outgoing") continue;
+      if (await store.isBlocked(r.uid, me.uid)) continue;
+      const entry = await entryOf(r.uid);
+      if (!entry || out.some((e) => e.profileId === entry.profileId)) continue;
+      out.push({ ...entry, game: r.game, at: r.at, relation });
+    }
+    return out;
   }
 
   async function entryOf(uid: string): Promise<FriendEntry | null> {
@@ -100,11 +149,12 @@ export function registerFriendRoutes(
     try {
       const me = await member(request, reply);
       if (!me) return reply;
-      const [friendUids, incomingUids] = await Promise.all([
+      const [friendUids, incomingUids, recent] = await Promise.all([
         store.friendUids(me.uid),
         store.incomingRequestUids(me.uid),
+        recentOf(me),
       ]);
-      return { friends: await entries(friendUids), incoming: await entries(incomingUids) };
+      return { friends: await entries(friendUids), incoming: await entries(incomingUids), recent };
     } catch (err) {
       return failed(reply, err, "GET /api/friends");
     }
@@ -134,7 +184,11 @@ export function registerFriendRoutes(
   });
 
   /** D3 zahtjev (ili prijateljstvo odmah, ako je i on poslao meni). */
-  app.post<{ Body: { profileId?: unknown } }>("/api/friend-requests", async (request, reply) => {
+  /**
+   * Tijelo: `profileId`, opciono `source` (R0: odakle je poslat), `game`,
+   * `guestId` i `platform` (analitika). Stari klijent šalje samo `profileId`.
+   */
+  app.post<{ Body: { profileId?: unknown; source?: unknown; game?: unknown } }>("/api/friend-requests", async (request, reply) => {
     try {
       const me = await member(request, reply);
       if (!me) return reply;
@@ -144,17 +198,47 @@ export function registerFriendRoutes(
       if (!requestLimiter.tryHit(me.uid)) {
         return reply.code(429).send({ error: "Previše zahtjeva", code: "rate_limited" });
       }
-      const relation = await sendRequest(store, me.uid, to, now());
+      const source = parseFriendRequestSource(request.body.source);
+      const game = GAME_IDS.find((g) => g === request.body?.game);
+      const id = identityOf(request.body);
+      const [hadMine, theirs] = await Promise.all([store.hasRequest(me.uid, to), store.getRequest(to, me.uid)]);
+      const relation = await sendRequest(store, me.uid, to, now(), {
+        ...(source ? { source } : {}),
+        ...(game ? { game } : {}),
+      });
       if (relation === "outgoing" || relation === "friends") changed(to, me.uid);
       // Blokirani dobija isti odgovor „outgoing", ali zahtjev nije upisan — bez push-a.
       if (relation === "outgoing" && (await store.hasRequest(me.uid, to))) {
         deps.onRequestSent?.({ uid: me.uid, nickname: me.nickname }, to);
+        if (!hadMine && source) {
+          deps.track?.(id.guestId, "friend_request_sent", {
+            source,
+            ...(game ? { game } : {}),
+            sender_registered: !me.anonymous,
+            ...(id.platform ? { platform: id.platform } : {}),
+          });
+        }
       }
+      // Obostran zahtjev: ovaj igrač je time prihvatio tuđi.
+      if (relation === "friends" && theirs) acceptedEvent(id, theirs, me.anonymous);
       return { relation };
     } catch (err) {
       return failed(reply, err, "POST /api/friend-requests");
     }
   });
+
+  function acceptedEvent(
+    id: { guestId?: string; platform?: AnalyticsPlatform },
+    req: { at: number; source?: string },
+    anonymous: boolean,
+  ) {
+    deps.track?.(id.guestId, "friend_request_accepted", {
+      source: parseFriendRequestSource(req.source) ?? "unknown",
+      wait_ms: Math.max(0, now() - req.at),
+      receiver_registered: !anonymous,
+      ...(id.platform ? { platform: id.platform } : {}),
+    });
+  }
 
   const actions = {
     accept: (me: string, other: string) => acceptRequest(store, me, other, now()),
@@ -167,8 +251,11 @@ export function registerFriendRoutes(
         if (!me) return reply;
         const other = await target(request.params.profileId, reply);
         if (!other) return reply;
+        const req = name === "accept" ? await store.getRequest(other, me.uid) : null;
         const relation = await act(me.uid, other);
-        changed(me.uid);
+        // Pošiljalac vidi „Prijatelj" umjesto „Poslato" — i njemu se javlja.
+        changed(me.uid, other);
+        if (req && relation === "friends") acceptedEvent(identityOf(request.body), req, me.anonymous);
         return { relation };
       } catch (err) {
         return failed(reply, err, `POST /api/friend-requests/:id/${name}`);

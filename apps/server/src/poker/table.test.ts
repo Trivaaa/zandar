@@ -301,6 +301,7 @@ describe("stari klijenti i analitika", () => {
       player_count: 2,
       human_count: 1,
       bot_count: 1,
+      profiled_humans: 0,
       is_rematch: false,
       platform: "android",
     });

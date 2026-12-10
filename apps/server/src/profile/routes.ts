@@ -1,20 +1,46 @@
 import type { FastifyInstance } from "fastify";
 
-import { nicknameChangeAllowedAt, parseProfileAvatar } from "@zandar/shared-types";
+import {
+  nicknameChangeAllowedAt,
+  parsePlayerActionSource,
+  parseProfileAvatar,
+  parseProfileClaimSource,
+  PROFILE_AVATARS,
+  type AnalyticsEvents,
+  type AnalyticsPlatform,
+  type ServerAnalyticsEvent,
+} from "@zandar/shared-types";
 
+import { parseGuestId, parsePlatform } from "../analytics";
 import type { AuthUser } from "../auth/idToken";
 import type { IdentityAdmin } from "../google/identityToolkit";
 import { abandonGuest, deleteAccount } from "./cleanup";
-import { relationOf, severOnBlock } from "./friends";
+import { mergeGuestInto, relationOf, severOnBlock } from "./friends";
 import { canSeeStats, sharedStats } from "./statsAccess";
 import { SlidingWindowLimiter } from "../rateLimit";
 import { evaluateNickname } from "./nickname";
 import { matchesByGameFull, REPORT_REASONS, type ProfileStore, type ReportReason } from "./store";
 
 /**
- * Rute profila (SPEC_IDENTITET §6.2, §6.4, §7). Sve traže Firebase token;
- * izmjene traže NALOG — anonimni gost dobija 403 `account_required`.
+ * Rute profila (SPEC_IDENTITET §6.2, §6.4, §7). Sve traže Firebase token.
+ * Od SPEC_PRIJATELJI_SA_STOLA R1 gost (anonimni nalog) smije uzeti nadimak i
+ * avatar, blokirati i sakriti statistiku; brisanje NALOGA ostaje samo nalogu
+ * (gost briše profil, R8).
  */
+
+type Track = <E extends ServerAnalyticsEvent>(
+  distinctId: string | null | undefined,
+  event: E,
+  properties: AnalyticsEvents[E],
+) => void;
+
+/** guestId + platforma iz tijela (analitika) — samo ispravni. */
+function identityOf(body: unknown): { guestId?: string; platform?: AnalyticsPlatform } {
+  const b = (typeof body === "object" && body !== null ? body : {}) as { guestId?: unknown; platform?: unknown };
+  const guestId = parseGuestId(b.guestId);
+  const platform = parsePlatform(b.platform);
+  return { ...(guestId ? { guestId } : {}), ...(platform ? { platform } : {}) };
+}
 
 type RequireUser = (
   request: { headers: { authorization?: string | undefined } },
@@ -48,11 +74,23 @@ export function registerProfileRoutes(
      * statistiku vide samo prijatelji.
      */
     sharesPrivateTable?: (viewerUid: string, targetUid: string, roomId: string) => boolean;
+    /**
+     * R6: provjera tokena NALOGA na koji se gost prijavio (`accountToken` u
+     * tijelu `/api/me/abandon`). Bez nje se gost briše bez spajanja (staro).
+     */
+    verifyToken?: (token: string) => Promise<AuthUser | null>;
+    /** R8: gost je obrisao profil — pozivi koje je poslao ili primio nestaju. */
+    onProfileDeleted?: (uid: string) => void;
+    /** Analitika (R0); bez nje se ništa ne šalje. */
+    track?: Track;
+    /** Nasumičan avatar gosta (R1); testovi ga fiksiraju. */
+    random?: () => number;
     now?: () => number;
   },
 ): void {
   const { store, requireUser } = deps;
   const now = deps.now ?? Date.now;
+  const random = deps.random ?? Math.random;
   const nicknameLimiter = new SlidingWindowLimiter(NICKNAME_LIMIT_PER_MINUTE, 60_000);
   const reportLimiter = new SlidingWindowLimiter(REPORTS_PER_DAY, 24 * 60 * 60 * 1000);
   setInterval(() => {
@@ -133,13 +171,18 @@ export function registerProfileRoutes(
     }
   });
 
-  app.put<{ Body: { nickname?: unknown } }>("/api/me/nickname", async (request, reply) => {
+  /**
+   * Nadimak — i za gosta (R1). Prvi nadimak = profil je nastao
+   * (`profile_claimed`, `from` iz tijela); gost bez avatara tada dobija
+   * nasumičan, da ga za stolom ne bi vidjeli kao slovo (koje nose bot i gost).
+   */
+  app.put<{ Body: { nickname?: unknown; from?: unknown } }>("/api/me/nickname", async (request, reply) => {
     const user = await requireUser(request, reply);
     if (!user) return reply;
-    if (accountRequired(user, reply)) return reply;
     if (rateLimited(user, reply)) return reply;
     try {
       const t = now();
+      const before = await store.getProfile(user.uid);
       const verdict = await evaluateNickname(request.body?.nickname, user.uid, store, { now: t });
       if (verdict.status === "invalid") return reply.code(400).send({ code: "invalid", ...verdict });
       if (verdict.status === "blocked") return reply.code(400).send({ code: "blocked" });
@@ -151,6 +194,18 @@ export function registerProfileRoutes(
         return reply.code(423).send({ code: "locked", allowedAt: result.allowedAt });
       }
       if (!result.ok) return reply.code(409).send({ code: "taken", suggestions: [] });
+      if (!before?.nickname) {
+        if (user.anonymous && !before?.avatar) {
+          const avatar = PROFILE_AVATARS[Math.floor(random() * PROFILE_AVATARS.length)] ?? PROFILE_AVATARS[0];
+          await store.setAvatar(user.uid, avatar, t);
+        }
+        const id = identityOf(request.body);
+        deps.track?.(id.guestId, "profile_claimed", {
+          from: parseProfileClaimSource(request.body?.from) ?? "unknown",
+          registered: !user.anonymous,
+          ...(id.platform ? { platform: id.platform } : {}),
+        });
+      }
       return await me(user);
     } catch (err) {
       return storeUnavailable(reply, err, "PUT /api/me/nickname");
@@ -162,18 +217,48 @@ export function registerProfileRoutes(
    * token gosta i poslije uspjeha ga šalje ovdje — tako se gost briše samo
    * kad je prijava stvarno uspjela, a ne kad je lozinka bila pogrešna.
    */
-  app.post("/api/me/abandon", async (request, reply) => {
+  app.post<{ Body: { accountToken?: unknown } }>("/api/me/abandon", async (request, reply) => {
     const user = await requireUser(request, reply);
     if (!user) return reply;
     if (!user.anonymous) {
       return reply.code(403).send({ error: "Samo gost", code: "guest_only" });
     }
     try {
+      // R6 (O2): prijatelji gosta prelaze na nalog. Token naloga se provjerava
+      // ovdje — `uid` iz tijela se nikad ne prihvata. Bez tokena (stari klijent)
+      // ili sa neispravnim: gost se briše kao ranije, bez spajanja.
+      const accountToken = request.body?.accountToken;
+      const account = typeof accountToken === "string" && deps.verifyToken ? await deps.verifyToken(accountToken) : null;
+      if (account && !account.anonymous && account.uid !== user.uid) {
+        const changed = await mergeGuestInto(store, user.uid, account.uid, now());
+        deps.onFriendsChanged?.(changed);
+      }
       await deps.deleteAdsData?.(user.uid);
-      await abandonGuest(user.uid, { store, identity: deps.identity ?? null });
+      await abandonGuest(user.uid, { store, identity: deps.identity ?? null }, now());
       return reply.code(204).send();
     } catch (err) {
       return storeUnavailable(reply, err, "POST /api/me/abandon");
+    }
+  });
+
+  /**
+   * R8: gost briše PROFIL (nadimak, avatar, prijatelje, zahtjeve, blokade) i
+   * ostaje gost — bez ponovne prijave, jer je nema. Nalog ovo ne koristi:
+   * on briše cijeli nalog (`DELETE /api/me`).
+   */
+  app.delete("/api/me/profile", async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return reply;
+    if (!user.anonymous) return reply.code(403).send({ error: "Samo gost", code: "guest_only" });
+    try {
+      const friends = await store.friendUids(user.uid);
+      const outgoing = await store.outgoingRequestUids(user.uid);
+      await store.deleteProfileIdentity(user.uid, now());
+      deps.onProfileDeleted?.(user.uid);
+      deps.onFriendsChanged?.([user.uid, ...friends, ...outgoing]);
+      return await me(user);
+    } catch (err) {
+      return storeUnavailable(reply, err, "DELETE /api/me/profile");
     }
   });
 
@@ -242,8 +327,8 @@ export function registerProfileRoutes(
   });
 
   /**
-   * §6.9 Blokiraj / Odblokiraj — samo nalog (blokada štiti od zahtjeva i
-   * poziva, a njih imaju samo nalozi). Tiho: drugi igrač ne saznaje ništa.
+   * §6.9 Blokiraj / Odblokiraj — svako sa `uid`-om (od R2 i gost ima
+   * zahtjeve i pozive). Tiho: drugi igrač ne saznaje ništa.
    */
   for (const method of ["POST", "DELETE"] as const) {
     app.route<{ Params: { profileId: string } }>({
@@ -252,7 +337,6 @@ export function registerProfileRoutes(
       handler: async (request, reply) => {
         const user = await requireUser(request, reply);
         if (!user) return reply;
-        if (accountRequired(user, reply)) return reply;
         try {
           const target = await targetOf(request.params.profileId);
           if (!target) return reply.code(404).send({ code: "not_found" });
@@ -262,6 +346,12 @@ export function registerProfileRoutes(
             // §6.9: blokada briše prijateljstvo i zahtjeve u oba smjera.
             await severOnBlock(store, user.uid, target.uid);
             deps.onFriendsChanged?.([user.uid, target.uid]);
+            const id = identityOf(request.body);
+            deps.track?.(id.guestId, "player_blocked", {
+              source: parsePlayerActionSource((request.body as { source?: unknown } | undefined)?.source),
+              registered: !user.anonymous,
+              ...(id.platform ? { platform: id.platform } : {}),
+            });
           }
           return reply.code(204).send();
         } catch (err) {
@@ -297,17 +387,22 @@ export function registerProfileRoutes(
         at: now(),
       });
       app.log.warn(`🚩 Prijava igrača: „${target.nickname}" (${reason}) — pregledati ručno`);
+      const id = identityOf(request.body);
+      deps.track?.(id.guestId, "player_reported", {
+        source: parsePlayerActionSource((request.body as { source?: unknown } | undefined)?.source),
+        registered: !user.anonymous,
+        ...(id.platform ? { platform: id.platform } : {}),
+      });
       return reply.code(204).send();
     } catch (err) {
       return storeUnavailable(reply, err, "POST /api/reports");
     }
   });
 
-  /** SPEC_STATISTIKA v0.3: prekidač „Statistiku vide prijatelji i igrači za privatnim stolom" (samo nalog). */
+  /** SPEC_STATISTIKA v0.3: prekidač „Statistiku vide prijatelji i igrači za privatnim stolom" (i gost sa profilom, R2). */
   app.put<{ Body: { visible?: unknown } }>("/api/me/stats-visibility", async (request, reply) => {
     const user = await requireUser(request, reply);
     if (!user) return reply;
-    if (accountRequired(user, reply)) return reply;
     const visible = request.body?.visible;
     if (typeof visible !== "boolean") return reply.code(400).send({ code: "invalid" });
     try {
@@ -321,7 +416,6 @@ export function registerProfileRoutes(
   app.put<{ Body: { avatar?: unknown } }>("/api/me/avatar", async (request, reply) => {
     const user = await requireUser(request, reply);
     if (!user) return reply;
-    if (accountRequired(user, reply)) return reply;
     const avatar = parseProfileAvatar(request.body?.avatar);
     if (!avatar) return reply.code(400).send({ code: "invalid" });
     try {

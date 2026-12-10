@@ -20,10 +20,13 @@ export type CleanupDeps = {
 
 /**
  * T6: gost se prijavio na POSTOJEĆI nalog, pa je njegov anonimni nalog na
- * ovom uređaju napušten — rezultati se ne spajaju (tok b), nego brišu.
+ * ovom uređaju napušten — rezultati se ne spajaju (tok b), nego brišu. Od
+ * SPEC_PRIJATELJI_SA_STOLA gost može imati nadimak i prijatelje: prijatelji
+ * su do ovog poziva već prebačeni na nalog (R6), a ovdje nestaju kao kod
+ * brisanja naloga — nadimak gosta ostaje rezervisan 30 dana.
  */
-export async function abandonGuest(uid: string, deps: CleanupDeps): Promise<void> {
-  await deps.store.deleteUserData(uid);
+export async function abandonGuest(uid: string, deps: CleanupDeps, now: number = Date.now()): Promise<void> {
+  await deps.store.deleteAccount(uid, now);
   await deps.identity?.deleteUser(uid);
 }
 

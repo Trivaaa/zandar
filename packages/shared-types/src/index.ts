@@ -659,6 +659,30 @@ export type AnalyticsPlatform = "web" | "android";
 export type MatchMode = "quick_play" | "private_room";
 
 /**
+ * Odakle je poslat zahtjev za prijateljstvo (SPEC_PRIJATELJI_SA_STOLA R0).
+ * `search` pretraga po nadimku, `table` tuđi profil za stolom, `room` lobi,
+ * `match_end` rezultat na kraju partije, `recent` „Nedavno za stolom".
+ */
+export const FRIEND_REQUEST_SOURCES = ["search", "table", "room", "match_end", "recent"] as const;
+export type FriendRequestSource = (typeof FRIEND_REQUEST_SOURCES)[number];
+export function parseFriendRequestSource(v: unknown): FriendRequestSource | null {
+  return FRIEND_REQUEST_SOURCES.find((s) => s === v) ?? null;
+}
+/** Gdje je igrač prvi put uzeo nadimak (profil nastaje). */
+export const PROFILE_CLAIM_SOURCES = ["match_end", "friends_tab", "profile", "invite", "register"] as const;
+export type ProfileClaimSource = (typeof PROFILE_CLAIM_SOURCES)[number];
+export function parseProfileClaimSource(v: unknown): ProfileClaimSource | null {
+  return PROFILE_CLAIM_SOURCES.find((s) => s === v) ?? null;
+}
+/** Odakle je blokada/prijava: tuđi profil za stolom, kraj partije, lista prijatelja. */
+export const PLAYER_ACTION_SOURCES = ["table", "match_end", "friends", "unknown"] as const;
+export type PlayerActionSource = (typeof PLAYER_ACTION_SOURCES)[number];
+export function parsePlayerActionSource(v: unknown): PlayerActionSource {
+  return PLAYER_ACTION_SOURCES.find((s) => s === v) ?? "unknown";
+}
+type AnalyticsGameId = "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
+
+/**
  * Kako se meč završio. Samo dvije vrijednosti jer server više ne zna: izlaz iz
  * partije je klijentski `router.push`, pa napuštanje i pad veze izgledaju isto
  * (grace → pauza/prekid). Razdvajanje traži `game:leave` događaj — kasnije.
@@ -725,6 +749,11 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; to: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
   match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; outcome: "win" | "loss"; streak: number };
+  /**
+   * SPEC_PRIJATELJI_SA_STOLA R0: rezultat na kraju partije prikazan sa bar
+   * jednim drugim igračem sa profilom (`eligible_count` ≥ 1). Jednom po partiji.
+   */
+  friend_offer_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; mode: MatchMode; eligible_count: number; viewer_has_profile: boolean };
   game_settings_opened: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; from: "profile" | "home_raub" | "match_end" };
   game_setting_changed: {
     game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
@@ -857,9 +886,41 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     wait_ms: number;
     platform?: AnalyticsPlatform;
   };
+  /**
+   * Zahtjev za prijateljstvo je UPISAN (SPEC_PRIJATELJI_SA_STOLA R0). Ide
+   * pošiljaocu. Tiho odbijen zahtjev (blokada) ili obostran (odmah prijatelji)
+   * nije ovo. `game` samo kad izvor zna igru (kraj partije, nedavno za stolom).
+   */
+  friend_request_sent: {
+    source: FriendRequestSource;
+    game?: AnalyticsGameId;
+    sender_registered: boolean;
+    platform?: AnalyticsPlatform;
+  };
+  /**
+   * Prihvaćen zahtjev (i obostran zahtjev koji odmah pravi prijatelje); ide
+   * PRIHVATIOCU. `source` je izvor prvog zahtjeva (stari zahtjev bez izvora =
+   * `unknown`), `wait_ms` od slanja do prihvatanja.
+   */
+  friend_request_accepted: {
+    source: FriendRequestSource | "unknown";
+    wait_ms: number;
+    receiver_registered: boolean;
+    platform?: AnalyticsPlatform;
+  };
+  /** Prvi nadimak na ovom `uid`-u (gost ili nalog): profil je nastao. */
+  profile_claimed: { from: ProfileClaimSource | "unknown"; registered: boolean; platform?: AnalyticsPlatform };
+  /** Blokada (§6.9); odblokiranje nije ovo. */
+  player_blocked: { source: PlayerActionSource; registered: boolean; platform?: AnalyticsPlatform };
+  player_reported: { source: PlayerActionSource; registered: boolean; platform?: AnalyticsPlatform };
   match_started: Partial<RaubMatchTelemetry> & {
     mode: MatchMode;
     match_id: string;
+    /**
+     * Ljudi za stolom sa profilom (nadimak), SPEC_PRIJATELJI_SA_STOLA cilj 1 i
+     * granica iluzije (§4.1). Bez polja = događaj prije 12.2026.
+     */
+    profiled_humans?: number;
     /** Igra (od pokera). Događaji bez polja su Žandar. */
     game?: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     player_count: number;
@@ -991,6 +1052,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
 };
 
 export type ClientAnalyticsEvent =
+  | "friend_offer_viewed"
   | "tutorial_exposed"
   | "tutorial_activity"
   | "tutorial_action"

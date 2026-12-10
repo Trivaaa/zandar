@@ -131,6 +131,7 @@ describe("matchStartedEvents", () => {
       player_count: 4,
       human_count: 1,
       bot_count: 3,
+      profiled_humans: 0,
       target_score: 21,
       is_rematch: false,
       platform: "android",

@@ -8,6 +8,8 @@ import {
   type PlayerStats,
   type RecordedStats,
   TABLE_SIZES,
+  type FriendRequestSource,
+  parseFriendRequestSource,
   type ProfileAvatar,
 } from "@zandar/shared-types";
 
@@ -47,10 +49,24 @@ import {
  *   njegovo postojanje brani dvostruko brojanje. Od F0 statistike nosi i
  *   ishod i polja za Ligu (`MatchResult`, SPEC_STATISTIKA §7.1)
  * - `profiles/{uid}.stats` — pobjede, porazi, napuštanja i niz po igri (F0)
+ * - `profiles/{uid}.recent` — zadnji ljudi sa kojima je igrao (`uid`, igra,
+ *   vrijeme), za „Nedavno za stolom" (SPEC_PRIJATELJI_SA_STOLA R14). Upisuje se
+ *   uz ishod partije, u istom commitu, pa ne košta ni jedno čitanje više.
  */
 
 /** Napušten nadimak (promjena, kasnije i brisanje naloga) ostaje rezervisan (Q2). */
 export const NICKNAME_RESERVATION_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** R14: najviše ovoliko zadnjih saigrača po profilu. */
+export const RECENT_MAX = 12;
+/** R14: stariji od ovoga se brišu pri sljedećem upisu (lista ih ionako ne pokazuje poslije 7 dana). */
+export const RECENT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Čovjek sa kojim je igrač završio partiju (R14). Bot i igrač bez `uid`-a se ne upisuju. */
+export type RecentCoPlayer = { uid: string; game: GameId; at: number };
+
+/** Zahtjev za prijateljstvo; `source`/`game` od 12.2026 (stari zahtjevi ih nemaju). */
+export type StoredRequest = { at: number; source?: FriendRequestSource; game?: GameId };
 
 /** Završene partije po igri (SPEC_PROFIL_POSTAVKE D8). Igra bez partija nema ključ. */
 export type MatchesByGame = Partial<Record<GameId, number>>;
@@ -69,6 +85,8 @@ export type StoredProfile = {
   stats?: PlayerStats;
   /** v0.3: vlasnik je sakrio statistiku od prijatelja i stola. Bez polja = vidljiva. */
   statsHidden?: boolean;
+  /** R14: najnoviji prvi. Bez polja = prazno (stari profil). */
+  recent?: RecentCoPlayer[];
 };
 
 /** `own` = nadimak pripada ovom igraču (njegov ili njegov rezervisan). */
@@ -124,15 +142,31 @@ export type ProfileStore = {
    * rezervisan 30 dana (Q2 — zaštita od lažnog predstavljanja).
    */
   deleteAccount(uid: string, now?: number): Promise<void>;
+  /**
+   * R8: gost briše PROFIL, a ostaje gost (isti `uid`). Nadimak ostaje
+   * rezervisan 30 dana kao kod brisanja naloga; avatar, lista nedavnih,
+   * prijateljstva, zahtjevi i blokade nestaju. Statistika i rezultati ostaju.
+   */
+  deleteProfileIdentity(uid: string, now?: number): Promise<void>;
   /** §6.9: blokada `fromUid` → `toUid` (jednosmjerna zabilješka; posljedice čitaju oba smjera). */
   setBlock(fromUid: string, toUid: string, blocked: boolean, now?: number): Promise<void>;
   isBlocked(fromUid: string, toUid: string): Promise<boolean>;
+  /** Koga je ovaj igrač blokirao (R6: blokade gosta prelaze na nalog). */
+  blockedUids(fromUid: string): Promise<string[]>;
   /** §6.9: prijava igrača — pregled je ručni (V1 nema admin ekran). */
   addReport(report: StoredReport): Promise<void>;
 
   // --- Prijatelji (§5 tok d, §6.6) — samo zapisi; pravila su u friends.ts ---
   hasRequest(fromUid: string, toUid: string): Promise<boolean>;
-  setRequest(fromUid: string, toUid: string, on: boolean, now?: number): Promise<void>;
+  setRequest(
+    fromUid: string,
+    toUid: string,
+    on: boolean,
+    now?: number,
+    meta?: { source?: FriendRequestSource; game?: GameId },
+  ): Promise<void>;
+  /** Zapis zahtjeva (vrijeme, izvor), ili `null` kad ga nema. */
+  getRequest(fromUid: string, toUid: string): Promise<StoredRequest | null>;
   areFriends(a: string, b: string): Promise<boolean>;
   setFriends(a: string, b: string, on: boolean, now?: number): Promise<void>;
   friendUids(uid: string): Promise<string[]>;
@@ -194,6 +228,43 @@ function planNicknameChange(
   return { kind: "change", isFirst: !profile?.nickname };
 }
 
+/** Ljudi iz ishoda partije: `opponents` + `partner`, bez bota (`bot:N`) i igrača bez `uid`-a (`human`). */
+export function coPlayerUids(result: Pick<MatchResult, "opponents" | "partner">): string[] {
+  const all = [...result.opponents, ...(result.partner ? [result.partner] : [])];
+  return [...new Set(all.filter((t) => t !== "human" && !t.startsWith("bot:")))];
+}
+
+/** R14: nova lista poslije partije — novi naprijed, bez duplikata, bez starih, najviše `RECENT_MAX`. */
+export function nextRecent(
+  prev: readonly RecentCoPlayer[] | undefined,
+  uids: readonly string[],
+  game: GameId,
+  now: number,
+): RecentCoPlayer[] {
+  const fresh = uids.map((uid) => ({ uid, game, at: now }));
+  const kept = (prev ?? []).filter((r) => !uids.includes(r.uid) && now - r.at < RECENT_KEEP_MS);
+  return [...fresh, ...kept].slice(0, RECENT_MAX);
+}
+
+function decodeRecent(raw: unknown): RecentCoPlayer[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: RecentCoPlayer[] = [];
+  for (const r of raw) {
+    if (typeof r !== "object" || r === null) continue;
+    const { uid, game, at } = r as Record<string, unknown>;
+    const g = GAME_IDS.find((x) => x === game);
+    if (typeof uid === "string" && uid && g && typeof at === "number") out.push({ uid, game: g, at });
+  }
+  return out;
+}
+
+function decodeRequest(f: FsFields): StoredRequest {
+  const at = typeof f.at === "number" ? f.at : 0;
+  const source = parseFriendRequestSource(f.source);
+  const game = GAME_IDS.find((g) => g === f.game);
+  return { at, ...(source ? { source } : {}), ...(game ? { game } : {}) };
+}
+
 // ---------------------------------------------------------------------------
 // Memorija
 // ---------------------------------------------------------------------------
@@ -205,12 +276,31 @@ export function createMemoryProfileStore(): ProfileStore {
   const results = new Map<string, string>();
   const blocks = new Set<string>();
   const reports: StoredReport[] = [];
-  /** `from|to` */
-  const requests = new Set<string>();
+  /** `from|to` → zapis */
+  const requests = new Map<string, StoredRequest>();
   /** sortirani `a|b` */
   const friendships = new Set<string>();
 
   const profileOf = (uid: string): StoredProfile => profiles.get(uid) ?? { completedMatches: 0 };
+
+  function releaseNickname(uid: string, now: number) {
+    const key = profiles.get(uid)?.nicknameKey;
+    const rec = key ? nicknames.get(key) : undefined;
+    if (key && rec?.uid === uid) nicknames.set(key, { ...rec, releasedAt: now });
+  }
+
+  /** Blokade, zahtjevi i prijateljstva u oba smjera. */
+  function dropSocial(uid: string) {
+    for (const keys of [blocks, requests.keys(), friendships]) {
+      for (const k of [...keys]) {
+        const [x, y] = k.split("|");
+        if (x !== uid && y !== uid) continue;
+        blocks.delete(k);
+        requests.delete(k);
+        friendships.delete(k);
+      }
+    }
+  }
 
   return {
     kind: "memory",
@@ -233,6 +323,8 @@ export function createMemoryProfileStore(): ProfileStore {
       results.set(key, uid);
       const p = profileOf(uid);
       const next: StoredProfile = { ...p, stats: nextStats(p.stats, game, result, now) };
+      const co = coPlayerUids(result);
+      if (co.length > 0) next.recent = nextRecent(p.recent, co, game, now);
       if (result.outcome !== "abandon") {
         next.completedMatches = p.completedMatches + 1;
         next.completedMatchesByGame = { ...p.completedMatchesByGame, [game]: (p.completedMatchesByGame?.[game] ?? 0) + 1 };
@@ -277,17 +369,17 @@ export function createMemoryProfileStore(): ProfileStore {
       for (const [key, owner] of results) if (owner === uid) results.delete(key);
     },
     async deleteAccount(uid, now = Date.now()) {
-      const key = profiles.get(uid)?.nicknameKey;
-      const rec = key ? nicknames.get(key) : undefined;
-      if (key && rec?.uid === uid) nicknames.set(key, { ...rec, releasedAt: now });
-      // Blokade, zahtjevi i prijateljstva u oba smjera nestaju sa nalogom.
-      for (const set of [blocks, requests, friendships]) {
-        for (const k of set) {
-          const [x, y] = k.split("|");
-          if (x === uid || y === uid) set.delete(k);
-        }
-      }
+      releaseNickname(uid, now);
+      dropSocial(uid);
       await this.deleteUserData(uid);
+    },
+    async deleteProfileIdentity(uid, now = Date.now()) {
+      releaseNickname(uid, now);
+      dropSocial(uid);
+      const p = profiles.get(uid);
+      if (!p) return;
+      const { nickname: _n, nicknameKey: _k, nicknameChangedAt: _c, avatar: _a, recent: _r, ...rest } = p;
+      profiles.set(uid, rest);
     },
     // `|` ne postoji u Firebase uid-u — ključ se ne može dvosmisleno raspasti.
     async setBlock(fromUid, toUid, blocked) {
@@ -297,15 +389,25 @@ export function createMemoryProfileStore(): ProfileStore {
     async isBlocked(fromUid, toUid) {
       return blocks.has(`${fromUid}|${toUid}`);
     },
+    async blockedUids(fromUid) {
+      return [...blocks].flatMap((k) => {
+        const [from, to] = k.split("|");
+        return from === fromUid ? [to!] : [];
+      });
+    },
     async addReport(report) {
       reports.push({ ...report });
     },
     async hasRequest(fromUid, toUid) {
       return requests.has(`${fromUid}|${toUid}`);
     },
-    async setRequest(fromUid, toUid, on) {
-      if (on) requests.add(`${fromUid}|${toUid}`);
+    async setRequest(fromUid, toUid, on, now = Date.now(), meta) {
+      if (on) requests.set(`${fromUid}|${toUid}`, { at: now, ...meta });
       else requests.delete(`${fromUid}|${toUid}`);
+    },
+    async getRequest(fromUid, toUid) {
+      const r = requests.get(`${fromUid}|${toUid}`);
+      return r ? { ...r } : null;
     },
     async areFriends(a, b) {
       return friendships.has(pair(a, b).join("|"));
@@ -321,13 +423,13 @@ export function createMemoryProfileStore(): ProfileStore {
       });
     },
     async incomingRequestUids(uid) {
-      return [...requests].flatMap((k) => {
+      return [...requests.keys()].flatMap((k) => {
         const [from, to] = k.split("|");
         return to === uid ? [from!] : [];
       });
     },
     async outgoingRequestUids(uid) {
-      return [...requests].flatMap((k) => {
+      return [...requests.keys()].flatMap((k) => {
         const [from, to] = k.split("|");
         return from === uid ? [to!] : [];
       });
@@ -359,6 +461,8 @@ function decodeProfile(f: FsFields): StoredProfile {
   const stats = decodeStats(f.stats);
   if (stats) profile.stats = stats;
   if (f.statsHidden === true) profile.statsHidden = true;
+  const recent = decodeRecent(f.recent);
+  if (recent && recent.length > 0) profile.recent = recent;
   return profile;
 }
 
@@ -420,6 +524,10 @@ function decodeMatchesByGame(raw: unknown): MatchesByGame | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+function decodeProfileOrNull(f: FsFields | null): StoredProfile | null {
+  return f ? decodeProfile(f) : null;
+}
+
 function decodeNickname(f: FsFields): NicknameRecord {
   return {
     uid: String(f.uid ?? ""),
@@ -479,6 +587,37 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
     return { ok: true };
   }
 
+  /** Nadimak ostaje rezervisan 30 dana — samo ako je još njegov (tuđi, preuzet poslije rezervacije, se ne dira). */
+  async function releaseNickname(uid: string, now: number): Promise<void> {
+    const profile = decodeProfileOrNull(await db.get(profilePath(uid)));
+    if (!profile?.nicknameKey) return;
+    const doc = await db.get(nicknamePath(profile.nicknameKey));
+    if (doc && decodeNickname(doc).uid === uid) {
+      await db.commit([
+        { kind: "set", path: nicknamePath(profile.nicknameKey), fields: { releasedAt: now }, mask: ["releasedAt"], exists: true },
+      ]);
+    }
+  }
+
+  /** Blokade, zahtjevi i prijateljstva u oba smjera. */
+  async function dropSocial(uid: string): Promise<void> {
+    const owned: [string, string][] = [
+      ["blocks", "from"],
+      ["blocks", "to"],
+      ["friendRequests", "from"],
+      ["friendRequests", "to"],
+      ["friendships", "a"],
+      ["friendships", "b"],
+    ];
+    for (const [collection, field] of owned) {
+      for (;;) {
+        const paths = await db.findPaths(collection, field, uid, 400);
+        if (paths.length === 0) break;
+        await db.commit(paths.map((path) => ({ kind: "delete" as const, path })));
+      }
+    }
+  }
+
   return {
     kind: "firestore",
     async getProfile(uid) {
@@ -520,6 +659,8 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
         const prev = doc ? decodeStats(doc.fields.stats) ?? undefined : undefined;
         const stats = nextStats(prev, game, result, now);
         const counted = result.outcome !== "abandon";
+        const co = coPlayerUids(result);
+        const recent = co.length > 0 ? nextRecent(doc ? decodeRecent(doc.fields.recent) ?? undefined : undefined, co, game, now) : null;
         try {
           await db.commit([
             {
@@ -531,8 +672,12 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
             {
               kind: "set",
               path: profilePath(uid),
-              fields: { updatedAt: now, stats: stats as unknown as FsFields },
-              mask: ["updatedAt", "stats"],
+              fields: {
+                updatedAt: now,
+                stats: stats as unknown as FsFields,
+                ...(recent ? { recent: recent as unknown as FsFields[keyof FsFields] } : {}),
+              },
+              mask: ["updatedAt", "stats", ...(recent ? ["recent"] : [])],
               ...(counted && { increment: { completedMatches: 1, [`completedMatchesByGame.${game}`]: 1 } }),
               ...(doc ? { updateTime: doc.updateTime } : { exists: false }),
             },
@@ -597,33 +742,22 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
       await db.commit([{ kind: "delete", path: profilePath(uid) }]);
     },
     async deleteAccount(uid, now = Date.now()) {
-      const profile = await this.getProfile(uid);
-      if (profile?.nicknameKey) {
-        const doc = await db.get(nicknamePath(profile.nicknameKey));
-        // Samo ako je nadimak još njegov — tuđi (preuzet poslije rezervacije) se ne dira.
-        if (doc && decodeNickname(doc).uid === uid) {
-          await db.commit([
-            { kind: "set", path: nicknamePath(profile.nicknameKey), fields: { releasedAt: now }, mask: ["releasedAt"], exists: true },
-          ]);
-        }
-      }
-      // Blokade, zahtjevi i prijateljstva u oba smjera nestaju sa nalogom.
-      const owned: [string, string][] = [
-        ["blocks", "from"],
-        ["blocks", "to"],
-        ["friendRequests", "from"],
-        ["friendRequests", "to"],
-        ["friendships", "a"],
-        ["friendships", "b"],
-      ];
-      for (const [collection, field] of owned) {
-        for (;;) {
-          const paths = await db.findPaths(collection, field, uid, 400);
-          if (paths.length === 0) break;
-          await db.commit(paths.map((path) => ({ kind: "delete" as const, path })));
-        }
-      }
+      await releaseNickname(uid, now);
+      await dropSocial(uid);
       await this.deleteUserData(uid);
+    },
+    async deleteProfileIdentity(uid, now = Date.now()) {
+      await releaseNickname(uid, now);
+      await dropSocial(uid);
+      // Polja iz maske koja nisu u `fields` Firestore briše.
+      await db.commit([
+        {
+          kind: "set",
+          path: profilePath(uid),
+          fields: { updatedAt: now },
+          mask: ["nickname", "nicknameKey", "nicknameChangedAt", "avatar", "recent", "updatedAt"],
+        },
+      ]);
     },
     async setBlock(fromUid, toUid, blocked, now = Date.now()) {
       const path = `blocks/${docId(fromUid, toUid)}`;
@@ -636,6 +770,9 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
     async isBlocked(fromUid, toUid) {
       return (await db.get(`blocks/${docId(fromUid, toUid)}`)) !== null;
     },
+    async blockedUids(fromUid) {
+      return (await db.findDocs("blocks", "from", fromUid)).map((d) => String(d.fields.to));
+    },
     async addReport(report) {
       await db.commit([
         { kind: "set", path: `reports/${randomUUID()}`, fields: { ...report }, exists: false },
@@ -644,11 +781,16 @@ export function createFirestoreProfileStore(db: Firestore): ProfileStore {
     async hasRequest(fromUid, toUid) {
       return (await db.get(`friendRequests/${docId(fromUid, toUid)}`)) !== null;
     },
-    async setRequest(fromUid, toUid, on, now = Date.now()) {
+    async setRequest(fromUid, toUid, on, now = Date.now(), meta) {
       const path = `friendRequests/${docId(fromUid, toUid)}`;
-      await db.commit([
-        on ? { kind: "set", path, fields: { from: fromUid, to: toUid, at: now } } : { kind: "delete", path },
-      ]);
+      const fields: FsFields = { from: fromUid, to: toUid, at: now };
+      if (meta?.source) fields.source = meta.source;
+      if (meta?.game) fields.game = meta.game;
+      await db.commit([on ? { kind: "set", path, fields } : { kind: "delete", path }]);
+    },
+    async getRequest(fromUid, toUid) {
+      const doc = await db.get(`friendRequests/${docId(fromUid, toUid)}`);
+      return doc ? decodeRequest(doc) : null;
     },
     async areFriends(a, b) {
       return (await db.get(`friendships/${docId(...pair(a, b))}`)) !== null;

@@ -24,6 +24,8 @@ type PlayerLike = {
   platform?: AnalyticsPlatform | undefined;
   /** Igrač je sam napustio meč (poker, raub, bela) — ostaje u sobi radi analitike. */
   left?: boolean | undefined;
+  /** Javni ID profila; `string` = čovjek sa nadimkom (SPEC_PRIJATELJI_SA_STOLA). */
+  profileId?: string | null | undefined;
 };
 
 type MatchLike = {
@@ -67,6 +69,11 @@ export function tableComposition(players: readonly { isBot?: boolean | undefined
     botsAtTable,
     botSeatShare: total > 0 ? botsAtTable / total : 0,
   };
+}
+
+/** Ljudi za stolom sa profilom (nadimkom) — `match_started.profiled_humans`. */
+export function profiledHumans(players: readonly { isBot?: boolean | undefined; profileId?: string | null | undefined }[]): number {
+  return players.filter((p) => !p.isBot && typeof p.profileId === "string").length;
 }
 
 /** Da li je pile (igrač u 2P/3P, tim u 4P) datog igrača pobjednik meča. */
@@ -221,6 +228,7 @@ export function matchStartedEvents(
       player_count: gs.players.length,
       human_count: humansAtTable,
       bot_count: botsAtTable,
+      profiled_humans: profiledHumans(gs.players),
       target_score: gs.targetScore,
       is_rematch: isRematch(gs.matchId),
       ...(p.platform ? { platform: p.platform } : {}),
@@ -383,6 +391,7 @@ export function pokerMatchStartedEvents(
       player_count: atTable.length,
       human_count: humansAtTable,
       bot_count: botsAtTable,
+      profiled_humans: profiledHumans(atTable),
       is_rematch: isRematch(state.matchId),
       ...(p.platform ? { platform: p.platform } : {}),
     },

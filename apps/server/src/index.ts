@@ -316,11 +316,26 @@ registerProfileRoutes(fastify, {
     const seated = (uid: string) => room.players.some((p) => !p.isBot && p.uid === uid && p.left !== true);
     return seated(viewerUid) && seated(targetUid);
   },
+  // SPEC_PRIJATELJI_SA_STOLA R6: token naloga na koji se gost prijavio.
+  verifyToken: async (token) => {
+    const result = await idTokens.verify(token);
+    return result.ok ? result.user : null;
+  },
+  // R8: gost obrisao profil — njegovi poslati i primljeni pozivi nestaju.
+  onProfileDeleted: (uid) => {
+    for (const room of getAllRooms()) {
+      if (!room.invites?.some((i) => i.uid === uid || i.fromUid === uid)) continue;
+      room.invites = room.invites.filter((i) => i.uid !== uid && i.fromUid !== uid);
+      persistRoom(room);
+    }
+  },
+  track,
 });
-// Prijatelji (SPEC_IDENTITET tok d, §6.6).
+// Prijatelji (SPEC_IDENTITET tok d, §6.6; gost sa nadimkom od SPEC_PRIJATELJI_SA_STOLA R2).
 registerFriendRoutes(fastify, {
   store: profileStore,
   requireUser,
+  track,
   onFriendsChanged: (uids) => uids.forEach((uid) => void pushFriendCount(uid)),
   // §8: push za novi zahtjev; ponovljen zahtjev istom igraču u istoj minuti se ignoriše.
   onRequestSent: (from, toUid) =>
@@ -3093,14 +3108,16 @@ io.on("connection", (socket) => {
   fastify.log.info(`✓ Socket connected: ${socket.id}`);
 
   // T2: korisnički kanal. Token iz payload-a (ističe za sat; klijent ga šalje
-  // pri svakom spajanju). Samo nalog — gost nema prijatelje.
+  // pri svakom spajanju). I gost: od SPEC_PRIJATELJI_SA_STOLA R5 gost sa
+  // nadimkom ima zahtjeve i pozive (broj na tabu). Gost bez nadimka je u
+  // svom kanalu, ali u njega ništa ne stiže.
   socket.on(
     "user:subscribe",
     guarded("user:subscribe", fastify.log, async (payload, ack) => {
       const idToken = (payload as { idToken?: unknown } | null | undefined)?.idToken;
       const verified = typeof idToken === "string" ? await idTokens.verify(idToken) : null;
-      if (!verified?.ok || verified.user.anonymous) {
-        // Odjava / gost: socket više ne sluša nijedan nalog (T3).
+      if (!verified?.ok) {
+        // Odjava / neispravan token: socket više ne sluša nijedan nalog (T3).
         for (const r of socket.rooms) if (r.startsWith("user:")) void socket.leave(r);
         ack?.({ ok: false });
         return;
