@@ -50,7 +50,7 @@ export function BelaRulesBody({ SectionTitle }: { SectionTitle: (p: { children: 
         </ul>
         <p className="mt-2">
           Zvanja se prijavljuju sama čim je adut zvan (aplikacija ih nađe), pa svi prije prve karte vide ko koliko zove.
-          Boduje samo tim sa jačim zvanjem, ali onda sva svoja. Karte zvanja se pokažu poslije prvog štiha.
+          Boduje samo tim sa jačim zvanjem, ali onda sva svoja, i njegove karte zvanja svi vide odmah.
         </p>
       </section>
 

@@ -4843,6 +4843,51 @@
   text-align: center;
 }
 
+/* Odluka 23: karte zvanja od poziva aduta, za cijeli prvi štih. Na vrhu kutije
+   stola: dok je sto prazan puna ploča, a čim padne prva karta (`data-compact`)
+   jedna traka ISPOD karata štiha — na 360×640–780 iznad partnerove karte nema
+   mjesta ni za traku od 32 px (izmjereno), pa karte štiha imaju prednost. */
+.bl-show[data-place="top"] {
+  inset: 0.25rem auto auto 50%;
+  translate: -50% 0;
+  width: max-content;
+}
+.felt-stage[data-game="bela"] .rb-trick {
+  z-index: 1;
+}
+.bl-show[data-place="top"][data-compact] {
+  z-index: 0;
+  gap: 0.15rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.75rem;
+}
+/* Traka staje iznad partnerove karte štiha. Ista širina karte kao `.rb-trick`
+   (cq jedinice su od `.rb-table`), visina × 1.417 (mađarica je samo uža), a
+   gornja karta počinje 0.83 visine iznad sredine (`translate(-50%, -83%)`).
+   Na niskom ekranu (360×640) traka sjeda na ivicu stola, ali ne više od
+   -1.2rem — iznad je ime partnera. Izmjereno 640–844 i desktop. */
+.bl-show[data-place="top"][data-compact] {
+  top: clamp(
+    -1.2rem,
+    50cqh - 0.83 * 1.417 * min(var(--rb-trick-max), 100cqh / 2.4, 100cqw / 2.8) - 2.1rem,
+    0.25rem
+  );
+}
+.bl-show[data-compact] .bl-show__who {
+  flex-direction: row;
+  gap: 0.35rem;
+}
+.bl-show[data-compact] .bl-show__who b {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.bl-show[data-compact] .bl-show__cards {
+  --card-w-hand: 1.1rem;
+}
+.bl-show[data-compact] .bl-show__cards > * + * {
+  margin-left: -0.3rem;
+}
+
 /* ---- Pregled ruke, tabela, kraj meča ---------------------------------- */
 
 .bl-summary__head {

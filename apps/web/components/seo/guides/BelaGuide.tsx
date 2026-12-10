@@ -103,7 +103,7 @@ export function BelaGuide() {
       <h3 className="font-bold">Šta je štiglja?</h3>
       <p>Kad jedan tim odnese svih osam štihova. Dobija još 90 bodova, a drugi tim ne upisuje ništa. Primjeri su u vodiču <Link href="/igre/bela/bodovanje" className="text-accent underline">bodovanje u Beli</Link>.</p>
       <h3 className="font-bold">Moram li sam prijaviti zvanja?</h3>
-      <p>Ne. Igra ih nađe čim je adut zvan i pokaže svima koliko ko zove. Karte zvanja se vide poslije prvog štiha.</p>
+      <p>Ne. Igra ih nađe čim je adut zvan i pokaže svima koliko ko zove, a karte zvanja tima koji ih upisuje vide se odmah.</p>
       <h3 className="font-bold">Zašto piše Beta?</h3>
       <p>Bela je na Kartaonici nova. Ako primijetiš grešku, prijavi je dugmetom sa bubom na stolu: uz prijavu ide i stanje partije, pa je lakše popraviti.</p>
     </GuideSection>

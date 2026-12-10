@@ -45,8 +45,8 @@ const SHOTS = {
   ],
   bela: [
     { name: "zvanje-aduta", url: "/dev/bela?s=call" },
-    // Ivan zove tercu u žiru, karte zvanja se vide poslije prvog štiha.
-    { name: "zvanja", url: "/dev/bela?s=show" },
+    // Ivan zove tercu u žiru, karte zvanja se vide prije prve karte (odluka 23).
+    { name: "zvanja", url: "/dev/bela?s=declTop&k=0" },
     { name: "stih", url: "/dev/bela?s=trick" },
     { name: "bela", url: "/dev/bela?s=belaMine" },
     // Samo tabela ruke, bez dugmadi ispod.

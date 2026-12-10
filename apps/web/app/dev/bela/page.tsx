@@ -33,7 +33,9 @@ import { useQueryParam } from "@/lib/useQuery";
  *   /dev/bela?s=belaHold    držiš K i O aduta — pilula „Imaš belu"
  *   /dev/bela?s=belaMine    tvoja bela upravo pala — „Bela! +20" nad rukom
  *   /dev/bela?s=trick    B6 · štih, moraš odgovoriti (zatamnjene karte)
- *   /dev/bela?s=show     B7 · pokazana zvanja poslije prvog štiha
+ *   /dev/bela?s=show     B7 · pokazana zvanja poslije prvog štiha (stara partija, P-6 prije odluke 23)
+ *   /dev/bela?s=declTop&k=0..3  odluka 23: karte zvanja gore, u prvom štihu leži k karata
+ *   /dev/bela?s=declTopPartner  odluka 23: karte zvanja gore, partnerova karta već na stolu
  *   /dev/bela?s=bela     B8 · „Bela! +20" na stolu
  *   /dev/bela?s=handEnd  B9 · kraj ruke (&fail=1 → pad)
  *   /dev/bela?s=table    B10 · tabela
@@ -100,6 +102,17 @@ const SCENARIOS: Record<string, Pred> = {
     const v = getBelaView(s, ME);
     return v.myCards.length >= 7 && (v.legalCardIds?.length ?? 0) === 1;
   },
+  declTop: (s) =>
+    s.phase === "playing" &&
+    s.step === "tricks" &&
+    s.tricks.length === 1 &&
+    getBelaView(s, ME).shownDeclarations.some((p) => p.declarations.length > 0),
+  declTopPartner: (s) =>
+    s.phase === "playing" &&
+    s.step === "tricks" &&
+    s.tricks.length === 1 &&
+    s.tricks[0]!.plays.some((p) => p.playerId === "p2") &&
+    getBelaView(s, ME).shownDeclarations.some((p) => p.declarations.length > 0),
   show: (s) =>
     s.phase === "playing" &&
     doneTricks(s) === 1 &&
@@ -118,13 +131,13 @@ const SCENARIOS: Record<string, Pred> = {
 };
 
 /** Bot vodi sve (i tebe) dok `pred` ne važi; nova ruka kreće sama. */
-function drive(seed: number, pred: Pred, target: number): BelaGameState {
+function drive(seed: number, pred: Pred, target: number, oldReveal = false): BelaGameState {
   const rng = createSeededRandom(seed);
   let s = createBelaMatch({
     roomId: "dev",
     matchId: "dev",
     playerIds: NAMES.map((_, i) => `p${i}`),
-    rules: createBelaRules({ targetScore: target }),
+    rules: createBelaRules({ targetScore: target, ...(oldReveal ? { revealDeclarationsAfterFirstTrick: true } : {}) }),
     rng,
   });
   for (let i = 0; i < 4000; i++) {
@@ -140,15 +153,18 @@ function drive(seed: number, pred: Pred, target: number): BelaGameState {
   return s;
 }
 
-function scenario(name: string, seed: number, now: number, target: number, play: boolean): BelaGamePayload {
+function scenario(name: string, seed: number, now: number, target: number, play: boolean, plays: number): BelaGamePayload {
   const key = name === "pause" || name === "vote" ? "trick" : name;
-  const pred = SCENARIOS[key] ?? SCENARIOS.call!;
+  const base = SCENARIOS[key] ?? SCENARIOS.call!;
+  const pred: Pred = key === "declTop" ? (x) => base(x) && x.tricks[0]!.plays.length === plays : base;
+  // B7 na sredini postoji samo u partijama iz starog snapshota.
+  const oldReveal = key === "show";
   let s: BelaGameState | null = null;
   for (let k = 0; k < 60 && !s; k++) {
-    const candidate = drive(seed + k, pred, target);
+    const candidate = drive(seed + k, pred, target, oldReveal);
     if (pred(candidate)) s = candidate;
   }
-  s ??= drive(seed, () => false, target);
+  s ??= drive(seed, () => false, target, oldReveal);
   if (play) s = advance(s);
   const away = name === "pause" || name === "vote" ? "p3" : undefined;
   return {
@@ -195,7 +211,8 @@ export default function BelaDevPage() {
     }
     return null;
   });
-  const view = useMemo(() => scenario(s, seed, now, target, stepped), [s, seed, now, target, stepped]);
+  const plays = Math.min(3, Math.max(0, Number(useQueryParam("k") ?? 0) || 0));
+  const view = useMemo(() => scenario(s, seed, now, target, stepped, plays), [s, seed, now, target, stepped, plays]);
   const log = (label: string) => async (...args: unknown[]) => console.info(`[bela dev] ${label}`, ...args);
   return (
     <BelaScreen

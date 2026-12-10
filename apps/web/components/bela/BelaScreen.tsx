@@ -33,6 +33,7 @@ import {
   belaPhaseLabel,
   belaPlayHint,
   belaReportContext,
+  belaDeclShow,
   belaSeatCaption,
   sortBelaHand,
   suitTitle,
@@ -199,15 +200,8 @@ export function BelaScreen({
   const collectTo =
     !currentOpen && shownTrick?.winnerId && collecting === doneKey ? dirOf(shownTrick.winnerId) : null;
 
-  // Zvanja se pokazuju poslije prvog štiha, dok se ne bace dvije karte drugog (B7).
-  const doneCount = tricks.filter((t) => t.winnerId !== null).length;
-  const second = doneCount === 1 ? tricks[1] : undefined;
-  const showDecl =
-    state.phase === "playing" &&
-    !holding &&
-    doneCount === 1 &&
-    (second?.plays.length ?? 0) < 2 &&
-    state.shownDeclarations.some((p) => p.declarations.length > 0);
+  // Karte zvanja: od poziva aduta na vrhu stola (odluka 23), u starim partijama poslije prvog štiha (B7).
+  const declShow = belaDeclShow(state, holding);
 
   const requestLeave = () => {
     if (matchOver) onLeave();
@@ -422,7 +416,7 @@ export function BelaScreen({
           {seats.oppL ? renderSeat(seats.oppL, "left", "absolute left-1 -translate-y-1/2 pl-safe-left", { top: "var(--table-mid)" }) : null}
           {seats.oppR ? renderSeat(seats.oppR, "right", "absolute right-1 -translate-y-1/2 pr-safe-right", { top: "var(--table-mid)" }) : null}
 
-          {/* Kutija stola: prostor štiha, ili pokazana zvanja poslije prvog štiha. */}
+          {/* Kutija stola: prostor štiha i pokazana zvanja (gore u prvom štihu, odluka 23). */}
           <div
             className="rb-table bl-table absolute left-1/2 -translate-x-1/2 z-10"
             {...(playing ? { "data-drag-target": true } : {})}
@@ -433,7 +427,14 @@ export function BelaScreen({
             }}
           >
             {inTricks && shownTrick ? <TrickArea plays={shownTrick.plays} dirOf={dirOf} collectTo={collectTo} /> : null}
-            {showDecl ? <DeclarationShow shown={state.shownDeclarations} nameOf={nameOf} /> : null}
+            {declShow ? (
+              <DeclarationShow
+                shown={state.shownDeclarations}
+                nameOf={nameOf}
+                place={declShow}
+                compact={declShow === "top" && (shownTrick?.plays.length ?? 0) > 0}
+              />
+            ) : null}
           </div>
 
           {/* Nad rukom: panel aduta ili traka zvanja, pa traka poteza. */}

@@ -97,8 +97,11 @@ const DECL_DEAL: Record<string, Card[]> = {
   d: [H("Q"), H("K"), S("K"), D("9"), D("J"), D("K"), C("J"), C("Q")],
 };
 
-/** Partija prije odluke 20 (stari snapshot): prijava uz vlastitu prvu kartu. */
-const ODLUKA_9 = { declareOnTrumpCall: false } as const;
+/** Partija prije odluke 20 (stari snapshot): prijava uz vlastitu prvu kartu, karte poslije 1. štiha. */
+const ODLUKA_9 = { declareOnTrumpCall: false, revealDeclarationsAfterFirstTrick: true } as const;
+
+/** Partija između odluka 20 i 23 (stari snapshot): broj odmah, karte poslije 1. štiha. */
+const ODLUKA_20 = { revealDeclarationsAfterFirstTrick: true } as const;
 
 const ids = (cards: Card[]) => cards.map((x) => x.id).sort();
 
@@ -446,8 +449,8 @@ describe("bela auto-potez (istek roka)", () => {
 // ---- odluka 20: zvanja se vide prije prve karte ----
 
 describe("bela odluka 20: zvanja čim je adut zvan", () => {
-  it("svi vide „Zove 50” i ko boduje prije ijedne karte, karte tek poslije prvog štiha", () => {
-    let s = match({ deck: deckFor("d", DECL_DEAL) });
+  it("svi vide „Zove 50” i ko boduje prije ijedne karte, karte tek poslije prvog štiha (stari snapshot)", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL), rules: ODLUKA_20 });
     s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
     expect(s.tricks[0]!.plays).toHaveLength(0);
     for (const viewer of IDS) {
@@ -486,6 +489,27 @@ describe("bela odluka 20: zvanja čim je adut zvan", () => {
     expect(s.seats.every((x) => x.declared === null)).toBe(true);
     expect(getBelaView(s, "a").canDeclare).toBe(true);
     expect(getBelaView(s, "b").seats[0]!.declaredPoints).toBeNull();
+  });
+});
+
+describe("bela odluka 23: karte zvanja odmah", () => {
+  it("prije prve karte svi vide karte tima koji boduje, i samo njih", () => {
+    let s = match({ deck: deckFor("d", DECL_DEAL) });
+    expect(s.rules.revealDeclarationsAfterFirstTrick).toBe(false);
+    s = applyBelaAction(s, "a", { type: "call", suit: "hearts" });
+    expect(s.tricks[0]!.plays).toHaveLength(0);
+    for (const viewer of IDS) {
+      const v = getBelaView(s, viewer);
+      expect(v.seats.map((x) => x.declaredPoints)).toEqual([50, 0, 0, 0]);
+      expect(v.shownDeclarations.map((p) => [p.playerId, p.declarations.map((d) => d.points)])).toEqual([["a", [50]]]);
+      // Samo karte zvanja, ne ostatak ruke.
+      expect(v.shownDeclarations[0]!.declarations[0]!.cards).toHaveLength(4);
+    }
+    // Ostaju vidljive i dok traje prvi štih i poslije njega.
+    s = applyBelaAction(s, "a", getBelaAutoAction(s, "a")!);
+    expect(getBelaView(s, "c").shownDeclarations.map((p) => p.playerId)).toEqual(["a"]);
+    for (const id of ["b", "c", "d"]) s = applyBelaAction(s, id, getBelaAutoAction(s, id)!);
+    expect(getBelaView(s, "c").shownDeclarations.map((p) => p.playerId)).toEqual(["a"]);
   });
 });
 

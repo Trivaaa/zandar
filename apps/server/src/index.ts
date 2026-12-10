@@ -1301,7 +1301,7 @@ fastify.post<{ Body: QuickPlayBody }>(
     const playerId = createPlayerId();
     const sessionToken = createSessionToken();
     // Nadimak naloga PRIJE traženja sobe: od `find` do `push` nema čekanja,
-    // inače soba za to vrijeme krene ili se popuni (changelog 286).
+    // inače soba za to vrijeme krene ili se popuni (changelog 287).
     const account = await accountIdentityFor(profileStore, identity.uid);
 
     // Pokušaj matchmaking: nađi javnu sobu koja čeka igrače. Podloga NIJE uslov:
@@ -1426,7 +1426,7 @@ async function seatGameQuickPlay(
   // Nadimak naloga PRIJE traženja stola. Čekanje između `find` i `push`
   // (Firestore, do 1,5 s) je puštalo igrača kao petog u sto koji je za to
   // vrijeme krenuo sa botovima: bez mjesta u partiji, bez karata (prijava
-  // 20261210-133317, changelog 286).
+  // 20261210-133317, changelog 287).
   const account = await accountIdentityFor(profileStore, identity.uid);
 
   const tables =

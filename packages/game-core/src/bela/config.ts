@@ -11,7 +11,7 @@ export const DEFAULT_BELA_RULES: Omit<BelaRules, "playerCount"> = {
   talonCards: 2, // P-2: 6 vidljivih + 2 zatvorene
   dealerMustCall: true, // P-3: mus
   callRounds: 1, // P-4
-  revealDeclarationsAfterFirstTrick: true, // P-6
+  revealDeclarationsAfterFirstTrick: false, // P-6: karte odmah (odluka 23); `true` = poslije 1. štiha
   declareOnTrumpCall: true, // odluka 20
   declarationsWinnerOnly: true, // P-7
   belaPoints: 20, // P-8

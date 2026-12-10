@@ -196,6 +196,30 @@ export function belaSeatCaption(
   return null;
 }
 
+/**
+ * Gdje stoji ploča sa kartama zvanja (P-6, tabla B7):
+ * - `top`: odluka 23 — karte tima koji boduje vide se od poziva aduta, manja
+ *   ploča na vrhu stola dok traje prvi štih (i dok se on kupi), pa ne pokriva
+ *   bačene karte; poslije se ne ponavlja;
+ * - `center`: partija iz starog snapshota (`revealDeclarationsAfterFirstTrick`)
+ *   — poslije prvog štiha, na sredini, dok ne padnu dvije karte drugog;
+ * - `null`: ništa.
+ * `holding` = ekran još drži završen štih (priča kupljenja).
+ */
+export function belaDeclShow(
+  v: Pick<BelaPlayerView, "phase" | "step" | "tricks" | "shownDeclarations" | "rules">,
+  holding: boolean,
+): "top" | "center" | null {
+  if (v.phase !== "playing" || v.step !== "tricks") return null;
+  if (!v.shownDeclarations.some((p) => p.declarations.length > 0)) return null;
+  const done = v.tricks.filter((t) => t.winnerId !== null).length;
+  if (!v.rules.revealDeclarationsAfterFirstTrick) {
+    return done === 0 || (done === 1 && holding) ? "top" : null;
+  }
+  const second = done === 1 ? v.tricks[1] : undefined;
+  return done === 1 && !holding && (second?.plays.length ?? 0) < 2 ? "center" : null;
+}
+
 // ---- Kraj ruke -------------------------------------------------------------
 
 export type BelaOutcomeTone = "good" | "bad" | "neutral";

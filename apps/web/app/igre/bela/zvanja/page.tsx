@@ -39,8 +39,8 @@ export default function BelaDeclarationsPage() {
     </GuideSection>
 
     <GuideSection title="Kad se zvanja vide">
-      <p>Čim je adut zvan, igra sama pronađe zvanja svakog igrača u punoj ruci od osam karata. Prije prve karte svi vide broj: „Zove 20”, „Zove 50” ili „Bez zvanja”. Tako se odmah zna koji tim upisuje zvanja. Same karte zvanja pokažu se poslije prvog štiha, i to samo za tim koji ih upisuje.</p>
-      <GuideFigure src="/games/bela/zvanja.webp" alt="Zvanja u Beli: poslije prvog štiha na stolu se vidi Ivan zove terca u žiru 20, sa kartama baba, kralj i as žir" caption="Poslije prvog štiha: Ivan je zvao tercu u žiru (O K A) i pokazuje karte." />
+      <p>Čim je adut zvan, igra sama pronađe zvanja svakog igrača u punoj ruci od osam karata. Prije prve karte svi vide broj: „Zove 20”, „Zove 50” ili „Bez zvanja”. Tako se odmah zna koji tim upisuje zvanja. Karte zvanja tog tima svi vide odmah, sve do kraja prvog štiha. Drugi tim ne pokazuje ništa.</p>
+      <GuideFigure src="/games/bela/zvanja.webp" alt="Zvanja u Beli: prije prve karte na stolu se vidi Ivan zove terca u žiru 20, sa kartama baba, kralj i as žir" caption="Prije prve karte: Ivan je zvao tercu u žiru (O K A) i svi vide njegove karte." />
     </GuideSection>
 
     <GuideSection title="Koje zvanje je jače">

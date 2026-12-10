@@ -1,6 +1,6 @@
 # Kartaonica — Bela modul (Spec v0.1, nacrt)
 
-Nov 21, 2026 · @Igor · v0.2: pravila P-1…P-17 prihvaćena kako su predložena **(odluka 7)** · v0.3: ruka u dva reda **(odluka 8)**, motor i odluke 9–14 · v0.4: server (odluka 15) i ekran · v0.5: beta, prijava greške sa stola (odluke 16–18) · v0.6: zvanja prije prve karte (odluka 20)
+Nov 21, 2026 · @Igor · v0.2: pravila P-1…P-17 prihvaćena kako su predložena **(odluka 7)** · v0.3: ruka u dva reda **(odluka 8)**, motor i odluke 9–14 · v0.4: server (odluka 15) i ekran · v0.5: beta, prijava greške sa stola (odluke 16–18) · v0.6: zvanja prije prve karte (odluka 20) · v0.7: karte zvanja odmah (odluka 23)
 
 > Status: faze 0–4 završene na granama `feat/bela-core` → `feat/bela-server` → `feat/bela-table` (nije spojeno u `main`). Preostaje faza 5: staging, uređaj, izdanje.
 > Dizajn: tabla „UI · Bela" (`UI_Bela`) na Claude Design platnu „Kartaonica · identitet", https://claude.ai/artifact/1DkTrJNEv2148shhQUC3de#artboard-UI_Bela — nacrt B1–B12 od 21.11.2026, čeka odobrenje vlasnika. Gdje se tabla i ovaj tekst razilaze, važi tekst.
@@ -106,7 +106,7 @@ Karte nose 152 boda, zadnji štih još 10 („štih"), ukupno **162** po ruci be
 | Bela (K i O aduta kod istog igrača) | 20 |
 
 - Niz ide prirodnim redom: VII, VIII, IX, X, U, O, K, A **(P-5)**.
-- Zvanja se prijavljuju sama čim je adut zvan, prije prve karte **(odluka 20, zamjenjuje prijavu uz prvu kartu iz odluke 9)**: broj („Zove 50" / „Bez zvanja") vide svi od početka prvog štiha i odmah se zna koji tim boduje, a karte zvanja se pokazuju poslije prvog štiha, samo kod tima koji ih boduje **(P-6)**.
+- Zvanja se prijavljuju sama čim je adut zvan, prije prve karte **(odluka 20, zamjenjuje prijavu uz prvu kartu iz odluke 9)**: broj („Zove 50" / „Bez zvanja") vide svi od početka prvog štiha i odmah se zna koji tim boduje, a karte zvanja tima koji ih boduje vide se odmah, cijeli prvi štih **(P-6, odluka 23)**.
 - Ista karta smije biti i u nizu i u četiri iste; broje se oba zvanja **(odluka 11)**.
 - Zvanja boduje **samo tim sa najjačim pojedinačnim zvanjem**, ali tada sva svoja. Porede se redom: vrijednost, pa dužina niza **(odluka 12)**, pa viša karta niza, pa adutski niz, pa igrač bliži prvom na potezu **(P-7)**.
 - Bela (K + O aduta) se uvijek boduje, bez poređenja. Prijavljuje se kad se baci druga od te dvije karte **(P-8)**.
@@ -145,7 +145,7 @@ Svi prijedlozi su prihvaćeni 21.11.2026 **(odluka 7)**. Ispravke dolaze kasnije
 | P-3 | Svi kažu „Dalje" | Djelilac mora zvati (mus) | Novo dijeljenje | |
 | P-4 | Krugovi zvanja | Jedan krug, prva boja pobjeđuje | Dva kruga | |
 | P-5 | Red niza za zvanja | VII–VIII–IX–X–U–O–K–A | — | |
-| P-6 | Kad se zvanja pokazuju | Prijava čim je adut zvan (odluka 20), karte se vide poslije 1. štiha | Odmah pri prijavi | |
+| P-6 | Kad se zvanja pokazuju | Prijava čim je adut zvan (odluka 20), karte tima koji boduje odmah (odluka 23; do tada poslije 1. štiha) | — | |
 | P-7 | Ko boduje zvanja | Samo tim s najjačim zvanjem, sva svoja | Oba tima sva svoja | |
 | P-8 | Bela | 20, uvijek se boduje, prijava pri drugoj karti | Prijava na početku | |
 | P-9 | Ko otvara prvi štih | Igrač desno od djelioca | Igrač koji je zvao | |
@@ -160,7 +160,7 @@ Svi prijedlozi su prihvaćeni 21.11.2026 **(odluka 7)**. Ispravke dolaze kasnije
 
 ## Tok meča i stanja
 
-Dijeljenje (6 + 2 zatvorene) → zvanje aduta (jedan krug, djelilac mora) → talon odmah u ruku (8 karata) i svi odmah prijavljuju zvanja (odluka 20) → štih 1 → pokazivanje zvanja → štihovi 2–8 (bela kad padne druga karta) → bodovanje (prolaz / pad / visi / štiglja) → pregled ruke, host pokreće sljedeću ruku → kraj meča kad tim pređe cilj.
+Dijeljenje (6 + 2 zatvorene) → zvanje aduta (jedan krug, djelilac mora) → talon odmah u ruku (8 karata), svi odmah prijavljuju zvanja (odluka 20) i karte tima koji boduje se pokažu (odluka 23) → štih 1 → štihovi 2–8 (bela kad padne druga karta) → bodovanje (prolaz / pad / visi / štiglja) → pregled ruke, host pokreće sljedeću ruku → kraj meča kad tim pređe cilj.
 
 - **Ulazak za sto:** Quick Play odmah smješta igrača za sto s 4 mjesta, a prazna mjesta dobijaju botove. Timovi u Quick Playu su nasumični.
 - **Privatni sto:** timovi po redu ulaska, kao 4P Žandar: 1. i 3. protiv 2. i 4. **(odluka 15)**. Cilj 501, 701 ili 1001 (`targetScore`, bez polja 1001). Meč kreće sam kad se popune sva 4 mjesta. Prazna mjesta može popuniti samo izričito („Popuni prazna mjesta i počni").
@@ -182,7 +182,7 @@ Bela preuzima sto Rauba: mađarice, `.felt-stage`, `PlayerSeat`, prsten tajmera,
 | **Ruka od 8 karata** | Novo | Dva reda po 4 **(odluka 8)**: karta 84×132 px, korak 68 px (red = 288 px), gornji red viri 64 px; neparan broj = gornji red kartu više. Sortirano po boji (adut prvi, u gornjem redu), dozvoljene karte podignute 12 px, nedozvoljene zatamnjene uz razlog. Tvoje sjedište se ne crta: potez i razlog su u traci iznad ruke (zeleni okvir kad si na redu) |
 | **Zvanje aduta** | Novo | Četiri boje + „Dalje"; djeliocu kod musa „Dalje" ugašen i napomena „Moraš zvati" |
 | **Talon** | Novo | 2 zatvorene karte ispred svakog igrača dok traje zvanje, pa let u ruku |
-| **Prijava zvanja** | Novo | Odluka 20: server prijavi zvanja svih čim je adut zvan; iznad avatara od početka prvog štiha stoji „Zove 50" / „Bez zvanja", iznad moje ruke „Zvanje prijavljeno: N"; poslije 1. štiha kratko se pokažu karte tima koji boduje. (Do odluke 20: traka „Zovi / Ne zovem" uz prvu kartu — ostaje samo za partije iz starog snapshota) |
+| **Prijava zvanja** | Novo | Odluka 20: server prijavi zvanja svih čim je adut zvan; iznad avatara od početka prvog štiha stoji „Zove 50" / „Bez zvanja", iznad moje ruke „Zvanje prijavljeno: N"; karte tima koji boduje stoje na vrhu stola od poziva aduta do kraja prvog štiha (odluka 23). (Do odluke 20: traka „Zovi / Ne zovem" uz prvu kartu — ostaje samo za partije iz starog snapshota) |
 | **Bela** | Novo | Oblačić „Bela!" iznad igrača kad baci drugu kartu |
 | Oznaka aduta i ko je zvao | Novo | Znak boje stalno u uglu stola, uz ime/tim koji je zvao |
 | **Rezultat** | Novo | Stalno vidljivo „Mi : Vi" za ruku (uživo) i za meč; puna tabela iz zaglavlja (kao Raub tabela) |
@@ -199,7 +199,7 @@ Bela preuzima sto Rauba: mađarice, `.felt-stage`, `PlayerSeat`, prsten tajmera,
 | B4 | Uzimanje talona | Let 2 karte u ruku, ruka se preslaže na 8, adut prvi |
 | B5 | ~~Prijava zvanja uz prvu kartu~~ | Otpada odlukom 20 (zvanja se prijavljuju sama); traka ostaje u kodu samo za partije iz starog snapshota |
 | B6 | Štih u toku | 8 karata, zatamnjene karte uz razlog, adut i rezultat ruke vidljivi |
-| B7 | Pokazivanje zvanja | Poslije 1. štiha: karte zvanja tima koji boduje, 2–3 s |
+| B7 | Pokazivanje zvanja | Odluka 23: od poziva aduta do kraja 1. štiha, na vrhu stola — dok je sto prazan ploča sa kartama, čim padne prva karta jedna traka „Ime · Terca u žiru · 20" sa sitnim kartama, ispod karata štiha. Partije iz starog snapshota: poslije 1. štiha na sredini |
 | B8 | Bela | Oblačić „Bela!" i +20 |
 | B9 | Kraj ruke | Pregled Mi / Vi, prolaz ili pad, dugme hosta |
 | B10 | Tabela | Ruke po redovima, Mi / Vi, cilj |
@@ -228,7 +228,7 @@ Isti okvir kao Poker i Raub, ništa novo u infrastrukturi:
 
 - `GameId` + `"bela"`, `LobbyRoom.bela` (nikad `gameState`), motor u `packages/game-core/src/bela/` (čist, `rng` se ubrizgava, `crypto.randomInt` na serveru), sto u `apps/server/src/bela/table.ts`, socket `bela:action`, ekran `apps/web/components/bela/`, prikaz u `lib/belaView.ts`, preview `/dev/bela?s=…`.
 - Faze ruke: `calling` → `tricks` (talon prelazi u ruku čim je adut zvan) **(odluka 9)**. Uz `declareOnTrumpCall` (odluka 20) u istom koraku se upišu zvanja svih i `scoredDeclarations`; `declare` na akciji `play` se tada ignoriše. Bez polja (stari snapshot): zvanje putuje uz prvu kartu, bez polja = prijavi.
-- Server šalje listu dozvoljenih karata i opcija (`myDeclarations` za zvanja po odluci 9), UI samo crta. Javno: `declaredPoints` od početka prvog štiha (odluka 20), `shownDeclarations` poslije prvog štiha, samo za tim koji boduje.
+- Server šalje listu dozvoljenih karata i opcija (`myDeclarations` za zvanja po odluci 9), UI samo crta. Javno: `declaredPoints` od početka prvog štiha (odluka 20), `shownDeclarations` od poziva aduta, samo za tim koji boduje (odluka 23, `revealDeclarationsAfterFirstTrick: false`; snapshot sa `true` čeka kraj prvog štiha).
 - `"bela"` je u `GameId` / `GAME_PROTOCOL` od faze 3 (odluka 10). Server: `apps/server/src/bela/table.ts` (`BelaTables`), socket `bela:action`; `LobbyRoom.bela`, nikad `gameState`. Rok poteza `BELA_TURN_MS` (25 s), Quick Play prozor `BELA_MATCH_WINDOW_MS` (2 s).
 - **Vidljivost:** igrač vidi svoje karte i odigrane karte. Ne vidi talon drugih, tuđe karte ni špil, ni na kraju ruke, osim karata zvanja koje se pokazuju po pravilu P-6.
 - **Stari klijenti:** `games` / `auth.games` mora nositi `"bela"` (`GAME_PROTOCOL` `"bela:1"`), inače 426 `update_required`.
@@ -315,3 +315,4 @@ Zavisnosti: tabla zavisi od pravila (P-2, P-6 i P-8 mijenjaju ekrane). Motor zav
 | 20 | Zvanja se vide prije prve karte | Čim je adut zvan, server sam prijavi zvanja svih igrača iz pune ruke od 8; svi vide „Zove N" / „Bez zvanja" prije prve karte i odmah se zna ko boduje. „Ne zovem" se ukida. Karte zvanja i dalje poslije 1. štiha (P-6). Bela se ne mijenja. Parametar `declareOnTrumpCall` (bez polja = odluka 9, za partije iz starog snapshota). Zamjenjuje prijavu uz prvu kartu iz odluke 9 (talon u ruku i faze ostaju) | Vlasnik, 29.11.2026: „logično je da znaš šta ćeš igrati". Domaći izvori: zvanja prije prve karte (hr.wikipedia „Bela", belaklub.com, zabavninet.info, sunceko.net, pojatno.hr); prijava uz kartu je francuski način (pagat.com „Belote") |
 | 21 | Bolji botovi i partner bez namjernih grešaka | Zvanje traži 3 aduta ili U i IX (jake kraće ruke i dalje prolaze kroz prag), asovi se otvaraju dok ima aduta, uzima se preko slabe partnerove karte, odbrana vuče adute; partner čovjeka bez nasumičnih grešaka. Sve je config | Vlasnik, 30.11.2026, po prijavi 20261130-191656 |
 | 22 | Štiglja uzima zvanja i belu | Tim koji ne odnese nijedan štih nema potvrđeno zvanje ni belu; kod štiglje ih upisuje tim koji je odnio svih 8 štihova (uz +90), a tim bez štiha upisuje 0. Do sada je tim bez štiha upisivao svoje zvanje ako je bilo najjače (kad je on zvao adut, pad je to već rješavao). Parametar `stigljaTakesDeclarations`; bez polja (stari snapshot) = isto, jer je popravka greške | Prijava igrača 20261207-213610, vlasnik 7.12.2026: „ako je bug i ima smisla, popraviti"; srodno pravilo „zvanje važi tek uz odnesen štih" na pagat.com „Clobyosh / Bela" |
+| 23 | Karte zvanja odmah | Karte zvanja tima koji boduje vide svi od poziva aduta do kraja prvog štiha (`revealDeclarationsAfterFirstTrick: false`); drugi tim i dalje samo „Zove N". Ekran: na vrhu stola, ploča dok je sto prazan, traka čim padne prva karta; poslije prvog štiha se ne ponavlja. Partija iz starog snapshota nosi `true` i igra po starom do kraja | Prijava igrača 20261210-110019 („Zvanje se treba vidit odmah"), vlasnik 10.12.2026. Domaći izvori pokazuju karte na početku: hr/sr.wikipedia („Zvanje se pokazuje odmah na početku igre"), belotportal („zovu i pokazuju poslije dijeljenja i prije igranja karata"), Hrčak, indeks.hr („većina igrača… pokazati ih čim ih dobiju"); prikaz poslije prvog štiha je francuski način (pagat.com „Belote") |
