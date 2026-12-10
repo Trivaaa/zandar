@@ -326,3 +326,6 @@ Pet dostupnih igara ima dobrovoljne tutorijale kroz ⓘ (4 vježbe po igri), web
 
 ### Tablić QA, redoslijed početne, Lora (10.12.2026)
 `fix/tablic-qa-lora`: Tablić B1–B6 i P2 (natpis tuđeg nošenja), stalan redoslijed početne za web i aplikaciju (`HOME_ORDER`: Raub, Bela, Remi, Tablić, Poker, Žandar; zakačena ili zadnja igrana prva) i Lora kao lažna vrata (`lora` u `UPCOMING_GAME_SLUGS` — server na deploy prije weba). Changelog 284. Uređaj nije provjeren. B8 (Raub podnaslov uz traku „Vrati se", aplikacija) na `fix/home-compact-sub`, changelog 285.
+
+### Bela — karte zvanja odmah (10.12.2026)
+`fix/bela-declare-show`, odluka 23 (prijava 20261210-110019): karte zvanja tima koji boduje vide se od poziva aduta do kraja prvog štiha (`revealDeclarationsAfterFirstTrick: false`); ploča na vrhu stola, traka čim padne prva karta. Stare partije i stari paketi po starom; aplikacija tek `versionCode 22`. Uređaj nije provjeren. Changelog 286.

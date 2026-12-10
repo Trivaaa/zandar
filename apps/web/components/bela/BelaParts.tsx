@@ -174,24 +174,33 @@ export function BelaHand({
   );
 }
 
-/** Pokazivanje zvanja poslije prvog štiha (P-6, tabla B7): karte tima koji ih boduje. */
+/**
+ * Pokazana zvanja (P-6, tabla B7): karte tima koji ih boduje. `top` stoji na
+ * vrhu stola za cijeli prvi štih (odluka 23) i skupi se u traku čim padne
+ * prva karta; `center` je stari prikaz poslije prvog štiha.
+ */
 export function DeclarationShow({
   shown,
   nameOf,
+  place = "center",
+  compact = false,
 }: {
   shown: readonly BelaPlayerDeclarations[];
   nameOf: (id: string) => string;
+  place?: "top" | "center";
+  /** Na stolu su već karte štiha: jedna traka, ime bez „zove", sitne karte. */
+  compact?: boolean;
 }) {
   const first = shown.find((p) => p.declarations.length > 0);
   if (!first) return null;
   return (
-    <div className="bl-show" role="status">
+    <div className="bl-show" data-place={place} {...(compact ? { "data-compact": true } : {})} role="status">
       {shown
         .filter((p) => p.declarations.length > 0)
         .map((p) => (
           <div key={p.playerId} className="bl-show__who">
             <b>
-              {sr.bela.decl.shown(nameOf(p.playerId))} ·{" "}
+              {compact ? nameOf(p.playerId) : sr.bela.decl.shown(nameOf(p.playerId))} ·{" "}
               {withSuits(p.declarations.map(declarationLabel).join(" + "))}
             </b>
             <span className="bl-show__cards">
@@ -201,7 +210,7 @@ export function DeclarationShow({
             </span>
           </div>
         ))}
-      <small>{sr.bela.decl.shownWins}</small>
+      {place === "center" ? <small>{sr.bela.decl.shownWins}</small> : null}
     </div>
   );
 }

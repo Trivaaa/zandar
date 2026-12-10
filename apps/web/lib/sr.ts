@@ -880,7 +880,7 @@ export const sr = {
       sub: "prijavljuje se uz tvoju prvu kartu",
       holding: (n: number) => `Imaš belu · +${n} se upiše sama`,
       holdingLast: (card: string, n: number) => `Baci ${card} · bela +${n} se upiše sama`,
-      declared: (n: number) => `Zvanje prijavljeno: ${n} · karte se vide poslije prvog štiha`,
+      declared: (n: number) => `Zvanje prijavljeno: ${n}`,
       shown: (name: string) => `${name} zove`,
       shownWins: "Zvanja broje samo oni koji imaju jače",
       bela: (n: number) => `Bela! +${n}`,

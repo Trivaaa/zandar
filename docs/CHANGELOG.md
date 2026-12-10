@@ -3973,3 +3973,39 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 
 **Srodno, nije dirano:** bez trake, na niskom ekranu (slika 80 px na 360×640) Raubov podnaslov se lomi u dva reda i oznaka „ZADNJE IGRANO" (ili zakačena/NOVO) prekriva naslov. Isti uzrok kao Tablić u 284; rješenje je kraći tekst, čeka odluku vlasnika.
 
+## 286. Bela: karte zvanja vidljive odmah (odluka 23) (10.12.2026, `fix/bela-declare-show`)
+
+**Povod:** prijava igrača 20261210-110019 („Zvanje se treba vidit odmah", 1.6.1 sa Androida, sto `1bc859`). Od odluke 20 su se zvanja prijavljivala čim je adut zvan, a iznad avatara je stajalo „Zove 20". Karte zvanja (P-6) su se ipak pokazivale tek poslije prvog štiha. To je francuski način (pagat.com „Belote"). Domaći izvori pokazuju karte na početku ili ih uopšte ne pokazuju i kažu samo vrijednost: hr/sr.wikipedia („Zvanje se pokazuje odmah na početku igre"), belotportal („zovu i pokazuju poslije dijeljenja i prije igranja karata"), Hrčak, indeks.hr („većina igrača… pokazati ih čim ih dobiju"). Nijedan ne kaže „poslije prvog štiha". Za Bosnu nije nađen poseban izvor. Vlasnik: „onda isplaniraj da popravimo taj dio".
+
+**Pravilo:** `revealDeclarationsAfterFirstTrick: false` u `DEFAULT_BELA_RULES` (HARD RULE 7, samo konfiguracija). `shownDeclarations` u `view.ts` je već umio vratiti `scoredDeclarations` čim su poznati, a od odluke 20 su poznati od poziva aduta. Izmijenjen je samo komentar. Karte vidi svako, ali samo od tima koji boduje (P-7); drugi tim i dalje samo „Zove N". **Back-compat:** `rules` je dio snimka, pa partija u toku igra do kraja sa `true` (provjereno restartom, vidi dolje).
+
+**Ekran:**
+- `belaDeclShow(view, holding)` u `lib/belaView.ts` vraća:
+  - `top`: od poziva aduta do kraja kupljenja prvog štiha;
+  - `center`: stari prikaz poslije prvog štiha, samo kad je u pravilima `true`;
+  - `null`: ništa.
+- Poslije prvog štiha se ploča ne ponavlja.
+- **Mjesto (odluka vlasnika: gore, cijeli prvi štih):** ploča na vrhu stola dok je sto prazan. Čim padne prva karta, skupi se u traku `data-compact` („Ivan · Terca u žiru · 20" + sitne karte).
+- **Zamka, izmjereno:** na 360×640–780 partnerova karta štiha počinje 9–73 px ispod vrha kutije stola. Puna ploča (110 px) je pokrivala gornju i bočne karte, pa ploča gore kroz cijeli štih ne staje.
+- Položaj trake se računa iz iste formule kao karta štiha: `50cqh − 0.83 × 1.417 × min(--rb-trick-max, 100cqh/2.4, 100cqw/2.8) − 2.1rem`, ograničeno na [-1.2rem, 0.25rem]. Mađarica je samo uža, visina ostaje `× 1.417`; `cq` jedinice su od `.rb-table`.
+  - Media upit po visini nije bio dovoljan: na desktopu (1280×800) karte su veće i partnerova karta je opet prelazila traku 15 px.
+  - Traka je ispod karata štiha (`.rb-trick` z 1, traka z 0), pa karte uvijek imaju prednost.
+- Natpis iznad ruke: „Zvanje prijavljeno: N" (bez „karte se vide poslije prvog štiha").
+- Ostali tekstovi za igrače: pravila za stolom, vodič `/igre/bela/zvanja` (tekst i nova slika iz `declTop&k=0`) i FAQ u `BelaGuide`.
+
+**Stari paketi** (1.6.1 = `df8642d`) imaju uslov `doneCount === 1`, pa sa novim serverom i dalje pokazuju karte poslije prvog štiha. Ništa se ne kvari. Web sa starim serverom nikad ne dobije `top`, jer je `shownDeclarations` tada prazan. Redoslijed deploya zato nije bitan. Aplikacija dobija novi prikaz tek paketom `versionCode 22`.
+
+**Provjereno:**
+- Testovi: game-core 732 (odluka 9/20 testovi prebačeni na izričito `true`, novi test odluke 23); server 553; web 536 (+4 za `belaDeclShow`).
+- typecheck sva četiri paketa; lint = osnovica (4/3, svi nalazi u netaknutim fajlovima); `next build --webpack` i `build:mobile`.
+- CDP mjerenje presjeka (`/dev/bela?s=declTop&k=0..3`, `declTopPartner`) na 360×640/667/700/701/740/780, 390×844, 412×915, 768×1024, 1280×800 i 1920×1080:
+  - traka se ne siječe ni sa jednom kartom štiha;
+  - na 640 i 1280×800 ulazi 4–5 px u okvir partnerovog sjedišta, ispod imena. Okom je čisto.
+- Puna ploča prije prve karte ulazi 2 px u bočni natpis „Bez zvanja" (natpis je iznad).
+- Stari prikaz (`s=show`, `true`) nepromijenjen.
+- E2E protiv lokalnog servera (Quick Play Bela, socket, 6 ruku):
+  - u rukama sa zvanjem `shownDeclarations` je pun već u prvom stanju prije prve karte, kroz sve 4 karte i poslije;
+  - u ruci 6 oba tima su imala zvanja (20+70 i 20), a pokazan je samo jači tim.
+- Restart usred ruke sa snimkom prepravljenim na `true`: `♻ Restored`, partija nastavljena, a sljedeća ruka skriva karte u prvom štihu i pokazuje ih poslije, kao prije.
+
+**Nije provjereno:** uređaj (staging APK), pravi sto sa dva čovjeka.

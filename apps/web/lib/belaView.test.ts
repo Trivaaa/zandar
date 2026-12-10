@@ -5,6 +5,7 @@ import type { BelaHandResult, BelaTeamHand, BelaTrick, Card, Rank, Suit } from "
 
 import {
   belaAboveHand,
+  belaDeclShow,
   belaHandRows,
   belaReportContext,
   belaHandTable,
@@ -186,6 +187,44 @@ describe("belaView: zvanja i natpisi", () => {
     const empty = { phase: "playing" as const, step: "tricks" as const, tricks: [trick([])] };
     assert.equal(belaSeatCaption(empty, { call: null, declaredPoints: 50 }), "Zove 50");
     assert.equal(belaSeatCaption(empty, { call: null, declaredPoints: 0 }), "Bez zvanja");
+  });
+});
+
+describe("belaView: ploča zvanja (P-6, odluka 23)", () => {
+  const shown = [
+    { playerId: "a", declarations: [{ kind: "sequence" as const, points: 20, cards: [c("7", "spades"), c("8", "spades"), c("9", "spades")] }] },
+  ];
+  const view = (tricks: BelaTrick[], oldReveal = false, decl = shown) => ({
+    phase: "playing" as const,
+    step: "tricks" as const,
+    tricks,
+    shownDeclarations: decl,
+    rules: { revealDeclarationsAfterFirstTrick: oldReveal } as never,
+  });
+  const done1 = trick([["a", c("A", "clubs")], ["b", c("7", "clubs")], ["c", c("8", "clubs")], ["d", c("9", "clubs")]], "a");
+
+  test("odluka 23: gore od poziva aduta, kroz cijeli prvi štih i njegovo kupljenje", () => {
+    assert.equal(belaDeclShow(view([trick([])]), false), "top");
+    assert.equal(belaDeclShow(view([trick([["a", c("A", "clubs")]])]), false), "top");
+    assert.equal(belaDeclShow(view([done1, trick([])]), true), "top");
+  });
+
+  test("odluka 23: poslije prvog štiha se ne ponavlja", () => {
+    assert.equal(belaDeclShow(view([done1, trick([])]), false), null);
+    assert.equal(belaDeclShow(view([done1, trick([["a", c("K", "hearts")]])]), false), null);
+  });
+
+  test("stara partija (karte poslije 1. štiha): na sredini, dok ne padnu dvije karte drugog", () => {
+    assert.equal(belaDeclShow(view([trick([])], true, []), false), null);
+    assert.equal(belaDeclShow(view([done1, trick([])], true), true), null);
+    assert.equal(belaDeclShow(view([done1, trick([])], true), false), "center");
+    assert.equal(belaDeclShow(view([done1, trick([["a", c("K", "hearts")]])], true), false), "center");
+    assert.equal(belaDeclShow(view([done1, trick([["a", c("K", "hearts")], ["b", c("Q", "hearts")]])], true), false), null);
+  });
+
+  test("bez zvanja ili van štihova: ništa", () => {
+    assert.equal(belaDeclShow(view([trick([])], false, []), false), null);
+    assert.equal(belaDeclShow({ ...view([trick([])]), step: "calling" as const }, false), null);
   });
 });
 

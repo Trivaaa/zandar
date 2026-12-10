@@ -4,8 +4,10 @@ import { declarationTotal, findBelaDeclarations } from "./declarations";
 import { BELA_SUITS, belaCallableSuits, belaLegalCards, belaLivePoints, belaMustCall } from "./match";
 
 /**
- * Pokazana zvanja (P-6). Uz odluku 20 je bodovanje poznato od početka ruke, ali
- * karte i dalje čekaju kraj prvog štiha; vidi se samo broj („Zove 50").
+ * Pokazana zvanja (P-6), samo tima koji ih boduje. Uz odluku 20 je bodovanje
+ * poznato čim je adut zvan, pa uz odluku 23 (`revealDeclarationsAfterFirstTrick:
+ * false`) karte idu odmah, prije prve karte. Partije iz starog snapshota imaju
+ * `true`: karte čekaju kraj prvog štiha, a do tada se vidi samo broj („Zove 50").
  */
 function shownDeclarations(state: BelaGameState): BelaPlayerDeclarations[] {
   const firstDone = (state.tricks[0]?.winnerId ?? null) !== null;
