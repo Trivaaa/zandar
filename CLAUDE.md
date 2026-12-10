@@ -332,3 +332,6 @@ Pet dostupnih igara ima dobrovoljne tutorijale kroz ⓘ (4 vježbe po igri), web
 
 ### Tablić — podrazumijevano 2 na 2 (10.12.2026)
 `feat/tablic-default-4`, odluka 15: brza igra i `/create` za Tablić kreću sa 4 igrača, a 1 na 1 je izbor. Klijent i server; zapamćen izbor ostaje. Stari paketi šalju 2 i ostaju 1 na 1 do `versionCode 22`. Changelog 288.
+
+### Izdanje 1.7.0 — Tablić uživo (10.12.2026)
+`production` = `main` = `926d898` od 19:31 (server + web; `TABLIC_ENABLED=1` i `NEXT_PUBLIC_TABLIC=1` postavio vlasnik). AAB 1.7.0 (`versionCode 22`, `NEXT_PUBLIC_TABLIC=1` u `TARGETS.prod`) poslat na pregled 10.12. 19:30; sljedeći je 23. Provjereno: brza igra Tablić na produkcijskom serveru vraća sto, web bundle nosi `tablic:1`, `/igre/lora` 200, prijava za Loru prihvaćena. Uređaj sa Play-a nije provjeren.
