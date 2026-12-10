@@ -94,7 +94,7 @@ export function shuffleSeats<P extends ShuffleSeatPlayer>(
   });
 }
 
-const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi" };
+const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi", tablic: "Tablić" };
 
 /** Red iznad naslova: igra, broj igrača, cilj (samo Žandar ima cilj u bodovima). */
 export function shuffleKicker(room: { game?: GameId | undefined; playerCount: number; targetScore: number }): string {
@@ -102,7 +102,7 @@ export function shuffleKicker(room: { game?: GameId | undefined; playerCount: nu
   const n = room.playerCount;
   const players = `${n} ${pluralForm(n, "igrač", "igrača", "igrača")}`;
   const parts = [GAME_NAME[game], players];
-  if (game === "zandar") parts.push(`do ${room.targetScore}`);
+  if (game === "zandar" || game === "tablic") parts.push(`do ${room.targetScore}`);
   return parts.join(" · ");
 }
 

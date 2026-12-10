@@ -35,3 +35,5 @@ export * from "./bela";
 export const VERSION = "0.0.1";
 // Remi — zasebna igra, imena sa prefiksom `remi`/`Remi`.
 export * from "./remi";
+// Tablić — zasebna igra, imena sa prefiksom `tablic`/`Tablic`.
+export * from "./tablic";

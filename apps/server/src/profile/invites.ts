@@ -91,7 +91,7 @@ export type InviteNotice = {
   targetScore: number;
   expiresAt: number;
   /** Samo za poker, raub i bela sobu; bez polja = Žandar (stari klijenti ga ne čitaju). */
-  game?: "poker" | "raub" | "bela" | "remi";
+  game?: "poker" | "raub" | "bela" | "remi" | "tablic";
 };
 
 export function noticeOf(roomId: string, room: InviteRoom, invite: RoomInvite, fromNickname: string): InviteNotice {
@@ -101,6 +101,12 @@ export function noticeOf(roomId: string, room: InviteRoom, invite: RoomInvite, f
     playerCount: room.rulesConfig.playerCount,
     targetScore: room.rulesConfig.targetScore,
     expiresAt: invite.createdAt + INVITE_TTL_MS,
-    ...(room.game === "poker" || room.game === "raub" || room.game === "bela" || room.game === "remi" ? { game: room.game } : {}),
+    ...(room.game === "poker" ||
+    room.game === "raub" ||
+    room.game === "bela" ||
+    room.game === "remi" ||
+    room.game === "tablic"
+      ? { game: room.game }
+      : {}),
   };
 }

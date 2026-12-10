@@ -313,6 +313,7 @@ const GAME_NAME: Record<GameId, { nom: string; gen: string; loc: string; line: s
   raub: { nom: "Raub", gen: "Rauba", loc: "Raubu", line: "Mađarice, adut i štih." },
   remi: { nom: "Remi", gen: "Remija", loc: "Remiju", line: "Kente, grupe i otvaranje od 51." },
   bela: { nom: "Bela", gen: "Bele", loc: "Beli", line: "2 na 2, sa mađaricama." },
+  tablic: { nom: "Tablić", gen: "Tablića", loc: "Tabliću", line: "Nosi zbirom, očisti sto i upiši tablu." },
 };
 
 export function reminderCopy(

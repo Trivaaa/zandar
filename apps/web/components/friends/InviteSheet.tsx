@@ -8,7 +8,7 @@ import { Avatar } from "@/components/profile/Avatar";
 import { Sheet } from "@/components/sheet/Sheet";
 import { fetchFriends, type FriendEntry } from "@/lib/friends";
 import { createInviteRoom, inviteToRoom } from "@/lib/invites";
-import { BELA_DEFAULT_TARGET, TABLE_GAMES, isSeatGame, pickTableGame } from "@/lib/liveGames";
+import { BELA_DEFAULT_TARGET, TABLE_GAMES, TABLIC_DEFAULT_TARGET, isSeatGame, pickTableGame } from "@/lib/liveGames";
 import { roomPath } from "@/lib/routes";
 import { readRemiHouse } from "@/lib/remiHouse";
 import { sr } from "@/lib/sr";
@@ -95,7 +95,8 @@ export function InviteSheet({
           profileIds: [...chosen],
           // Bela: uvijek 4 igrača i 1001 (cilj se mijenja na `/create`).
           playerCount: prefs.game === "bela" ? 4 : prefs.playerCount,
-          targetScore: prefs.game === "bela" ? BELA_DEFAULT_TARGET : prefs.targetScore,
+          targetScore:
+            prefs.game === "bela" ? BELA_DEFAULT_TARGET : prefs.game === "tablic" ? TABLIC_DEFAULT_TARGET : prefs.targetScore,
           ...(prefs.game !== "zandar" ? { game: prefs.game } : {}),
           ...(prefs.game === "remi" ? { remiHouse: readRemiHouse("table") } : {}),
         });
@@ -148,7 +149,7 @@ export function InviteSheet({
           <div className="invite__segs" role="group" aria-label={sr.invite.options}>
             {prefs.game === "bela" ? null : segment(2, prefs.playerCount, () => choose({ playerCount: 2 }))}
             {segment(4, prefs.game === "bela" ? 4 : prefs.playerCount, () => choose({ playerCount: 4 }))}
-            {isSeatGame(prefs.game) || prefs.game === "bela" ? null : (
+            {isSeatGame(prefs.game) || prefs.game === "bela" || prefs.game === "tablic" ? null : (
               <>
                 <span className="invite__gap" aria-hidden="true" />
                 {segment(11, prefs.targetScore, () => choose({ targetScore: 11 }))}

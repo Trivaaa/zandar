@@ -25,7 +25,7 @@ import { createSessionToken, hashToken, verifyToken, type LobbyRoom } from "./ro
 const ZANDAR_WAITING = new Set<GameState["phase"]>(["paused_for_reconnect", "abandon_vote"]);
 const ZANDAR_LOBBY = new Set<GameState["phase"]>(["waiting", "lobby_with_pending"]);
 
-/** Raub, Bela, Remi: sto stoji (pauza ili glasanje) jer ovaj igrač nije na vezi. */
+/** Raub, Bela, Remi, Tablić: sto stoji (pauza ili glasanje) jer ovaj igrač nije na vezi. */
 function waitsFor(
   s: { interruption?: unknown },
   p: { connectionStatus: "connected" | "reconnecting" | "abandoned" },
@@ -107,6 +107,43 @@ export function describeSeat(room: LobbyRoom, playerId: string): ActiveTable | n
     return {
       ...base,
       game: "remi",
+      matchId: s.matchId,
+      phase: "playing",
+      myTurn: s.phase === "playing" && !s.interruption && s.currentPlayerId === playerId,
+      waitingForMe: waitsFor(s, player),
+      state,
+    };
+  }
+
+  if (room.game === "tablic") {
+    const s = room.tablic;
+    if (!s) return room.status === "waiting" ? lobby() : null;
+    if (s.phase === "abandoned") return null;
+    const seat = s.seats.find((x) => x.playerId === playerId);
+    if (!seat) return null;
+    // 1 na 1 ili 2 na 2: rezultat je „moja strana : druga strana", kao Žandar.
+    const mySide = s.sides.find((x) => x.id === seat.sideId);
+    const other = s.sides.find((x) => x.id !== seat.sideId);
+    const mine = mySide?.score ?? 0;
+    const theirs = other?.score ?? 0;
+    const team = s.rules.playerCount === 4;
+    const rival = team ? undefined : room.players.find((p) => p.id === other?.playerIds[0])?.displayName;
+    const state = { kind: "score" as const, mine, theirs, team, ...(rival ? { opponentName: rival } : {}) };
+    if (s.phase === "match_finished" || room.status === "finished") {
+      const place = mySide?.place ?? null;
+      if (place === null) return null;
+      return {
+        ...base,
+        game: "tablic",
+        matchId: s.matchId,
+        phase: "finished",
+        state,
+        result: { kind: "score", won: place === 1, mine, theirs },
+      };
+    }
+    return {
+      ...base,
+      game: "tablic",
       matchId: s.matchId,
       phase: "playing",
       myTurn: s.phase === "playing" && !s.interruption && s.currentPlayerId === playerId,

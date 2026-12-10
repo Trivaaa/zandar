@@ -60,6 +60,15 @@ describe("parseRoomTargetScore", () => {
       assert.equal(parseRoomTargetScore(value, "raub"), 21);
     }
   });
+
+  test("tablić: 101 ili 51 (odluka 12), izostavljen → 101, ostalo 400", () => {
+    assert.equal(parseRoomTargetScore(101, "tablic"), 101);
+    assert.equal(parseRoomTargetScore(51, "tablic"), 51);
+    assert.equal(parseRoomTargetScore(undefined, "tablic"), 101);
+    for (const value of [21, 11, "101", 0, {}]) {
+      assert.equal(parseRoomTargetScore(value, "tablic"), null);
+    }
+  });
 });
 
 describe("parseBelaQuickTarget", () => {

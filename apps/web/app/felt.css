@@ -6173,3 +6173,740 @@
     text-align: left;
   }
 }
+
+/* ------------------------------------------------------------------
+ * TABLIĆ (docs/tablic-spec.md, tabla `UI_Tablic`)
+ * Isti felt, sjedišta, meni i reakcije kao Bela; ovdje je samo ono što
+ * Tablić ima drukčije: karte stola u mreži (dugmad dok biraš nošenje),
+ * grupe nošenja u boji i sa brojem (nikad samo boja), traka nošenja nad
+ * rukom, trenutak „TABLA!" i ostatak na kraju ruke. Tvoje sjedište se ne
+ * crta — tvoja gomila je u redu nad rukom. Trajanja letova dolaze iz tempa
+ * servera (`--tb-*-ms`, postavlja ih `TablicScreen`).
+ * ------------------------------------------------------------------ */
+
+.felt-stage[data-game="tablic"] {
+  /* Ruka do 6 karata od 72 px (tabla T2). Traka ruke: 1 + 4.5 × 1.417 + 1.5. */
+  --card-w-hand: 4.5rem;
+  --stage-hand-h: 8.88rem;
+  /* Traka nošenja (56 px) ili red „Tvoj red + tvoja gomila" — ista visina,
+     da sto ne skače kad podigneš kartu. */
+  --stage-banner-h: 3.75rem;
+  --stage-seat-h: 0rem;
+  /* Gornje sjedište: avatar + ime + gomila ispod. */
+  --stage-partner-h: 6.4rem;
+  --tb-g1: var(--accent);
+  --tb-g2: var(--success);
+  --tb-g3: var(--warn);
+}
+@media (max-height: 700px) {
+  .felt-stage[data-game="tablic"] {
+    --card-w-hand: 4rem;
+    --stage-hand-h: 8.17rem;
+    --stage-partner-h: 5.9rem;
+  }
+}
+@media (min-width: 48rem) {
+  .felt-stage[data-game="tablic"] {
+    --stage-partner-h: 6.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .felt-stage[data-game="tablic"] {
+    --tb-play-ms: 1ms;
+    --tb-collect-ms: 1ms;
+    --tb-leftover-ms: 1ms;
+    --tb-deal-ms: 1ms;
+    --tb-deal-stagger: 0ms;
+  }
+}
+
+/* Sjedišta: isti prsten tajmera kao Bela i Raub. */
+.felt-stage[data-game="tablic"] .seat[data-countdown] {
+  --seat-ring-live: var(--success);
+  --seat-halo: color-mix(in oklab, var(--success) 70%, transparent);
+}
+.felt-stage[data-game="tablic"] .seat[data-countdown][data-warn] {
+  --seat-ring-live: var(--warn);
+  --seat-halo: color-mix(in oklab, var(--warn) 75%, transparent);
+}
+.felt-stage[data-game="tablic"] .seat[data-countdown][data-urgent] {
+  --seat-ring-live: var(--danger-signal);
+  --seat-halo: color-mix(in oklab, var(--danger-signal) 85%, transparent);
+}
+.tb-seat-pile {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0.1rem;
+  z-index: 2;
+  pointer-events: none;
+}
+.seat--left .tb-seat-pile {
+  left: 0;
+  translate: 0 0.1rem;
+}
+.seat--right .tb-seat-pile {
+  left: auto;
+  right: 0;
+  translate: 0 0.1rem;
+}
+
+/* ---- Zaglavlje: faza, rezultat, špil ---------------------------------- */
+
+.tb-head {
+  gap: 0.4rem;
+}
+.tb-head .rb-head__phase {
+  white-space: nowrap;
+}
+.tb-score {
+  margin-left: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--bg-mid) 85%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.tb-score__line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tb-score__line b {
+  font: 400 1.0625rem/1 var(--font-display);
+  letter-spacing: 0;
+}
+.tb-score__line i {
+  font-style: normal;
+  color: var(--text-faint);
+}
+.tb-score__vi {
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-score small {
+  margin-top: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.tb-score__mi,
+.tb-mi {
+  color: var(--turn-active);
+}
+.tb-score__vi,
+.tb-vi {
+  color: var(--team-a);
+}
+.tb-deck {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem 0 0.4rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--bg-mid) 85%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 22%, transparent);
+  color: var(--text);
+  font: 700 0.875rem/1 var(--font-sans);
+}
+.tb-deck__back {
+  width: 1.5rem;
+  height: 2.125rem;
+  border-radius: 3px;
+  background: url("/cards/back.webp") center / cover, var(--accent);
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 0.35);
+}
+.tb-deck[data-empty] {
+  color: var(--text-faint);
+}
+.tb-deck[data-empty] .tb-deck__back {
+  opacity: 0.3;
+}
+
+/* ---- Gomila ------------------------------------------------------------ */
+
+.tb-pile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--surface) 82%, transparent);
+  color: var(--text-soft);
+  font: 600 0.75rem/1 var(--font-sans);
+  white-space: nowrap;
+}
+.tb-pile em {
+  font-style: normal;
+  color: var(--turn-active);
+}
+.tb-last {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--text) 14%, transparent);
+  color: var(--text);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* ---- Sto ---------------------------------------------------------------- */
+
+.tb-box {
+  container-type: size;
+}
+.tb-table {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.tb-table__cards {
+  --tb-gap: 0.5rem;
+  --table-card-w: min(
+    4.5rem,
+    (100cqw - (var(--tb-cols) - 1) * var(--tb-gap)) / var(--tb-cols),
+    (100cqh - (var(--tb-rows) - 1) * var(--tb-gap)) / var(--tb-rows) / 1.417
+  );
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: var(--tb-gap);
+  width: 100%;
+  height: 100%;
+}
+.tb-tcard {
+  position: relative;
+  flex: none;
+  width: var(--table-card-w);
+  padding: 0;
+  border: 0;
+  border-radius: var(--card-radius, 6px);
+  background: none;
+  cursor: default;
+  animation: tb-in var(--tb-deal-ms, 380ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--tb-i, 0) * var(--tb-deal-stagger, 60ms));
+  transition: opacity 160ms ease, translate 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb-tcard:not(:disabled) {
+  cursor: pointer;
+}
+.tb-tcard .card {
+  width: 100%;
+}
+.tb-tcard[data-dim] {
+  opacity: 0.5;
+}
+.tb-tcard[data-group] {
+  translate: 0 -0.25rem;
+  /* Iznad odigrane karte (z 3), da broj grupe uvijek ostane vidljiv. */
+  z-index: 4;
+}
+.tb-tcard[data-group] .card-face {
+  box-shadow:
+    0 0 0 3px var(--tb-gc),
+    0 8px 16px rgb(0 0 0 / 0.45);
+}
+.tb-tcard[data-group="1"] {
+  --tb-gc: var(--tb-g1);
+}
+.tb-tcard[data-group="2"] {
+  --tb-gc: var(--tb-g2);
+}
+.tb-tcard[data-group="3"] {
+  --tb-gc: var(--tb-g3);
+}
+.tb-tcard__badge {
+  position: absolute;
+  top: -0.6rem;
+  right: -0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  background-color: var(--tb-gc);
+  color: var(--accent-contrast);
+  font: 700 0.75rem/1 var(--font-sans);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}
+.tb-tcard[data-bad] .card-face {
+  box-shadow: 0 0 0 3px var(--danger-signal);
+}
+.tb-tcard[data-bad] {
+  animation: tb-shake 320ms ease both;
+}
+/* Karta koja pada na sto: iz smjera igrača, malo nagnuta, iznad mreže. Pada
+   na ivicu stola prema igraču (kao za pravim stolom), da ne pokrije brojeve
+   grupa; preko karata ide samo kad je sto pun. */
+.tb-tcard--played {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 3;
+  transform: translate(-50%, 0) rotate(-6deg);
+  --tb-fx: 0px;
+  --tb-fy: 70cqh;
+  animation: tb-land var(--tb-play-ms, 420ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tb-tcard--played .card-face {
+  box-shadow: 0 14px 26px rgb(0 0 0 / 0.55);
+}
+.tb-tcard--played[data-group] .card-face {
+  box-shadow:
+    0 0 0 3px var(--turn-active),
+    0 14px 26px rgb(0 0 0 / 0.55);
+}
+.tb-tcard--played[data-from="top"] {
+  top: 0;
+  bottom: auto;
+  transform: translate(-50%, 0) rotate(5deg);
+  --tb-fy: -70cqh;
+}
+.tb-tcard--played[data-from="left"] {
+  left: 0;
+  top: 50%;
+  bottom: auto;
+  transform: translate(0, -50%) rotate(-6deg);
+  --tb-fx: -70cqw;
+  --tb-fy: 0px;
+}
+.tb-tcard--played[data-from="right"] {
+  left: auto;
+  right: 0;
+  top: 50%;
+  bottom: auto;
+  transform: translate(0, -50%) rotate(6deg);
+  --tb-fx: 70cqw;
+  --tb-fy: 0px;
+}
+/* Nošene karte i odigrana idu na gomilu onoga ko je nosio. */
+.tb-tcard[data-collect] {
+  --tb-tx: 0px;
+  --tb-ty: 75cqh;
+  animation: tb-collect var(--tb-collect-ms, 460ms) cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.tb-tcard[data-collect="top"] {
+  --tb-ty: -75cqh;
+}
+.tb-tcard[data-collect="left"] {
+  --tb-tx: -75cqw;
+  --tb-ty: 0px;
+}
+.tb-tcard[data-collect="right"] {
+  --tb-tx: 75cqw;
+  --tb-ty: 0px;
+}
+@keyframes tb-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes tb-land {
+  from {
+    translate: var(--tb-fx) var(--tb-fy);
+    scale: 0.85;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes tb-collect {
+  to {
+    translate: var(--tb-tx) var(--tb-ty);
+    scale: 0.5;
+    opacity: 0;
+  }
+}
+@keyframes tb-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+
+/* TABLA! — zlatni sjaj stola i natpis (T6). */
+.tb-tabla {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+.tb-tabla::before {
+  content: "";
+  position: absolute;
+  inset: 5% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--turn-active) 50%, transparent), transparent);
+  animation: tb-glow var(--tb-tabla-ms, 1300ms) ease both;
+}
+.tb-tabla b {
+  position: relative;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1.125rem;
+  background-color: var(--turn-active);
+  color: var(--accent-contrast);
+  font: 400 2.25rem/1 var(--font-display);
+  letter-spacing: 0.02em;
+  rotate: -4deg;
+  box-shadow:
+    0 0 0 4px rgb(10 14 12 / 0.6),
+    0 18px 40px rgb(0 0 0 / 0.6);
+  animation: tb-pop var(--tb-tabla-ms, 1300ms) cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.tb-tabla small {
+  position: relative;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--surface) 88%, transparent);
+  color: var(--text);
+  font: 700 0.8125rem/1.2 var(--font-sans);
+  animation: tb-fade var(--tb-tabla-ms, 1300ms) ease both;
+}
+@keyframes tb-pop {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  18% {
+    scale: 1.12;
+    opacity: 1;
+  }
+  30%,
+  85% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+@keyframes tb-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes tb-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  85% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-tabla b {
+    animation-name: tb-fade;
+  }
+}
+
+/* Ostatak stola na kraju ruke (T8). */
+/* Na sredini praznog stola: dolje desno stoje dugmad reakcija i prijave. */
+.tb-leftover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.9rem 0.55rem 0.6rem;
+  border-radius: 1rem;
+  background-color: color-mix(in oklab, var(--surface) 92%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--turn-active);
+  white-space: nowrap;
+  animation: tb-fade 1600ms ease both;
+}
+.tb-leftover b {
+  display: block;
+  font: 400 1rem/1.1 var(--font-display);
+  color: var(--text);
+}
+.tb-leftover small {
+  font: 600 0.75rem/1.3 var(--font-sans);
+  color: var(--text-soft);
+}
+.tb-leftover__cards {
+  display: flex;
+}
+.tb-leftover__cards .card + .card {
+  margin-left: -0.75rem;
+}
+
+/* ---- Nad rukom: traka nošenja ili uputa + tvoja gomila ------------------ */
+
+.tb-above {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 0.75rem 0.75rem;
+}
+/* Podignuta karta ne smije ući pod traku nošenja: izbor već nose okvir i
+   traka, pa je podizanje plića nego u ostalim igrama (izmjereno 390×844). */
+.felt-stage[data-game="tablic"] .card[data-selected="true"] .card-lift {
+  transform: translateY(-0.5rem) scale(1.04);
+}
+.tb-mine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* Desno iznad ruke stoje dugmad reakcija i prijave (48 px + rub). */
+  padding-right: 3.5rem;
+}
+.tb-mine-row .bl-turn {
+  max-width: none;
+  min-width: 0;
+}
+.tb-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.75rem;
+  border-radius: 0.875rem;
+  background-color: color-mix(in oklab, var(--surface) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--turn-active),
+    0 8px 20px rgb(0 0 0 / 0.5);
+}
+.tb-strip[data-kind="put"] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--text) 40%, transparent),
+    0 8px 20px rgb(0 0 0 / 0.5);
+}
+.tb-strip[data-kind="bad"] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger-signal),
+    0 8px 20px rgb(0 0 0 / 0.5);
+}
+.tb-strip__text {
+  flex: 1;
+  min-width: 0;
+}
+.tb-strip__text b {
+  display: block;
+  font: 700 0.875rem/1.25 var(--font-sans);
+  color: var(--text);
+}
+.tb-strip[data-kind="bad"] .tb-strip__text b {
+  color: var(--danger-signal);
+}
+.tb-strip__text small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+  font: 400 0.75rem/1.2 var(--font-sans);
+  color: var(--text-soft);
+}
+.tb-sum {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--tb-gc);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+.tb-sum[data-group="1"] {
+  --tb-gc: var(--tb-g1);
+}
+.tb-sum[data-group="2"] {
+  --tb-gc: var(--tb-g2);
+}
+.tb-sum[data-group="3"] {
+  --tb-gc: var(--tb-g3);
+}
+.tb-go {
+  flex: none;
+  min-width: 4.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  font: 700 0.9375rem/1 var(--font-sans);
+  cursor: pointer;
+}
+.tb-go[data-kind="put"] {
+  background-color: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--text) 40%, transparent);
+}
+.tb-go:disabled {
+  opacity: 0.6;
+}
+
+/* ---- Obračun ruke (T9) i tabela --------------------------------------- */
+
+.tb-summary {
+  gap: 0.75rem;
+}
+.tb-summary__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font: 400 1.25rem/1.15 var(--font-display);
+  color: var(--text);
+}
+.tb-summary__title small {
+  font: 600 0.75rem/1 var(--font-sans);
+  color: var(--text-soft);
+}
+.tb-rows {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tb-rows th,
+.tb-rows td {
+  padding: 0.4rem 0;
+  border-top: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
+  text-align: right;
+  font: 400 0.9375rem/1.2 var(--font-sans);
+  color: var(--text);
+}
+.tb-rows td {
+  width: 22%;
+}
+.tb-rows th:first-child {
+  text-align: left;
+  color: var(--text-soft);
+}
+.tb-rows th small {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.6875rem;
+  color: var(--text-faint);
+}
+.tb-rows thead th {
+  border-top: 0;
+  font: 700 0.75rem/1 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.tb-rows td[data-zero] {
+  color: var(--text-faint);
+}
+.tb-rows tbody tr {
+  animation: tb-fade-in 240ms ease both;
+  animation-delay: calc(var(--tb-row, 0) * 140ms);
+}
+.tb-rows tr[data-kind] th,
+.tb-rows tr[data-kind] td {
+  font-weight: 700;
+  color: var(--text);
+  border-top: 1.5px solid color-mix(in oklab, var(--text) 30%, transparent);
+}
+.tb-rows tr[data-kind="total"] td {
+  font: 400 1.125rem/1 var(--font-display);
+}
+@keyframes tb-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.tb-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tb-bars div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font: 700 0.75rem/1 var(--font-sans);
+}
+.tb-bars > div > span {
+  width: 3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-bars i {
+  flex: 1;
+  height: 0.625rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.tb-bars em {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--turn-active);
+}
+.tb-bars em[data-other] {
+  background-color: var(--team-a);
+}
+.tb-bars b {
+  width: 3.75rem;
+  text-align: right;
+  font: 400 0.9375rem/1 var(--font-display);
+  color: var(--text);
+}
+.tb-note {
+  margin: 0;
+  font: 400 0.8125rem/1.4 var(--font-sans);
+  color: var(--text-soft);
+}

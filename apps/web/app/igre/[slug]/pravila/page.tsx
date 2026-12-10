@@ -8,6 +8,7 @@ import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { BelaRulesBody } from "@/components/bela/BelaRules";
 import { RemiRulesBody } from "@/components/remi/RemiRules";
 import { PokerRulesBody } from "@/components/poker/PokerRules";
+import { TablicRulesBody } from "@/components/tablic/TablicRules";
 import { GAME_GUIDES, gameIsLive, hasGameGuide, publicMetadata, rulesPath } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -25,7 +26,7 @@ export default async function RulesPage({ params }: Props) {
   const { slug } = await params;
   if (!hasGameGuide(slug)) notFound();
   const guide = GAME_GUIDES[slug];
-  const Body = { remi: RemiRulesBody, zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody }[slug];
+  const Body = { remi: RemiRulesBody, zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody, tablic: TablicRulesBody }[slug];
   return <GameGuide game={slug} title={guide.rulesTitle} intro={`Pravila varijante koja se igra na Kartaonici. ${guide.summary}`} path={rulesPath(slug)}>
     <Body SectionTitle={GuideHeading} />
     <GuideSection title="Česta pitanja">{RULES_COPY[slug].faq.map(({q,a}) => <div key={q}><h3 className="font-bold">{q}</h3><p>{a}</p></div>)}</GuideSection>

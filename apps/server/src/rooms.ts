@@ -4,6 +4,7 @@ import type {
   AnalyticsPlatform,
   BelaGameState,
   RemiGameState,
+  TablicGameState,
   RemiHouse,
   GameId,
   GameState,
@@ -99,6 +100,8 @@ export type LobbyRoom = {
   remi?: RemiGameState | null;
   /** Kućna pravila stola (odluka 13); čita se kroz `parseRemiHouse`. */
   remiHouse?: RemiHouse;
+  /** Stanje Tablić meča (samo server); Tablić soba NIKAD nema `gameState` (docs/tablic-spec.md). */
+  tablic?: TablicGameState | null;
   /** Poker, Raub i Bela Quick Play: do kad sto čeka druge prave igrače prije botova (epoch ms). */
   matchingUntil?: number;
   /**

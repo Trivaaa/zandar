@@ -26,9 +26,10 @@ const KIND_ICONS: Record<FeedbackKind, ComponentType<{ className?: string }>> = 
 };
 
 /** Teme prijave po stolu; Bela teme ostaju kakve jesu. */
-const TABLE_TOPICS: Record<"bela" | "remi", readonly FeedbackTopic[]> = {
-  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi"),
+const TABLE_TOPICS: Record<"bela" | "remi" | "tablic", readonly FeedbackTopic[]> = {
+  bela: FEEDBACK_TOPICS.filter((t) => t !== "remi" && t !== "tablic"),
   remi: ["remi", "prijatelji", "drugo"],
+  tablic: ["tablic", "prijatelji", "drugo"],
 };
 
 type Status = "idle" | "sending" | "done";
@@ -42,7 +43,7 @@ export type FeedbackFormProps = {
    * a uz prijavu ide red o partiji (`context`, bez tuđih karata) i snimak
    * stanja (`snapshot`, spec C1: moje karte + javno stanje).
    */
-  table?: { context: string; snapshot?: FeedbackSnapshot; topics?: "bela" | "remi" } | undefined;
+  table?: { context: string; snapshot?: FeedbackSnapshot; topics?: "bela" | "remi" | "tablic" } | undefined;
 };
 
 /**

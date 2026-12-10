@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import { GAME_IDS, type RemiNaturalCard } from "@zandar/shared-types";
-import { getCaptureOptions, belaBeats, raubBeats, raubScoreDelta, classifyRemiMeld, remiMeldValue, DEFAULT_REMI_RULES, evaluateBestHand } from "@zandar/game-core";
+import { getCaptureOptions, tablicCaptureOptions, tablicCardPoints, DEFAULT_TABLIC_RULES, belaBeats, raubBeats, raubScoreDelta, classifyRemiMeld, remiMeldValue, DEFAULT_REMI_RULES, evaluateBestHand } from "@zandar/game-core";
 import { TUTORIALS, findTutorial, tutorialCard as c } from "./tutorials";
 import { TUTORIAL_EXPERIMENT, tutorialArmFromDigest, tutorialExperimentEnabled, tutorialPreviewArm } from "./tutorialExperiment";
 
@@ -18,7 +18,7 @@ test("all supported games have complete exercises and retry explanations", () =>
       for (const choice of step.choices) if (choice.id !== step.answer) assert.ok(choice.feedback.length > 15);
     }
   }
-  assert.equal(findTutorial("tablic"), null);
+  assert.equal(findTutorial("tablic")?.game, "tablic");
   assert.equal(findTutorial("constructor"), null);
 });
 
@@ -49,6 +49,21 @@ test("Remi tutorial opens with 54 and rejects same-suit duplicates", () => {
   assert.equal(remiMeldValue(set), 30);
   assert.ok(remiMeldValue(run) + remiMeldValue(set) >= DEFAULT_REMI_RULES.openingMin);
   assert.equal(classifyRemiMeld([natural("K", "hearts"), natural("K", "clubs"), { ...natural("K", "hearts"), id: "other-deck" }], DEFAULT_REMI_RULES), null);
+});
+
+test("Tablić examples obey the real capture engine and scoring", () => {
+  const r = DEFAULT_TABLIC_RULES;
+  const [sum, ace, tabla, points] = TUTORIALS.tablic.steps;
+  const best = (card: ReturnType<typeof c>, table: typeof sum.table) => tablicCaptureOptions(card, table, r)[0]!;
+  const sumBest = best(c("Q", "spades"), sum!.table);
+  assert.deepEqual([...sumBest.cardIds].sort(), [c("8", "clubs").id, c("5", "diamonds").id].sort());
+  assert.equal(sumBest.clears, false);
+  const aceBest = best(c("A", "spades"), ace!.table);
+  assert.deepEqual([...aceBest.cardIds].sort(), [c("6", "hearts").id, c("5", "clubs").id].sort());
+  const tablaBest = best(c("9", "clubs"), tabla!.table);
+  assert.equal(tablaBest.groups.length, 2);
+  assert.equal(tablaBest.clears, true);
+  assert.equal(points!.table.reduce((n, card) => n + tablicCardPoints(card, r), 0), Number(points!.answer));
 });
 
 test("Poker example is actually a pair of aces", () => {

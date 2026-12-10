@@ -6,6 +6,7 @@ import { PokerRulesBody } from "@/components/poker/PokerRules";
 import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { RemiRulesBody } from "@/components/remi/RemiRules";
 import { ZandarRulesBody } from "@/components/ZandarRules";
+import { TablicRulesBody } from "@/components/tablic/TablicRules";
 import { RULES_COPY, type RulesSlug } from "@/lib/rulesPages";
 import { sr } from "@/lib/sr";
 
@@ -20,6 +21,7 @@ const BODY: Record<RulesSlug, typeof RaubRulesBody> = {
   zandar: ZandarRulesBody,
   poker: PokerRulesBody,
   remi: RemiRulesBody,
+  tablic: TablicRulesBody,
 };
 
 /** Okvir stranica `/pravila` i `/pravila/<igra>` (samo web). */

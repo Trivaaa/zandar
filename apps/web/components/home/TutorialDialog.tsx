@@ -8,12 +8,13 @@ import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { BelaRulesBody } from "@/components/bela/BelaRules";
 import { PokerRulesBody } from "@/components/poker/PokerRules";
 import { RemiRulesBody } from "@/components/remi/RemiRules";
+import { TablicRulesBody } from "@/components/tablic/TablicRules";
 import { useBackHandler } from "@/lib/backHandlers";
 import { TUTORIALS } from "@/lib/tutorials";
 
 export type TutorialEvent = { action: "opened" | "started" | "answer" | "completed" | "closed" | "play" | "rules"; step?: string; correct?: boolean };
 
-const ruleBodies = { zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody, remi: RemiRulesBody };
+const ruleBodies = { zandar: ZandarRulesBody, raub: RaubRulesBody, bela: BelaRulesBody, poker: PokerRulesBody, remi: RemiRulesBody, tablic: TablicRulesBody };
 const SectionTitle = ({ children }: { children: React.ReactNode }) => <h3 className="tutorial__section-title">{children}</h3>;
 
 /** Local practice only: never creates a room or updates the player's match history. */

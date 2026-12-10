@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { GameId, TableTheme } from "@zandar/shared-types";
 
 import { TableSetupFields } from "@/components/lobby/TableSetupFields";
-import { BELA_TARGETS, RAUB_TARGETS, TABLE_GAMES, isSeatGame } from "@/lib/liveGames";
+import { BELA_TARGETS, RAUB_TARGETS, TABLE_GAMES, TABLIC_TARGETS, isSeatGame } from "@/lib/liveGames";
 import { isNative } from "@/lib/platform";
 import { sr } from "@/lib/sr";
 
@@ -120,7 +120,13 @@ export function CreateRoomScreen({
         <TableSetupFields
           // Raub bira 11 / 21 samo na webu (odluka 34); aplikacija ostaje kakva jeste.
           showTarget={!isSeatGame(game) || (game === "raub" && !isNative)}
-          {...(game === "bela" ? { targets: BELA_TARGETS } : game === "raub" ? { targets: RAUB_TARGETS } : {})}
+          {...(game === "bela"
+            ? { targets: BELA_TARGETS }
+            : game === "raub"
+              ? { targets: RAUB_TARGETS }
+              : game === "tablic"
+                ? { targets: TABLIC_TARGETS }
+                : {})}
           playerCount={playerCount}
           onPlayerCount={onPlayerCount}
           targetScore={targetScore}

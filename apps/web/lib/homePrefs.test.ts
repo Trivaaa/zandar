@@ -18,7 +18,7 @@ describe("parseHomeHistory (zakačena i igrane igre)", () => {
   });
 
   test("igra koje više nema i pokvarene vrijednosti se odbacuju, ostalo ostaje", () => {
-    assert.deepEqual(parseHomeHistory('{"pinned":"tablic","played":{"zandar":"x","tablic":5,"poker":7}}'), {
+    assert.deepEqual(parseHomeHistory('{"pinned":"domino","played":{"zandar":"x","domino":5,"poker":7}}'), {
       pinned: null,
       played: { poker: 7 },
     });

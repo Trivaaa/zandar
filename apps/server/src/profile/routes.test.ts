@@ -74,7 +74,7 @@ test("/api/me: gost bez profila", async () => {
     uid: "g1",
     anonymous: true,
     completedMatches: 0,
-    completedMatchesByGame: { zandar: 0, poker: 0, raub: 0, bela: 0, remi: 0 },
+    completedMatchesByGame: { zandar: 0, poker: 0, raub: 0, bela: 0, remi: 0, tablic: 0 },
     stats: { v: 1, since: null, byGame: {} },
     statsVisible: true,
     nickname: null,

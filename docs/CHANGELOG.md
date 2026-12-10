@@ -3764,3 +3764,165 @@ Treći talas po planu iz 276. Izvor istine je `DEFAULT_BELA_RULES` i odluke u `d
 - `build:mobile` prolazi.
 
 **Nije provjereno:** staging, produkcija. Prenos zvanja kod štiglje je u `scoreHand`, a test ga provjerava samo preko `belaHandAward` sa već prenesenim zvanjem; motor to pokriva svojim testovima. Savjete i razlike u pravilima treba da pročita vlasnik prije produkcije.
+
+## 279. Tablić — spec v0.1 (9.12.2026, `docs/tablic-spec`)
+
+Vlasnik hoće Tablić kao pravu igru. Lažna vrata su za 30 dana pokazala 2.424 igrača koji su vidjeli karticu, 382 dodira (16 %; Remi prije izdanja 26 %) i 32 prijave (PostHog, samo produkcija). Spec je u `docs/tablic-spec.md`, po šablonu Remija i Bele. Najvažnija su tačna lokalna pravila, izgled kao kod ostalih igara, glatki prelazi i tutorijal sa najbitnijim koracima.
+
+**Odluke vlasnika (9.12.2026):**
+1. Ostatak stola dobija zadnji koji je nosio (Pagat kaže djelilac, ali to je rjeđe).
+2. 2 igrača i 4 u parovima; 3 igrača kasnije.
+3. Brza igra do 51, privatni sto 51 ili 101.
+4. Table se broje uvijek, osim zadnjom kartom ruke.
+
+**Prijedlozi koji čekaju potvrdu (P-1…P-9):**
+- igra na desno;
+- bez ponovnog dijeljenja;
+- as 1 ili 11, biran po grupi;
+- nošenje nije obavezno (razlika od Žandara);
+- ostatak djeliocu ako niko nije nosio;
+- jednak zbir znači još jednu ruku;
+- parovi u brzoj igri nasumično;
+- privatni sto podrazumijevano do 101;
+- web i aplikacija.
+
+**Zamke za kod:**
+- Žandarov `capture.ts` daje jednu grupu po potezu i žandara koji čisti sto. Tablić zato dobija svoj `game-core/src/tablic/`, a Žandar se ne dira (HARD RULE 9).
+- `RulesConfig.aceValue` i `allowMultipleDisjointCaptures` postoje u `shared-types`, ali ih motor ne čita.
+- `getSingleWinner` i `findOwnerOfCard` u `scoring.ts` nisu izvezene.
+- Test `tutorials.test.ts` danas tvrdi da `findTutorial("tablic") === null`.
+
+## 280. Tablić — motor, bot i simulacija (faza F2) (9.12.2026, `feat/tablic-core`)
+
+Vlasnik je odgovorio „ok idi dalje", pa su prijedlozi P-1…P-9 upisani kao odluke 5–13 (`docs/tablic-spec.md` v0.2), a motor je napisan po šablonu Remija. Žandar kod nije diran.
+
+**Šta je napravljeno:**
+- `packages/shared-types/src/tablic.ts`: `TablicRules`, stanje samo za server, `TablicPlayerView`, `TablicAction { cardId, captureIds }`, `TablicPace`, payload.
+- `packages/game-core/src/tablic/`:
+  - `config`: `DEFAULT_TABLIC_RULES`, uz svaku vrijednost oznaka odluke.
+  - `capture`: podjela izabranih karata stola u odvojene grupe sa zbirom jednakim odigranoj karti; as 1 ili 11 po grupi; sva najveća nošenja poredana od najboljeg; `tablicClearValues` za rizik table.
+  - `match`: dijeljenje, potez, tabla (bez table zadnjom kartom ruke), nova podjela, ostatak zadnjem koji je nosio (bez nošenja djeliocu), obračun, cilj i jednak zbir.
+  - `view`: pogled bez špila i tuđih ruku, automatski potez.
+  - `pace`, `bot`, `simulate`, `testkit`.
+- Skripta `simulate:tablic`.
+
+**Mjerenja:** 10.000 mečeva × 1 na 1 i 2 na 2 × do 51 i do 101 bez ijedne greške. Brza igra traje medijan 14,9 min (1 na 1) i 12,2 min (2 na 2); partija do 101 traje 21,6–29,6 min. Tabela je u specu, u sekciji „Nalaz simulacije".
+
+**Testovi:** game-core 724 + 6 novih za bota (39 za Tablić), typecheck `game-core` i `shared-types` čist. Lint za `game-core` nije pušten, jer `eslint` nije instaliran u paketu.
+
+**Zamke:**
+- Odigrani as u praksi uvijek može kao 11: as na stolu sam čini grupu od 11. Zato „jedna vrijednost po potezu" nikad ne odbija nošenje koje igrač očekuje.
+- Prvi test je pogrešno računao špil poslije dijeljenja (52 − 4 − 12 = 36, a ne 40). Motor je bio tačan.
+- Bot protiv „početnika" pobjeđuje 85 %. Prije izdanja treba oslabiti protivnika u brzoj igri.
+
+**Sljedeće:** F1 tabla `UI_Tablic` i F3 server (`TablicTables`, `tablic:action`, `GAME_IDS`).
+
+
+## 281. Tablić — server (faza F3) (9.12.2026, `feat/tablic-server`)
+
+Vlasnik je rekao „da, komituj i nastavi sa serverom". Tablić sada ima pravi sto na serveru, po šablonu Remija i Bele. Žandar kod nije diran. Igrači ga još ne vide: na početnoj je i dalje `status: "door"`, a produkcijski server ga pušta tek uz `TABLIC_ENABLED=1`.
+
+**Server:**
+- `apps/server/src/tablic/table.ts` sadrži `TablicTables`. Jedan potez je karta plus nošenje (`tablic:action`). Sat sljedećeg igrača kreće tek kad se ispriča prethodni potez (`tablicPresentationMs`). Bot dobija samo svoj pogled. Partner čovjeka igra bez namjernih grešaka, a ostali botovi kao protivnik (`tablicBotConfig`, isto kao kod Bele). Kad istekne rok, server odigra najbolje nošenje, a bez nošenja spušta najslabiju kartu. Pauza, glasanje, `soloWithBots`, sljedeća ruka bez hosta (dva čovjeka), rok za „Sljedeću ruku", revanš i `rearm` poslije restarta rade isto kao kod Remija.
+- `release.ts` (`TABLIC_ENABLED`): staging i dev da, produkcija tek uz `1`.
+- `index.ts`:
+  - `/api/rooms` i `/api/invites` primaju samo 2 ili 4 igrača. Cilj je 101 ili 51, a bez polja 101 (`parseRoomTargetScore`).
+  - Brza igra je uvijek do 51. Bez polja je 1 na 1, a `playerCount: 4` daje 2 na 2. Spajaju se samo igrači istog izbora. Parovi se u brzoj igri miješaju (odluka 11), a na privatnom stolu idu po redu ulaska.
+  - Uz to: start, popuna botovima, sve socket rute, izlazak, hidracija i sweeper.
+  - Tempo: `TABLIC_PACE_PERCENT` / `TABLIC_PACE_JSON` / `TABLIC_TURN_MS` / `TABLIC_MATCH_WINDOW_MS`.
+- Ostala mjesta:
+  - Analitika: `tablicMatchLike` (plasman po strani). Statistika profila broji 2 na 2 kao timsku igru.
+  - Traka „Vrati se za sto" pokazuje rezultat strana. Uz to su ažurirani `tableWatch`, pozivi, naziv u podsjetnicima i tema utiska.
+  - `GAME_IDS`, `GAME_PROTOCOL` (`tablic:1`), `inviteSummary` („Tablić · 1 na 1 · do 101") i `ads.ts`.
+
+**Web (samo da build ostane ispravan, igra je i dalje skrivena):** `GameId` sada ima `tablic`, pa je svaka mapa po igri morala dobiti unos.
+- `TablicRulesBody` (pravila iz speca).
+- Tutorijal sa 4 koraka iz speca. Test ih provjerava pravim motorom: dama nosi 8 + 5, as kao 11 nosi 6 + 5, devetka nosi dvije grupe i čisti sto, a gomila 10♦ A 2♣ 7 vrijedi 4.
+- SEO vodič i FAQ: `/igre/tablic/pravila` je `noindex` dok igra nije `live`.
+- Nazivi u `sr.ts` i „Miješamo špil" (`do 51`).
+- Tutorijal na početnoj ostaje zaključan za Tablić (`HomePage`: `status !== "live"`).
+
+**Provjera:**
+- Server: 553 testa (23 nova u `tablic/table.test.ts`), web 490, game-core 730. Typecheck servera, weba i `shared-types` je čist, lint izmijenjenih web fajlova čist.
+- E2E na lokalnom serveru:
+  - Brza igra daje prvo stanje za 336 ms od klika.
+  - 25 poteza kroz socket, pa gašenje servera usred 2. ruke, pa `♻ Restored 3 room(s)`.
+  - Nastavak do kraja meča: 62 : 50 u 4. ruci, ukupno 96 poteza.
+  - Nijedan potez nije odbijen. Nema `isBot`/`teamId`/špila ni tuđe ruke u stanju.
+  - Klijent bez `tablic:1` dobija `UPDATE_REQUIRED`.
+
+**Zamke:**
+- `/api/me` sada u `completedMatchesByGame` vraća i `tablic: 0`. Stari klijenti višak ignorišu, a test je dopunjen.
+- Sljedeća ruka sama kreće samo kad su za stolom bar dva čovjeka (`autoNextHandApplies`). Sam protiv bota, ruku pokreće host, uz rok `nextHandIdleMs`.
+- `resolveTablicPace(0)` daje `maxTurnMs: 0`, pa test sa trajanjima mora postaviti i `maxTurnMs`, inače se priča poteza skrati na nulu.
+- Remi test sto je jednom pao pod opterećenjem punog paketa, a sam prolazi 26/26 (tajming).
+
+**Otvoreno (spec, „Otvorena pitanja"):** koliko igrača ima brza igra (danas 1 na 1, a 2 na 2 samo uz `playerCount: 4`); slabiji protivnik prije izdanja (85 % protiv početnika).
+
+**Sljedeće:** F1 tabla `UI_Tablic`, pa F4 ekran (`components/tablic/`, `tablicLive`, klijent šalje `tablic` + `tablic:1`).
+
+## 282. Tablić — izbor 1 na 1 / 2 na 2 u Profilu i slabiji protivnik (10.12.2026, `feat/tablic-server`)
+
+Vlasnik: „ok, izbor u Profilu i oslabi protivnika". To je odluka 14 u `docs/tablic-spec.md`.
+
+**Slabiji protivnik (`game-core/src/tablic/bot.ts`):** `TABLIC_BOT_CONFIGS.opponent` više ne pamti odigrane karte (`memory: false`) i u 25 % poteza bira nasumično između tri najbolja (`sloppyP: 0.25`, ranije 0.1). Partner čovjeka ostaje pun bot bez grešaka.
+
+Probao sam osam postavki na 2.000 mečeva protiv bota „početnika", 1 na 1 do 51:
+
+| Postavka | Protiv početnika | Protiv punog bota |
+| --- | --- | --- |
+| Pun bot | 85,3 % | 47,3 % |
+| `sloppyP` 0.25 | 74,0 % | 35,5 % |
+| Bez pamćenja | 73,8 % | 36,0 % |
+| Bez pamćenja, 0.2 | 69,3 % | 26,6 % |
+| Bez pamćenja, 0.3 | 60,7 % | 22,9 % |
+
+Izabrana sredina, provjerena na 4.000 mečeva: **65,1 %** (1 na 1) i **67,2 %** (2 na 2), ranije 84,7 % / 86,8 %. Medijan je i dalje 4 ruke, uz 0 grešaka. `simulate:tablic -- --novice` sada za stranu s0 koristi pravog protivnika, a ne pun bot. Novi test drži protivnika između 55 % i 75 % protiv početnika, i bar 10 p.p. ispod punog bota.
+
+**Izbor u Profilu (samo web kod, skriven dok je Tablić `door`):**
+- `gameSettingsShape("tablic")` dobija `lineup`. List igre nudi „Kako se igra: 1 na 1 (sam protiv jednog) / 2 na 2 (u parovima)", a opis glasi „1 na 1 · do 51 · Klasik".
+- Izbor se čuva u `kartaonica:quickplay:tablic` (isti zapis kao Žandarov broj igrača), a podrazumijevano je 1 na 1 (`defaultQuickPlayPrefs`).
+- `startQuickPlay` šalje `game: "tablic"` i `playerCount`, a server ga već čita (changelog 281).
+- Cilj se ne bira, uvijek je 51.
+
+**Provjera:** game-core `tablic` 41 test, server Tablić 23, web 492 (novi testovi za podrazumijevani izbor, opis i dugme „Igraj"). Typecheck je čist, a lint izmijenjenih fajlova čist. List igre nije viđen u pregledaču: Tablić još nije na listi „Moje igre", jer je igra `door`.
+
+**Zamka:** `parseQuickPlayPrefs` je ranije uvijek padao na 4 igrača. Sada prima `fallback` po igri, a `readQuickPlayPrefs` i `useQuickPlayPrefs` ga prosljeđuju. Ostale igre zadržavaju 4 / 21.
+
+
+## 283. Tablić — tabla `UI_Tablic` i ekran stola (faze F1 i F4) (10.12.2026, `feat/tablic-table`)
+
+Vlasnik: „da, kreni sa dizajnom stola pa ekranom". Prvo je napravljena tabla, pa ekran po njoj. Žandar kod nije diran.
+
+**Tabla `UI_Tablic` (platno „Kartaonica · identitet"):** 11 ekrana.
+- T1 dijeljenje, T2 biranje nošenja (Dama 13 nosi (8+5)(10+3), grupe u boji i sa brojem), T3 izbor koji ne ide (karta zadrhti, razlog u traci), T4 karta bez nošenja („Spusti").
+- T5 let i sakupljanje (koraci tempa), T6 TABLA!, T7 2 na 2, T8 ostatak zadnjem koji je nosio.
+- T9 obračun ruke, T10 kraj partije, T11 360×640.
+- Ispod je napomena o biranju nošenja, prelazima i tempu, i o tome šta se uvijek vidi.
+
+**Ekran (`components/tablic/`, web i aplikacija iza `tablicLive`):**
+- `TablicScreen` koristi iste dijelove kao Bela i Remi: sto, sjedišta (`PlayerSeat`, prsten tima), ruku sa prevlačenjem, meni, reakcije, prijavu greške i pauzu.
+- **Biranje nošenja:** dodir karte u ruci unaprijed označi najbolje nošenje (`tablicSuggest`), u grupama sa bojom i brojem. Dodir na kartu stola dodaje ili skida grupu, a karta koja ne ide ni u jedno nošenje zadrhti, uz razlog (`tablicToggle`). Drugi dodir, „Nosi" ili prevlačenje odigraju potez. Klijent nikad ne šalje izbor koji ne čini ispravne grupe (`tablicSelectionGroups`); server i dalje sudi.
+- Traka nad rukom (`tablicStrip`): „Dama (13) nosi 4 karte · +1", grupe kao „8 + 5" / „A(1) + 3 + 9", i napomena kad zadnja karta ruke čisti sto (tabla se ne broji).
+- **Priča poteza (`useTablicBeat`, obrazac `useRemiBeat`):** karta doleti iz smjera igrača i padne na ivicu stola prema njemu, grupe zasvijetle, TABLA! dobija svoj trenutak (zvuk i vibracija), karte odu na gomilu onoga ko je nosio, nova podjela iz špila, ostatak leti zadnjem koji je nosio, pa mir prije obračuna. Koraci su `tablicTurnSteps`, isti kojima server odgađa sat sljedećeg igrača. Kad priča kasni za satom, sabija se (najviše na 30 %). Stage nosi `data-beat` (za E2E).
+- Obračun ruke red po red (karte, A K D Ž 10, desetka ♦, dvojka ♣, table, ruka, ukupno), trake do cilja, tabela partije i kraj partije sa statistikom i revanšom.
+- `/dev/tablic?s=deal|turn|pick|put|capture|tabla|leftover|handEnd|table|end|pause|vote&n=2|4`: stanja iz pravog motora; `capture`, `tabla` i `leftover` same odigraju sljedeći potez poslije 1,5 s.
+- Uključeno u `RoomScreen`, `clientGames` (`tablic`, `tablic:1`), `liveGames`, `games.ts` (`live` + BETA kad je `tablicLive`, inače i dalje `door`), `/create` i poziv (1 na 1 ili 2 na 2, cilj 101/51), tutorijal kroz ⓘ (A/B `game-help-v1` ga ne broji) i temu prijave „tablic".
+- Web početna bez zapisa šalje 1 na 1 (odluka 14). Prije toga je padala na Žandarovih 4 igrača.
+
+**Provjera:**
+- Web 512 testova (19 novih u `tablicView.test.ts`, 1 u `webHome.test.ts`). Typecheck čist, lint na osnovici zatečenih grešaka, bez novih.
+- Snimci 360×640, 390×844 i 1280×800 za sva stanja pregleda, 1 na 1 i 2 na 2: bez skrola, ruka od 6 karata staje, traka nošenja ne pokriva sto.
+- Priča snimana sličicu po sličicu za nošenje, TABLA i ostatak, 1 na 1 i 2 na 2.
+- E2E u pregledaču (390×844) protiv lokalnog servera: početna → Tablić „Igraj" → sto za 4,2 s, pa cijela partija do 51 (2 na 2, jer je ovaj prolaz krenuo prije popravke 1 na 1). 48 mojih poteza kroz ekran (24 nošenja, 24 spuštanja), 8 TABLI, 4 ostatka, 3 obračuna i „Sljedeća ruka", kraj partije 63 : 45 u 4. ruci. 0 odbijenih poteza, 0 grešaka u konzoli. Poslije popravke: 45 s 1 na 1 sa početne (9 poteza, 0 grešaka).
+
+**Zamke:**
+- Turbopack je servirao napola ustajao `felt.css` (osnovno pravilo novo, pravila za smjer staro), pa je karta odozgo padala dolje. Pomoglo je `rm -rf apps/web/.next` i ponovni start. Pravilo provjeri u serviranom CSS-u (`document.styleSheets`) prije nego povjeruješ snimku.
+- U pregledu su pretraga stanja i „sljedeći potez" dijelili jedan generator slučajnih brojeva, pa je drugi prolaz stajao na drugom mjestu u partiji i priča nije krenula (`turnNo` se nije slagao). Sada se sljedeći potez bira sjemenom iz stanja (`handNo`, `turnNo`).
+- Podignuta karta (−1,15 rem u ostalim igrama) je ulazila pod traku nošenja. U Tabliću se diže samo 0,5 rem, jer izbor već nose okvir i traka.
+- Brojevi grupa su iznad odigrane karte (`z-index: 4`), da se vide i kad je sto pun.
+- Testovi koji su Tablić koristili kao primjer igre koja nije živa (`homePrefs`, `profileView`, `rulesPages`) sada ga postavljaju izričito ili gledaju `gameIsLive`.
+
+**Nije provjereno:** uređaj (prevlačenje, vibracija, tempo okom), APK (`build:mobile`).
+
+**Izdanje (nije urađeno, svjesna odluka):** `NEXT_PUBLIC_TABLIC=1` na Vercelu, `TABLIC_ENABLED=1` na Railwayu, `TARGETS.prod` u `build-mobile.mjs` i novi paket. Mejl prijavljenima samo uz odobrenje vlasnika.

@@ -131,6 +131,39 @@ export const TUTORIALS: Record<GameId, Tutorial> = {
       { id: "discard", title: "Šta čuvaš, a šta bacaš?", instruction: "Već si vukao kartu. Čuvaš 7 i 8 tref za niz. Od dvije ponuđene karte baci onu koja ne pomaže tom nizu.", context: "Dio tvoje ruke · ove karte zadržavaš", table: [c("7", "clubs"), c("8", "clubs")], turnFlow: ["Vuci", "Složi", "Baci jednu"], choices: [cardChoice("9", "clubs", "Devetku tref vrijedi sačuvati: sa 7 i 8 pravi niz. Kraljica srca ne pomaže tom nizu."), cardChoice("Q", "hearts", "")], answer: "Q-hearts", success: "Bacio si kraljicu, a sačuvao 9 tref za niz 7–8–9. Bačena karta ide na gomilu za bacanje i tvoj potez završava. Ako si pripremio spuštanje, bacanjem ga potvrđuješ." },
     ],
   },
+  // docs/tablic-spec.md, „Tutorijal": primjeri provjereni pravim motorom u tutorials.test.ts.
+  tablic: {
+    game: "tablic", name: "Tablić", goal: "Nosi karte sa stola istom vrijednošću ili zbirom i skupljaj bodove. Ko očisti sto, upisuje tablu.",
+    basics: ["Od 2 do 10 karta vrijedi koliko piše; žandar 12, dama 13, kralj 14, as 1 ili 11.", "Jednom kartom možeš nositi više grupa odjednom. Nošenje nije obavezno.", "Asovi, slike i desetke nose bodove, Velika (10 karo) 2, Mala (2 tref) 1, najviše karata 3."],
+    recap: "Probao si zbir sa slikom, as kao 11, dvije grupe i tablu, i bodovanje gomile. Najviše karata nosi 3, ostatak stola dobija zadnji koji je nosio, a tabla zadnjom kartom ruke ne važi.",
+    steps: [
+      { id: "sum", title: "Dama nosi zbir 13", instruction: "Imaš damu. Dama vrijedi 13. Šta s njom nosiš sa stola?", context: "Na stolu · 8, 5, 3, 9", table: [c("8", "clubs"), c("5", "diamonds"), c("3", "spades"), c("9", "hearts")], choices: [
+        { id: "85", label: "8 + 5", feedback: "" },
+        { id: "93", label: "9 + 3", feedback: "9 + 3 je 12, a to nosi žandar. Dama je 13." },
+        { id: "all", label: "Sve četiri karte", feedback: "Svaka grupa mora dati 13. Uz 8 + 5, devetka i trojka daju samo 12." },
+      ], answer: "85", success: "8 + 5 = 13. Dama nosi te dvije karte, a 3 i 9 ostaju na stolu. Žandar je 12, kralj 14." },
+      { id: "ace", title: "As je 1 ili 11", instruction: "Imaš asa. Šta s njim nosiš?", context: "Na stolu · 6, 5, 2", table: [c("6", "hearts"), c("5", "clubs"), c("2", "diamonds")], choices: [
+        { id: "65", label: "6 + 5", feedback: "" },
+        { id: "52", label: "5 + 2", feedback: "5 + 2 je 7. As može biti samo 1 ili 11." },
+        { id: "none", label: "Ništa, as je 1", feedback: "As može biti i 11, a 6 + 5 je baš 11." },
+      ], answer: "65", success: "As kao 11 nosi 6 + 5. Biraš onu vrijednost asa koja ti više donosi." },
+      { id: "tabla", title: "Dvije grupe i tabla", instruction: "Imaš devetku. Šta nosiš?", context: "Na stolu · 4, 5, 6, 3", table: [c("4", "hearts"), c("5", "spades"), c("6", "diamonds"), c("3", "clubs")], choices: [
+        { id: "45", label: "Samo 4 + 5", feedback: "Možeš nositi više grupa odjednom. I 6 + 3 je 9." },
+        { id: "both", label: "4 + 5 i 6 + 3", feedback: "" },
+        { id: "63", label: "Samo 6 + 3", feedback: "Možeš nositi više grupa odjednom. I 4 + 5 je 9." },
+      ], answer: "both", success: "Dvije grupe po 9 čiste sto: to je TABLA i +1 bod. Nošenje nije obavezno, ali ovdje se isplati." },
+      { id: "points", title: "Koliko nosi gomila?", instruction: "Ovo si nosio u ruci. Koliko bodova nose ove karte?", context: "Tvoja gomila", table: [c("10", "diamonds"), c("A", "clubs"), c("2", "clubs"), c("7", "hearts")], scoring: [
+        { label: "10 karo", rule: "Velika", points: "2" },
+        { label: "As", rule: "Slika, as ili desetka", points: "1" },
+        { label: "2 tref", rule: "Mala", points: "1" },
+        { label: "7 srce", rule: "Bez bodova", points: "0" },
+      ], choices: [
+        { id: "2", label: "2 boda", feedback: "Velika (10 karo) nosi 2, a tu su još as i Mala." },
+        { id: "3", label: "3 boda", feedback: "Velika nosi 2, as 1 i Mala 1. Sedmica ne nosi ništa." },
+        { id: "4", label: "4 boda", feedback: "" },
+      ], answer: "4", success: "2 + 1 + 1 = 4. Na kraju ruke ko ima najviše karata dobija još 3. U ruci je ukupno 25 bodova, plus table." },
+    ],
+  },
 };
 
 export function findTutorial(slug: string): Tutorial | null {

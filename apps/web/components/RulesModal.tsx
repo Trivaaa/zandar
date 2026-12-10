@@ -16,6 +16,7 @@ import { PokerRulesBody } from "@/components/poker/PokerRules";
 import { RaubRulesBody } from "@/components/raub/RaubRules";
 import { BelaRulesBody } from "@/components/bela/BelaRules";
 import { RemiRulesBody } from "@/components/remi/RemiRules";
+import { TablicRulesBody } from "@/components/tablic/TablicRules";
 import { ZandarRulesBody } from "@/components/ZandarRules";
 import { sr } from "@/lib/sr";
 
@@ -67,6 +68,8 @@ export function RulesModal({ isOpen, onClose, game = "zandar", remiRules }: Prop
           <BelaRulesBody SectionTitle={SectionTitle} />
         ) : game === "remi" ? (
           <RemiRulesBody SectionTitle={SectionTitle} rules={remiRules} />
+        ) : game === "tablic" ? (
+          <TablicRulesBody SectionTitle={SectionTitle} />
         ) : (
           <ZandarRulesBody SectionTitle={SectionTitle} />
         )}
