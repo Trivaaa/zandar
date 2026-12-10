@@ -1278,8 +1278,9 @@ fastify.post<{ Body: QuickPlayBody }>(
     if (qpGame === "poker" || qpGame === "raub" || qpGame === "bela" || qpGame === "remi" || qpGame === "tablic") {
       const raubStart = qpGame === "raub" ? parseRaubQuickStartScore(request.body.startScore) : undefined;
       const belaTarget = qpGame === "bela" ? parseBelaQuickTarget(request.body.belaTarget) : undefined;
-      // Tablić brza igra: 1 na 1 ili 2 na 2 po izboru, bez polja 1 na 1; nikad 400.
-      const tablicPlayers = qpGame === "tablic" ? (parseTablicPlayerCount(request.body.playerCount) ?? 2) : undefined;
+      // Tablić brza igra: 1 na 1 ili 2 na 2 po izboru; nikad 400.
+      // Bez broja (ili neispravan) → 2 na 2 (odluka 15).
+      const tablicPlayers = qpGame === "tablic" ? (parseTablicPlayerCount(request.body.playerCount) ?? 4) : undefined;
       return seatGameQuickPlay(
         qpGame,
         displayName,
@@ -1407,8 +1408,8 @@ async function seatGameQuickPlay(
   belaTarget: number = 501,
   /** Remi: kućna pravila; spajaju se samo igrači istog izbora (odluka 13). */
   remiHouse: unknown = null,
-  /** Tablić: 2 ili 4 mjesta; spajaju se samo igrači istog izbora. */
-  tablicPlayers: 2 | 4 = 2,
+  /** Tablić: 2 ili 4 mjesta (podrazumijevano 4, odluka 15); spajaju se samo igrači istog izbora. */
+  tablicPlayers: 2 | 4 = 4,
 ): Promise<{ roomId: string; playerId: string; playerSessionToken: string }> {
   const playerId = createPlayerId();
   const sessionToken = createSessionToken();

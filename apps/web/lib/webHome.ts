@@ -38,7 +38,7 @@ export function webQuickPlayChoice(
   game: GameSlug = "zandar",
   saved: SavedChoice = { prefs: null, tableTheme: null },
 ): { prefs: QuickPlayPrefs; tableTheme: TableTheme; remember: false } {
-  // Tablić bez zapisa: 1 na 1 (odluka 14); cilj brze igre određuje server (51).
+  // Tablić bez zapisa: 2 na 2 (odluka 15); cilj brze igre određuje server (51).
   const prefs =
     saved.prefs ?? (game === "raub" ? WEB_RAUB_PREFS : game === "tablic" ? defaultQuickPlayPrefs("tablic") : WEB_ZANDAR_PREFS);
   return { prefs, tableTheme: saved.tableTheme ?? randomTableTheme(rng), remember: false };

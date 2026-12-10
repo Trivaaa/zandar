@@ -63,7 +63,7 @@ export type GameSettingsShape = {
   belaTarget: boolean;
   /** Remi: kućna pravila brze igre. */
   house?: true;
-  /** Tablić: 1 na 1 ili 2 na 2 (odluka 14); cilj brze igre je uvijek 51. */
+  /** Tablić: 2 na 2 ili 1 na 1 (odluke 14–15, podrazumijevano 2 na 2); cilj brze igre je uvijek 51. */
   lineup?: true;
 };
 

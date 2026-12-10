@@ -4023,3 +4023,15 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 **Provjereno:** server 553/553, typecheck. Lokalni server sa privremeno uspavanim `accountIdentityFor` (1,5 s, nije u commitu), Bela, prozor 2 s, drugi zahtjev 2,5 s poslije prvog. Na `main`-u sto ima `status playing, players 5`, a `🤝 spojen` stoji u logu poslije `🂡 počinje`. Sa popravkom drugi igrač dobija svoj sto (4 igrača, provjereno na 2,5 / 2,9 / 3,2 s). Zahtjev 0,5 s poslije prvog se i dalje spaja u isti sto.
 
 **Izdanje:** samo server, bez novog paketa; pomaže i aplikaciji 1.6.1. **Poslije produkcije:** isti PostHog upit treba da padne na ~0.
+
+## 288. Tablić: podrazumijevano 2 na 2 (odluka 15) (10.12.2026, `feat/tablic-default-4`)
+
+**Zašto:** odluka vlasnika. Tablić se najčešće igra u četvoro, pa sto bez izbora sad kreće sa 4 igrača. Do sada je odluka 14 davala 1 na 1.
+
+**Izmjena:**
+- Klijent: `defaultQuickPlayPrefs("tablic")` vraća 4 igrača. To važi za web i aplikaciju (početna, Profil → Moje igre, `webQuickPlayChoice`).
+- Server: `/api/quickplay` bez broja ili sa neispravnim brojem daje 4 (`seatGameQuickPlay` podrazumijevano 4). Zato stari paketi (1.6.1 bez zapisa) šalju 2 iz svog podrazumijevanog i ostaju 1 na 1 dok ne stigne novi paket.
+- `/create`: Tablić kreće sa 4, dok ostale igre zadržavaju 2. Broj je nacrt (`null` = nije diran), kao cilj.
+- Zapamćen izbor igrača se ne dira: ko je izabrao 1 na 1, ima ga i dalje.
+
+**Provjereno:** web i server testovi, typecheck. Uređaj nije provjeren.

@@ -52,16 +52,16 @@ describe("ključevi po igri (SPEC_POCETNA §4)", () => {
   });
 });
 
-describe("Tablić — 1 na 1 dok igrač ne izabere 2 na 2 (odluka 14)", () => {
-  test("bez zapisa i sa pokvarenim zapisom: 2 igrača", () => {
+describe("Tablić — 2 na 2 dok igrač ne izabere 1 na 1 (odluka 15)", () => {
+  test("bez zapisa i sa pokvarenim zapisom: 4 igrača", () => {
     const fallback = defaultQuickPlayPrefs("tablic");
-    assert.equal(fallback.playerCount, 2);
-    assert.equal(parseQuickPlayPrefs(null, fallback).playerCount, 2);
-    assert.equal(parseQuickPlayPrefs("{", fallback).playerCount, 2);
-    assert.equal(parseQuickPlayPrefs('{"playerCount":3}', fallback).playerCount, 2);
+    assert.equal(fallback.playerCount, 4);
+    assert.equal(parseQuickPlayPrefs(null, fallback).playerCount, 4);
+    assert.equal(parseQuickPlayPrefs("{", fallback).playerCount, 4);
+    assert.equal(parseQuickPlayPrefs('{"playerCount":3}', fallback).playerCount, 4);
   });
-  test("zapamćen izbor 2 na 2 važi; ostale igre zadržavaju 4", () => {
-    assert.equal(parseQuickPlayPrefs('{"playerCount":4,"targetScore":21}', defaultQuickPlayPrefs("tablic")).playerCount, 4);
+  test("zapamćen izbor 1 na 1 važi; ostale igre zadržavaju 4", () => {
+    assert.equal(parseQuickPlayPrefs('{"playerCount":2,"targetScore":21}', defaultQuickPlayPrefs("tablic")).playerCount, 2);
     assert.deepEqual(defaultQuickPlayPrefs("zandar"), DEFAULT_QUICK_PLAY_PREFS);
     assert.equal(quickPlayPrefsKey("tablic"), "kartaonica:quickplay:tablic");
   });

@@ -36,12 +36,14 @@ export default function CreatePage() {
   // `null` = igrač još nije kucao → polje nosi sačuvano ime.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const displayName = nameDraft ?? savedName ?? "";
-  const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
+  // `null` = igrač nije dirao broj → podrazumijevani za igru (Tablić 2 na 2, odluka 15).
+  const [countDraft, setPlayerCount] = useState<2 | 3 | 4 | null>(null);
   // `?game=poker` sa početne; bez prekidača izdanja poker se ne nudi ni ovdje.
   const gameParam = useQueryParam("game");
   const [gameDraft, setGameDraft] = useState<GameId | null>(null);
   // Samo igre iza uključenog prekidača izdanja (`lib/liveGames.ts`).
   const game: GameId = gameDraft ?? pickTableGame(gameParam);
+  const playerCount: 2 | 3 | 4 = countDraft ?? (game === "tablic" ? 4 : 2);
   // Web (tabla „Početna za web", W4): igra je već izabrana na početnoj, pa se
   // izbor igre ne nudi kad stigne u adresi; Žandar samo 2 ili 4 (odluka
   // 15.11.2026). Aplikacija ostaje kakva jeste.

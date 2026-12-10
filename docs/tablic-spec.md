@@ -340,6 +340,7 @@ F1 i F2 idu paralelno, a F4 čeka obje.
 | 12 | 9.12.2026 | Privatni sto podrazumijevano do 101 (P-8) | Društvo igra „pravu“ partiju |
 | 13 | 9.12.2026 | Web i aplikacija (P-9) | Lažna vrata su već u aplikaciji |
 | 14 | 10.12.2026 | Brza igra je 1 na 1, a 2 na 2 igrač bira u Profil → Moje igre → Tablić (cilj ostaje 51). Protivnik u brzoj igri je slabiji: protiv početnika pobjeđuje 65 % (1 na 1) i 67 % (2 na 2), umjesto 85–87 % | 1 na 1 je najbrži sto, a izbor stoji tamo gdje i cilj Bele. Protivnik koji gotovo uvijek pobjeđuje tjera nove igrače (Žandar, changelog 216) |
+| 15 | 10.12.2026 | Brza igra i privatni sto su podrazumijevano 2 na 2; 1 na 1 igrač bira (Profil → Moje igre → Tablić, odnosno na `/create`). Zamjenjuje „brza igra je 1 na 1" iz odluke 14; oslabljen protivnik ostaje | Odluka vlasnika: Tablić se kod nas najčešće igra u četvoro |
 
 ## Izvori
 
