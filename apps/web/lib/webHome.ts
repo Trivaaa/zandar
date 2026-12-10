@@ -1,7 +1,7 @@
 import { TABLE_THEMES, type GameId, type TableTheme } from "@zandar/shared-types";
 
 import type { GameSlug } from "@/lib/games";
-import type { QuickPlayPrefs } from "@/lib/quickPlayPrefs";
+import { defaultQuickPlayPrefs, type QuickPlayPrefs } from "@/lib/quickPlayPrefs";
 
 /**
  * Početna za web (tabla „UI · Početna za web — novi igrači", W1–W4). Samo web:
@@ -38,7 +38,9 @@ export function webQuickPlayChoice(
   game: GameSlug = "zandar",
   saved: SavedChoice = { prefs: null, tableTheme: null },
 ): { prefs: QuickPlayPrefs; tableTheme: TableTheme; remember: false } {
-  const prefs = saved.prefs ?? (game === "raub" ? WEB_RAUB_PREFS : WEB_ZANDAR_PREFS);
+  // Tablić bez zapisa: 1 na 1 (odluka 14); cilj brze igre određuje server (51).
+  const prefs =
+    saved.prefs ?? (game === "raub" ? WEB_RAUB_PREFS : game === "tablic" ? defaultQuickPlayPrefs("tablic") : WEB_ZANDAR_PREFS);
   return { prefs, tableTheme: saved.tableTheme ?? randomTableTheme(rng), remember: false };
 }
 
@@ -54,7 +56,8 @@ export const webCreatePath = (game: GameSlug) => `/create?game=${game}`;
  */
 export function webCreateCounts(game: GameId): readonly (2 | 3 | 4)[] {
   // Bela je samo 2 na 2 (spec, odluka 1).
-  return game === "zandar" ? [2, 4] : game === "bela" ? [4] : [2, 3, 4];
+  // Tablić: 1 na 1 ili 2 na 2 (odluka 2).
+  return game === "zandar" || game === "tablic" ? [2, 4] : game === "bela" ? [4] : [2, 3, 4];
 }
 
 /**

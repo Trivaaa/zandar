@@ -2,6 +2,7 @@ import type { GameId } from "@zandar/shared-types";
 
 import { belaLive } from "@/lib/belaRelease";
 import { remiLive } from "@/lib/remiRelease";
+import { tablicLive } from "@/lib/tablicRelease";
 
 /**
  * Igre koje OVAJ klijent zna da nacrta. Server ih traži u tijelu
@@ -19,4 +20,6 @@ export const CLIENT_GAMES: readonly (GameId | string)[] = [
   // da ugašena Bela ne ulazi ni preko tuđeg linka.
   ...(belaLive ? ["bela", "bela:1"] : []),
   ...(remiLive ? ["remi", "remi:1"] : []),
+  // Tablić (docs/tablic-spec.md, faza F4): server traži i "tablic:1".
+  ...(tablicLive ? ["tablic", "tablic:1"] : []),
 ];

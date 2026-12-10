@@ -302,6 +302,7 @@ export default function Home() {
   }
 
   function tutorialEvent(game: GameConfig, event: TutorialEvent) {
+    // Tablić nije u A/B testu `game-help-v1` (počeo prije igre) — vježba radi, bez mjerenja.
     if (!tutorialAssignment || tutorialAssignment.preview || game.slug === "tablic") return;
     track("tutorial_action", {
       experiment: TUTORIAL_EXPERIMENT, arm: tutorialAssignment.arm, subject: tutorialAssignment.subject,
@@ -312,7 +313,7 @@ export default function Home() {
   }
 
   function openTutorial(game: GameConfig) {
-    if (busy.current || game.status !== "live" || game.slug === "tablic") return;
+    if (busy.current || game.status !== "live") return;
     tutorialEvent(game, { action: "opened" });
     setSheet({ kind: "tutorial", game });
   }

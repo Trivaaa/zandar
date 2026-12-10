@@ -531,7 +531,7 @@ export function BelaReportSheet({
 }: {
   context: string;
   snapshot?: FeedbackSnapshot;
-  topics?: "bela" | "remi";
+  topics?: "bela" | "remi" | "tablic";
   onClose: () => void;
 }) {
   return (

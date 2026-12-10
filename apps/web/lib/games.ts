@@ -9,6 +9,7 @@ import type { CardDeck } from "@/lib/hungarianDeck";
 import { pokerLive } from "@/lib/pokerRelease";
 import { raubLive } from "@/lib/raubRelease";
 import { belaLive } from "@/lib/belaRelease";
+import { tablicLive } from "@/lib/tablicRelease";
 import { remiLive } from "@/lib/remiRelease";
 import { sr } from "@/lib/sr";
 
@@ -195,16 +196,18 @@ export const GAMES: readonly GameConfig[] = [
       { rank: "A", suit: "hearts" },
     ],
   },
-  // Lažna vrata (21.11.2026): mjeri se ko bi igrao, prije nego što se igra pravi.
+  // Lažna vrata od 21.11.2026; prava igra iza prekidača — vidi `lib/tablicRelease.ts`.
   {
     slug: "tablic",
     letter: "T",
     suit: "diamonds",
+    // Simulacija (changelog 277): brza do 51, ~12–15 min.
     minutes: 15,
-    status: "door",
-    releasedAt: null,
+    status: tablicLive ? "live" : "door",
+    releasedAt: tablicLive ? "2026-12-10" : null,
     heroCards: null,
-    hasRules: false,
+    hasRules: tablicLive,
+    ...(tablicLive ? { beta: true as const } : {}),
     tint: "tablic",
     tileCards: [
       { rank: "10", suit: "diamonds" },

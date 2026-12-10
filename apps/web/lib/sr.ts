@@ -587,6 +587,95 @@ export const sr = {
      (kao na papiru za belu), pa rečenice o timovima idu u „mi / oni". */
   /** Oznaka igre u beta fazi (odluka 16) — na karticama i u beta prozoru. */
   beta: { tag: "BETA", aria: "u beta fazi" },
+  /* Tablić (docs/tablic-spec.md, tabla `UI_Tablic`). U 1 na 1 strane su „TI" i
+     ime protivnika, u 2 na 2 „MI" i „VI" (kao Bela). */
+  tablic: {
+    phase: {
+      hand: (n: number) => `Ruka ${n}`,
+      handEnd: "Kraj ruke",
+      matchEnd: "Kraj partije",
+    },
+    score: {
+      ti: "TI",
+      mi: "MI",
+      vi: "VI",
+      to: (target: number) => `do ${target}`,
+      tablas: (a: number, b: number) => `table ${a} : ${b}`,
+      open: "Otvori tabelu",
+    },
+    deck: (n: number) => (n > 0 ? `U špilu ${n} ${pluralForm(n, "karta", "karte", "karata")}` : "Špil je prazan"),
+    deckEmpty: "Prazan",
+    menuLine: (players: number, target: number) =>
+      `${players === 4 ? "4 igrača · 2 na 2" : "1 na 1"} · do ${target}`,
+    pile: (n: number) => `${n} ${pluralForm(n, "karta", "karte", "karata")}`,
+    pileTablas: (n: number) => `${n} ${pluralForm(n, "tabla", "table", "tabli")}`,
+    last: "zadnji nosio",
+    lastAria: "Zadnji je nosio — njemu ide ostatak stola",
+    you: "Ti",
+    hint: {
+      yourTurn: "Tvoj red · izaberi kartu",
+      emptyTable: "Tvoj red · sto je prazan, spusti kartu",
+      waiting: (name: string) => `Čeka se: ${name}`,
+      offline: "Nema veze sa stolom",
+      busy: "Šaljem…",
+    },
+    pick: {
+      takes: (name: string, value: number, cards: number, points: number, tabla: boolean) =>
+        `${name === String(value) ? name : `${name} (${value})`} nosi ${cards} ${pluralForm(cards, "kartu", "karte", "karata")}${points > 0 ? ` · +${points}` : ""}${tabla ? " · TABLA" : ""}`,
+      nothing: (name: string) => `${name} ne nosi ništa`,
+      skip: (name: string) => `${name} ide na sto bez nošenja`,
+      putNote: "Drugi dodir ili prevlačenje je spušta na sto.",
+      lastNoTabla: "Zadnja karta ruke — tabla se ne broji.",
+      hintTap: "Dodir na sto mijenja izbor",
+      notInSum: (card: string, value: string) => `${card} ne ulazi u zbir ${value}`,
+      take: "Nosi",
+      put: "Spusti",
+    },
+    tabla: "TABLA!",
+    tablaBy: (name: string) => `${name} čisti sto · +1`,
+    tablaMe: "Ti čistiš sto · +1",
+    leftover: (name: string) => `Ostatak → ${name}`,
+    leftoverSub: (n: number) => `zadnji je nosio · ${n} ${pluralForm(n, "karta", "karte", "karata")}, bez table`,
+    summary: {
+      title: (n: number) => `Ruka ${n} · obračun`,
+      cards: "Karte",
+      cardsSub: (a: number, b: number, pts: number) => `${a} : ${b} · najviše nosi ${pts}`,
+      honours: "A, K, D, Ž, 10",
+      perOne: (n: number) => `po ${n}`,
+      bigTen: "Desetka ♦",
+      smallTwo: "Dvojka ♣",
+      points: (n: number) => `${n} ${pluralForm(n, "bod", "boda", "bodova")}`,
+      tablas: "Table",
+      hand: "Ruka",
+      total: "Ukupno",
+      next: "Sljedeća ruka →",
+      waitingHost: (name: string) => `Čeka se: ${name}`,
+      table: "Tabela",
+      tie: "Izjednačeno na cilju — igra se još jedna ruka.",
+    },
+    table: {
+      title: (target: number) => `Tabela · do ${target}`,
+      hand: "Ruka",
+      total: "Ukupno",
+      close: "Zatvori",
+    },
+    end: {
+      win: "Pobjeda!",
+      lose: "Poraz",
+      abandoned: "Partija prekinuta",
+      line: (players: number, target: number, hands: number, tablas: number) =>
+        `Tablić ${players === 4 ? "2 na 2" : "1 na 1"} · do ${target} · ${hands} ${pluralForm(hands, "ruka", "ruke", "ruku")} · ${tablas} ${pluralForm(tablas, "tabla", "table", "tabli")}`,
+      playAgain: "Igraj ponovo",
+      rematch: "Revanš",
+      home: "Na početnu",
+      table: "Tabela",
+    },
+    errors: {
+      generic: "Potez nije prošao — probaj ponovo.",
+      paused: "Igra je pauzirana.",
+      invalid: "Taj izbor ne ide — složi grupe ponovo.",
+    },
+  },
   /* Remi (docs/remi-spec.md, tabla `UI_RemiSto`). */
   remi: {
     name: "Remi",

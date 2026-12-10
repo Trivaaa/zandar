@@ -17,6 +17,8 @@ import {
   BELA_TARGETS,
   RAUB_DEFAULT_TARGET,
   RAUB_TARGETS,
+  TABLIC_DEFAULT_TARGET,
+  TABLIC_TARGETS,
   TABLE_GAMES,
   pickTableGame,
 } from "@/lib/liveGames";
@@ -44,7 +46,7 @@ export default function CreatePage() {
   // izbor igre ne nudi kad stigne u adresi; Žandar samo 2 ili 4 (odluka
   // 15.11.2026). Aplikacija ostaje kakva jeste.
   // Bela: samo 4 igrača, i u aplikaciji (odluka 1).
-  const counts = isNative && game !== "bela" ? undefined : webCreateCounts(game);
+  const counts = isNative && game !== "bela" && game !== "tablic" ? undefined : webCreateCounts(game);
   const gamePicked = !isNative && gameParam !== null;
   // Broj iz druge igre koji ova ne nudi (3 → Žandar na webu) pada na 2.
   const seats: 2 | 3 | 4 =
@@ -59,6 +61,10 @@ export default function CreatePage() {
       ? targetDraft !== null && (BELA_TARGETS as readonly number[]).includes(targetDraft)
         ? targetDraft
         : BELA_DEFAULT_TARGET
+      : game === "tablic"
+        ? targetDraft !== null && (TABLIC_TARGETS as readonly number[]).includes(targetDraft)
+          ? targetDraft
+          : TABLIC_DEFAULT_TARGET
       : game === "raub"
         ? isNative
           ? 21

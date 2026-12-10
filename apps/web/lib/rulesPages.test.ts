@@ -18,7 +18,8 @@ describe("javne stranice pravila i AdSense", () => {
   test("stranicu dobijaju samo igre sa tekstom, nikad najavljene", () => {
     const slugs: string[] = rulesPageSlugs();
     assert.ok(slugs.includes("zandar"));
-    assert.ok(!slugs.includes("tablic"));
+    // Tablić ima tekst; stranicu dobija tek kad je igra živa (prekidač izdanja).
+    assert.equal(slugs.includes("tablic"), gameIsLive("tablic"));
   });
 
   test("ads.txt (web) i app-ads.txt (Android) nose naš izdavački broj", () => {

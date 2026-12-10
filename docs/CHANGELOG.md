@@ -3772,3 +3772,41 @@ Izabrana sredina, provjerena na 4.000 mečeva: **65,1 %** (1 na 1) i **67,2 %** 
 **Provjera:** game-core `tablic` 41 test, server Tablić 23, web 492 (novi testovi za podrazumijevani izbor, opis i dugme „Igraj"). Typecheck je čist, a lint izmijenjenih fajlova čist. List igre nije viđen u pregledaču: Tablić još nije na listi „Moje igre", jer je igra `door`.
 
 **Zamka:** `parseQuickPlayPrefs` je ranije uvijek padao na 4 igrača. Sada prima `fallback` po igri, a `readQuickPlayPrefs` i `useQuickPlayPrefs` ga prosljeđuju. Ostale igre zadržavaju 4 / 21.
+
+
+## 280. Tablić — tabla `UI_Tablic` i ekran stola (faze F1 i F4) (10.12.2026, `feat/tablic-table`)
+
+Vlasnik: „da, kreni sa dizajnom stola pa ekranom". Prvo je napravljena tabla, pa ekran po njoj. Žandar kod nije diran.
+
+**Tabla `UI_Tablic` (platno „Kartaonica · identitet"):** 11 ekrana.
+- T1 dijeljenje, T2 biranje nošenja (Dama 13 nosi (8+5)(10+3), grupe u boji i sa brojem), T3 izbor koji ne ide (karta zadrhti, razlog u traci), T4 karta bez nošenja („Spusti").
+- T5 let i sakupljanje (koraci tempa), T6 TABLA!, T7 2 na 2, T8 ostatak zadnjem koji je nosio.
+- T9 obračun ruke, T10 kraj partije, T11 360×640.
+- Ispod je napomena o biranju nošenja, prelazima i tempu, i o tome šta se uvijek vidi.
+
+**Ekran (`components/tablic/`, web i aplikacija iza `tablicLive`):**
+- `TablicScreen` koristi iste dijelove kao Bela i Remi: sto, sjedišta (`PlayerSeat`, prsten tima), ruku sa prevlačenjem, meni, reakcije, prijavu greške i pauzu.
+- **Biranje nošenja:** dodir karte u ruci unaprijed označi najbolje nošenje (`tablicSuggest`), u grupama sa bojom i brojem. Dodir na kartu stola dodaje ili skida grupu, a karta koja ne ide ni u jedno nošenje zadrhti, uz razlog (`tablicToggle`). Drugi dodir, „Nosi" ili prevlačenje odigraju potez. Klijent nikad ne šalje izbor koji ne čini ispravne grupe (`tablicSelectionGroups`); server i dalje sudi.
+- Traka nad rukom (`tablicStrip`): „Dama (13) nosi 4 karte · +1", grupe kao „8 + 5" / „A(1) + 3 + 9", i napomena kad zadnja karta ruke čisti sto (tabla se ne broji).
+- **Priča poteza (`useTablicBeat`, obrazac `useRemiBeat`):** karta doleti iz smjera igrača i padne na ivicu stola prema njemu, grupe zasvijetle, TABLA! dobija svoj trenutak (zvuk i vibracija), karte odu na gomilu onoga ko je nosio, nova podjela iz špila, ostatak leti zadnjem koji je nosio, pa mir prije obračuna. Koraci su `tablicTurnSteps`, isti kojima server odgađa sat sljedećeg igrača. Kad priča kasni za satom, sabija se (najviše na 30 %). Stage nosi `data-beat` (za E2E).
+- Obračun ruke red po red (karte, A K D Ž 10, desetka ♦, dvojka ♣, table, ruka, ukupno), trake do cilja, tabela partije i kraj partije sa statistikom i revanšom.
+- `/dev/tablic?s=deal|turn|pick|put|capture|tabla|leftover|handEnd|table|end|pause|vote&n=2|4`: stanja iz pravog motora; `capture`, `tabla` i `leftover` same odigraju sljedeći potez poslije 1,5 s.
+- Uključeno u `RoomScreen`, `clientGames` (`tablic`, `tablic:1`), `liveGames`, `games.ts` (`live` + BETA kad je `tablicLive`, inače i dalje `door`), `/create` i poziv (1 na 1 ili 2 na 2, cilj 101/51), tutorijal kroz ⓘ (A/B `game-help-v1` ga ne broji) i temu prijave „tablic".
+- Web početna bez zapisa šalje 1 na 1 (odluka 14). Prije toga je padala na Žandarovih 4 igrača.
+
+**Provjera:**
+- Web 512 testova (19 novih u `tablicView.test.ts`, 1 u `webHome.test.ts`). Typecheck čist, lint na osnovici zatečenih grešaka, bez novih.
+- Snimci 360×640, 390×844 i 1280×800 za sva stanja pregleda, 1 na 1 i 2 na 2: bez skrola, ruka od 6 karata staje, traka nošenja ne pokriva sto.
+- Priča snimana sličicu po sličicu za nošenje, TABLA i ostatak, 1 na 1 i 2 na 2.
+- E2E u pregledaču (390×844) protiv lokalnog servera: početna → Tablić „Igraj" → sto za 4,2 s, pa cijela partija do 51 (2 na 2, jer je ovaj prolaz krenuo prije popravke 1 na 1). 48 mojih poteza kroz ekran (24 nošenja, 24 spuštanja), 8 TABLI, 4 ostatka, 3 obračuna i „Sljedeća ruka", kraj partije 63 : 45 u 4. ruci. 0 odbijenih poteza, 0 grešaka u konzoli. Poslije popravke: 45 s 1 na 1 sa početne (9 poteza, 0 grešaka).
+
+**Zamke:**
+- Turbopack je servirao napola ustajao `felt.css` (osnovno pravilo novo, pravila za smjer staro), pa je karta odozgo padala dolje. Pomoglo je `rm -rf apps/web/.next` i ponovni start. Pravilo provjeri u serviranom CSS-u (`document.styleSheets`) prije nego povjeruješ snimku.
+- U pregledu su pretraga stanja i „sljedeći potez" dijelili jedan generator slučajnih brojeva, pa je drugi prolaz stajao na drugom mjestu u partiji i priča nije krenula (`turnNo` se nije slagao). Sada se sljedeći potez bira sjemenom iz stanja (`handNo`, `turnNo`).
+- Podignuta karta (−1,15 rem u ostalim igrama) je ulazila pod traku nošenja. U Tabliću se diže samo 0,5 rem, jer izbor već nose okvir i traka.
+- Brojevi grupa su iznad odigrane karte (`z-index: 4`), da se vide i kad je sto pun.
+- Testovi koji su Tablić koristili kao primjer igre koja nije živa (`homePrefs`, `profileView`, `rulesPages`) sada ga postavljaju izričito ili gledaju `gameIsLive`.
+
+**Nije provjereno:** uređaj (prevlačenje, vibracija, tempo okom), APK (`build:mobile`).
+
+**Izdanje (nije urađeno, svjesna odluka):** `NEXT_PUBLIC_TABLIC=1` na Vercelu, `TABLIC_ENABLED=1` na Railwayu, `TARGETS.prod` u `build-mobile.mjs` i novi paket. Mejl prijavljenima samo uz odobrenje vlasnika.
