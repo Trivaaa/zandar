@@ -3958,3 +3958,18 @@ Vlasnik, poslije QA kruga `docs/QA/QA_2026-12-10_tablic.md`: „uradi B1, B2, B3
 **Provjereno:** web 531, server 553 (jedan Remi test pao na isteku roka pod punim opterećenjem; sam i cijeli fajl prolaze), typecheck web/server/shared-types/game-core, lint bez novih grešaka (4/3 zatečene). Snimci `/dev/tablic` i `/dev/home` na 360×640, 360×760, 390×844.
 
 **Na uređaju (S10e, staging APK, staging server):** „Igraj" na Tabliću vodi pravo za sto (2 igrača, do 51); početna Tablić (zadnje igrano) → Raub, Bela, Remi, Poker, Žandar, Lora; dvije ruke protiv protivnika: 184 dodira za biranje i 68 poteza, 0 slučajnih poteza, 0 automatskih, 0 grešaka u konzoli, dodir → podignuta karta medijan 9 ms; 22 natpisa tuđeg nošenja. Lora prijava na stagingu tek poslije deploya servera.
+
+## 285. Početna u aplikaciji: podnaslov igre uz traku „Vrati se" (QA 10.12. B8) (10.12.2026, `fix/home-compact-sub`)
+
+Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `app/home.css`.
+
+**Uzrok:** dok traje partija, kartice igara su sažete (slika 58 px). Tekst je ipak zadržao širinu `calc(100% - 10rem)`, mjerenu za velike karte, iako su karte desno tada 2.125rem. Raubov „2–4 igrača · od 11 ili 21 do 0" se zato lomio u dva reda, drugi red je bio odsječen, a naslov je dodirivao gornju ivicu.
+
+**Popravka:**
+- U sažetom obliku `.home-list__text` dobija `max-width: calc(100% - 7.25rem)`.
+- Podnaslov je `nowrap` sa „…" kao osiguračem, osim poruke greške (`data-error`), koja se i dalje prelama.
+
+**Mjereno** (`/dev/home?live=4&resume=raub|zandar`, 360×640/740/760, 390×844): svih 7 kartica u jednom redu, bez „…", tekst unutar slike, najmanje 31 px do lepeze (Lora). Bez trake raspored je nepromijenjen.
+
+**Srodno, nije dirano:** bez trake, na niskom ekranu (slika 80 px na 360×640) Raubov podnaslov se lomi u dva reda i oznaka „ZADNJE IGRANO" (ili zakačena/NOVO) prekriva naslov. Isti uzrok kao Tablić u 284; rješenje je kraći tekst, čeka odluku vlasnika.
+
