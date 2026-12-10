@@ -17,27 +17,29 @@ const NONE: HomeHistory = { pinned: null, played: {} };
 const LIVE4: GameConfig[] = GAMES.map((g) =>
   ["zandar", "poker", "raub", "bela"].includes(g.slug)
     ? { ...g, status: "live" as const, releasedAt: g.releasedAt ?? "2026-10-01" }
-    : g.slug === "remi" || g.slug === "tablic"
+    : g.slug === "remi" || g.slug === "tablic" || g.slug === "lora"
       ? { ...g, status: "door" as const, releasedAt: null }
       : g,
 );
 const slugs = (games: GameConfig[]) => games.map((g) => g.slug);
 
 describe("profileGames — redom kao početna (D12)", () => {
-  test("aplikacija: zadnja igrana prva, samo žive igre (bez lažnih vrata)", () => {
+  test("zadnja igrana prva, pa stalni niz; samo žive igre (bez lažnih vrata)", () => {
     const history: HomeHistory = { pinned: null, played: { raub: 200, poker: 100 } };
-    const list = profileGames(homeLayout(LIVE4, history), history, true);
-    assert.deepEqual(slugs(list), ["raub", "poker", "zandar", "bela"]);
+    const list = profileGames(homeLayout(LIVE4, history), history);
+    assert.deepEqual(slugs(list), ["raub", "bela", "poker", "zandar"]);
+    const later: HomeHistory = { pinned: null, played: { raub: 100, poker: 200 } };
+    assert.deepEqual(slugs(profileGames(homeLayout(LIVE4, later), later)), ["poker", "raub", "bela", "zandar"]);
   });
 
-  test("web, novi igrač: stalni redoslijed web početne, bez Tablića i Remija", () => {
-    const list = profileGames(homeLayout(LIVE4, NONE), NONE, false);
+  test("novi igrač: stalni niz početne, bez Tablića, Remija i Lore", () => {
+    const list = profileGames(homeLayout(LIVE4, NONE), NONE);
     assert.deepEqual(slugs(list), ["raub", "bela", "poker", "zandar"]);
   });
 
   test("zakačena igra je prva i u Profilu", () => {
     const history: HomeHistory = { pinned: "bela", played: { raub: 1 } };
-    assert.equal(profileGames(homeLayout(LIVE4, history), history, true)[0]!.slug, "bela");
+    assert.equal(profileGames(homeLayout(LIVE4, history), history)[0]!.slug, "bela");
   });
 });
 

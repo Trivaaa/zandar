@@ -15,6 +15,7 @@ import {
   tablicStrip,
   tablicSuggest,
   tablicToggle,
+  tablicTurnCaption,
 } from "./tablicView";
 
 const SUIT: Record<string, Suit> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
@@ -192,4 +193,26 @@ test("prekidač izdanja: produkcija tek uz zastavicu", () => {
   assert.equal(tablicEnabled({ appEnv: "production", flag: "1" }), true);
   assert.equal(tablicEnabled({ appEnv: "staging" }), true);
   assert.equal(tablicEnabled({ appEnv: "staging", flag: "0" }), false);
+});
+
+describe("Tablić — natpis tuđeg nošenja (QA P2)", () => {
+  const rec = (card: string, groups: Array<[string, number]>) => ({
+    card: c(card),
+    groups: groups.map(([g, value]) => ({ cardIds: ids(g), value })),
+    captured: cs(groups.map(([g]) => g).join(" ")),
+  });
+
+  test("jedna grupa: slike slovom", () => {
+    assert.equal(tablicTurnCaption(rec("KH", [["6H 3C 5D", 14]]), rules, "Branko"), "Branko: Kralj nosi 6 + 3 + 5");
+    assert.equal(tablicTurnCaption(rec("KH", [["QS AC", 14]]), rules, "Branko"), "Branko: Kralj nosi D + A(1)");
+  });
+
+  test("dvije grupe i As kao 11", () => {
+    assert.equal(tablicTurnCaption(rec("9H", [["4S 5H", 9], ["6C 3D", 9]]), rules, "Mira"), "Mira: 9 nosi 4 + 5 · 6 + 3");
+    assert.equal(tablicTurnCaption(rec("AH", [["6S 5C", 11]]), rules, "Mira"), "Mira: As (11) nosi 6 + 5");
+  });
+
+  test("spuštanje nema natpis", () => {
+    assert.equal(tablicTurnCaption(rec("7H", []), rules, "Mira"), null);
+  });
 });

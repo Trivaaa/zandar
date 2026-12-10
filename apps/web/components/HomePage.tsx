@@ -31,7 +31,7 @@ import { blocksNewTable } from "@/lib/resumeView";
 import { roomPath } from "@/lib/routes";
 import { useBackHandler } from "@/lib/backHandlers";
 import { identityUi } from "@/lib/features";
-import { GAMES, gameBadge, homeLayout, webHomeOrder, type GameConfig, type GameSlug } from "@/lib/games";
+import { GAMES, gameBadge, homeLayout, homeOrder, type GameConfig, type GameSlug } from "@/lib/games";
 import { setPinnedGame, useHomeHistory } from "@/lib/homePrefs";
 import { isNative } from "@/lib/platform";
 import { readPlayerName, savePlayerName } from "@/lib/playerName";
@@ -332,13 +332,13 @@ export default function Home() {
     // Web (tabla „Početna za web"): svaka igra pravo za sto, bez lista — Žandar
     // 4 igrača do 11, izgled stola nasumičan. Aplikacija ostaje kakva jeste.
     if (!isNative) void start(game, webQuickPlayChoice(Math.random, game.slug, savedChoice(game.slug)));
-    else if (game.slug === "poker" || game.slug === "raub" || game.slug === "bela" || game.slug === "remi") void start(game);
+    else if (game.slug === "poker" || game.slug === "raub" || game.slug === "bela" || game.slug === "remi" || game.slug === "tablic") void start(game);
     else setSheet({ kind: "setup", game });
   }
 
-  // Lažna vrata stoje poslije živih igara, kao još dvije igre. Web: novi
-  // igrač dobija stalan redoslijed (`WEB_FIRST_VISIT_ORDER`); aplikacija ne.
-  const homeGames = isNative ? [layout.main, ...layout.more, ...layout.doors] : webHomeOrder(layout, history);
+  // Web i aplikacija: zakačena ili zadnja igrana prva, pa stalan niz
+  // (`HOME_ORDER`, odluka vlasnika 10.12.2026); lažna vrata stoje u nizu.
+  const homeGames = homeOrder(layout, history);
   const homeItems = homeGames.map((game) => ({
     game,
     badge: gameBadge(game, storedHistory, now),

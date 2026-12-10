@@ -14,7 +14,7 @@ import { TabBar } from "@/components/nav/TabBar";
 import { FriendsGameSheet } from "@/components/home/web/FriendsGameSheet";
 import { WebHome } from "@/components/home/web/WebHome";
 import { WebNameSheet } from "@/components/home/web/WebNameSheet";
-import { GAMES, gameBadge, homeLayout, webHomeOrder, type GameConfig, type GameSlug, type HomeHistory } from "@/lib/games";
+import { GAMES, gameBadge, homeLayout, homeOrder, type GameConfig, type GameSlug, type HomeHistory } from "@/lib/games";
 import { sr } from "@/lib/sr";
 import { useQueryParam } from "@/lib/useQuery";
 
@@ -95,7 +95,7 @@ export default function DevHomePage() {
   // undefined = po URL-u, null = zatvoren, slug = otvoren dodirom.
   const [doorPick, setDoorPick] = useState<UpcomingGameSlug | null | undefined>(undefined);
   const doorOpen =
-    doorPick === undefined ? (doorParam === "tablic" || doorParam === "remi" ? doorParam : null) : doorPick;
+    doorPick === undefined ? (doorParam === "tablic" || doorParam === "remi" || doorParam === "lora" ? doorParam : null) : doorPick;
   const iosParam = useQueryParam("ios");
   const [iosClosed, setIosClosed] = useState(false);
   const ios = iosParam && !iosClosed ? IOS[iosParam] : undefined;
@@ -141,7 +141,7 @@ export default function DevHomePage() {
 
   if (web) {
     const games = [layout.main, ...layout.more];
-    const cards = webHomeOrder(layout, history);
+    const cards = homeOrder(layout, history);
     // Ručno otvoren list (dodir na Igraj) ima prednost nad `&name=`.
     const nameFor = nameGame === null ? null : (nameGame ?? (nameParam ? layout.main : null));
     return (
@@ -200,7 +200,7 @@ export default function DevHomePage() {
         {...(layout.more.length > 0
           ? {
               list: {
-                items: [layout.main, ...layout.more, ...layout.doors].map((game) => ({
+                items: homeOrder(layout, history).map((game) => ({
                   game,
                   badge: gameBadge(game, history, NOW),
                 })),

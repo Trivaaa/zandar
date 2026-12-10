@@ -479,7 +479,7 @@ export type LastMove = {
  * tip: server je koristi za validaciju `POST /api/signups`, web za rute
  * (`generateStaticParams`) — pa ne mogu da se raziđu.
  */
-export const UPCOMING_GAME_SLUGS = ["poker", "remi", "bela", "raub", "tablic"] as const;
+export const UPCOMING_GAME_SLUGS = ["poker", "remi", "bela", "raub", "tablic", "lora"] as const;
 
 export type UpcomingGameSlug = (typeof UPCOMING_GAME_SLUGS)[number];
 

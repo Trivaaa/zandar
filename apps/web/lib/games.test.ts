@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { GAMES, gameBadge, homeLayout, isNewGame, webHomeOrder, type GameConfig, type HomeHistory } from "./games";
+import { GAMES, gameBadge, homeLayout, isNewGame, homeOrder, type GameConfig, type HomeHistory } from "./games";
 
 const NONE: HomeHistory = { pinned: null, played: {} };
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,8 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Konfiguracija sa TAČNO izabranim živim igrama (ostale najavljene) — ne zavisi od `pokerLive`. */
 function withLive(...live: string[]): GameConfig[] {
   return GAMES.map((g) =>
-    // Tablić i Remi su lažna vrata dok ih test ne traži kao žive (Remi iza `remiLive`).
-    (g.slug === "tablic" || g.slug === "remi") && !live.includes(g.slug)
+    // Tablić, Remi i Lora su lažna vrata dok ih test ne traži kao žive.
+    (g.slug === "tablic" || g.slug === "remi" || g.slug === "lora") && !live.includes(g.slug)
       ? { ...g, status: "door" as const, releasedAt: null }
       : live.includes(g.slug)
       ? { ...g, status: "live" as const, releasedAt: g.releasedAt ?? "2026-10-01" }
@@ -54,12 +54,12 @@ describe("homeLayout (SPEC_POCETNA §3, §5)", () => {
     assert.deepEqual(slugs(l.more), ["zandar", "raub"]);
   });
 
-  test("lažna vrata (Tablić, Remi) su samo u `doors`, nikad glavna ni u listi", () => {
+  test("lažna vrata (Tablić, Remi, Lora) su samo u `doors`, nikad glavna ni u listi", () => {
     const l = homeLayout(withLive("zandar", "poker", "raub", "bela"), { pinned: "remi", played: { tablic: 999 } });
     assert.equal(l.main.slug, "zandar");
     assert.deepEqual(slugs(l.more), ["poker", "raub", "bela"]);
     assert.deepEqual(slugs(l.upcoming), []);
-    assert.deepEqual(slugs(l.doors), ["tablic", "remi"]);
+    assert.deepEqual(slugs(l.doors), ["tablic", "remi", "lora"]);
   });
 
   test("zakačena ili igrana igra koja nije živa se ignoriše", () => {
@@ -123,25 +123,33 @@ describe("gameBadge (lista igara)", () => {
   });
 });
 
-describe("webHomeOrder (web početna, novi igrač)", () => {
-  const all = withLive("zandar", "poker", "raub", "bela");
+describe("homeOrder (početna, web i aplikacija — odluka 10.12.2026)", () => {
+  const all = withLive("zandar", "poker", "raub", "bela", "remi", "tablic");
+  const order = (games: GameConfig[], h: HomeHistory) => slugs(homeOrder(homeLayout(games, h), h));
 
-  test("bez istorije: Raub, Bela, Poker / Žandar, Tablić, Remi", () => {
-    assert.deepEqual(slugs(webHomeOrder(homeLayout(all, NONE), NONE)), ["raub", "bela", "poker", "zandar", "tablic", "remi"]);
+  test("novi igrač: Raub, Bela, Remi, Tablić, Poker, Žandar, pa Lora", () => {
+    assert.deepEqual(order(all, NONE), ["raub", "bela", "remi", "tablic", "poker", "zandar", "lora"]);
   });
 
-  test("Bela ugašena: ne pojavljuje se, ostale istim redom", () => {
+  test("zadnja igrana prva, ostale redom iz niza (bez kruženja)", () => {
+    const h: HomeHistory = { pinned: null, played: { zandar: 5, tablic: 9 } };
+    assert.deepEqual(order(all, h), ["tablic", "raub", "bela", "remi", "poker", "zandar", "lora"]);
+  });
+
+  test("zakačena igra ima prednost nad zadnjom igranom", () => {
+    const h: HomeHistory = { pinned: "poker", played: { tablic: 9 } };
+    assert.deepEqual(order(all, h), ["poker", "raub", "bela", "remi", "tablic", "zandar", "lora"]);
+  });
+
+  test("lažna vrata stoje na svom mjestu u nizu, nikad prva", () => {
+    const games = withLive("zandar", "poker", "raub", "bela");
+    assert.deepEqual(order(games, NONE), ["raub", "bela", "remi", "tablic", "poker", "zandar", "lora"]);
+    const h: HomeHistory = { pinned: null, played: { tablic: 9, zandar: 5 } };
+    assert.deepEqual(order(games, h), ["zandar", "raub", "bela", "remi", "tablic", "poker", "lora"]);
+  });
+
+  test("ugašena igra se ne pojavljuje", () => {
     const games = withLive("zandar", "poker", "raub");
-    assert.deepEqual(slugs(webHomeOrder(homeLayout(games, NONE), NONE)), ["raub", "poker", "zandar", "tablic", "remi"]);
-  });
-
-  test("sa istorijom: raspored kao do sada, zadnja igrana prva", () => {
-    const h: HomeHistory = { pinned: null, played: { zandar: 5 } };
-    assert.deepEqual(slugs(webHomeOrder(homeLayout(all, h), h)), ["zandar", "poker", "raub", "bela", "tablic", "remi"]);
-  });
-
-  test("zakačena igra: raspored kao do sada", () => {
-    const h: HomeHistory = { pinned: "poker", played: {} };
-    assert.equal(webHomeOrder(homeLayout(all, h), h)[0]!.slug, "poker");
+    assert.deepEqual(order(games, NONE), ["raub", "remi", "tablic", "poker", "zandar", "lora"]);
   });
 });

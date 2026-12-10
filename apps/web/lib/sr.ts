@@ -317,7 +317,8 @@ export const sr = {
       remi: "2–4 igrača · slaži nizove",
       bela: "4 igrača · 2 na 2",
       raub: "2–4 igrača · od 11 ili 21 do 0",
-      tablic: "2–4 igrača · nosi zbirom",
+      tablic: "2 ili 4 igrača · nosi zbirom",
+      lora: "4 igrača · sedam igara u jednoj",
     } as Record<string, string>,
     playGame: (name: string) => `Igraj ${name}`,
     createGame: (name: string) => `Napravi sto: ${name}`,
@@ -345,7 +346,7 @@ export const sr = {
       poker: "2–4 igrača · odmah, bez registracije",
       raub: "4 igrača · odmah, bez registracije",
       bela: "2 na 2 · odmah, bez registracije",
-      tablic: "2–4 igrača · odmah, bez registracije",
+      tablic: "2 ili 4 igrača · odmah, bez registracije",
       remi: "2–4 igrača · odmah, bez registracije",
     } as Record<string, string>,
     /** Najavljena igra („door"): bez obećanja da se igra odmah. */
@@ -604,7 +605,6 @@ export const sr = {
       open: "Otvori tabelu",
     },
     deck: (n: number) => (n > 0 ? `U špilu ${n} ${pluralForm(n, "karta", "karte", "karata")}` : "Špil je prazan"),
-    deckEmpty: "Prazan",
     menuLine: (players: number, target: number) =>
       `${players === 4 ? "4 igrača · 2 na 2" : "1 na 1"} · do ${target}`,
     pile: (n: number) => `${n} ${pluralForm(n, "karta", "karte", "karata")}`,
@@ -634,6 +634,8 @@ export const sr = {
     tabla: "TABLA!",
     tablaBy: (name: string) => `${name} čisti sto · +1`,
     tablaMe: "Ti čistiš sto · +1",
+    /** Tuđe nošenje dok se priča (QA 10.12. P2): „Branko: Kralj nosi K + 6 + 3 + 5". */
+    turnCaption: (name: string, card: string, groups: readonly string[]) => `${name}: ${card} nosi ${groups.join(" · ")}`,
     leftover: (name: string) => `Ostatak → ${name}`,
     leftoverSub: (n: number) => `zadnji je nosio · ${n} ${pluralForm(n, "karta", "karte", "karata")}, bez table`,
     summary: {
@@ -1120,9 +1122,16 @@ export const sr = {
     },
     tablic: {
       name: "Tablić",
-      players: "2–4 igrača",
+      players: "2 ili 4 igrača",
       status: "Tablić još nije dostupan.",
       body: "Razmišljamo o tabliću za tvoje društvo. Ostavi e-adresu i javićemo ti ako otvorimo prve stolove.",
+    },
+    lora: {
+      name: "Lora",
+      players: "4 igrača",
+      about: "Sedam igara u jednoj: bježi od štihova, dama i kralja srca, pa složi karte na kraju.",
+      status: "Lora još nije dostupna.",
+      body: "Razmišljamo o lori za tvoje društvo. Ostavi e-adresu i javićemo ti ako otvorimo prve stolove.",
     },
   },
   /* Lažna vrata (Tablić, Remi): kartica izgleda kao prava igra, a dodir otvara
