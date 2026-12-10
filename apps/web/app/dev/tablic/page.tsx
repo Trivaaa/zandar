@@ -44,10 +44,11 @@ import { useQueryParam } from "@/lib/useQuery";
 const NAMES = ["Ti", "Mirza", "Tamara", "Ivan"];
 const ME = "p0";
 
-function players(n: 2 | 4, away?: string): PublicPlayer[] {
+function players(n: 2 | 4, away?: string, long = false): PublicPlayer[] {
   return NAMES.slice(0, n).map((name, i) => ({
     id: `p${i}`,
-    displayName: n === 2 && i === 1 ? "Mirza" : name,
+    // `&long=1`: dugo ime protivnika — zaglavlje na 360 px (QA 10.12. B3).
+    displayName: long && i === 1 ? "Aleksandrina" : n === 2 && i === 1 ? "Mirza" : name,
     seatIndex: i,
     teamId: i % 2,
     isHost: i === 0,
@@ -128,11 +129,11 @@ function pickFor(name: string, s: TablicGameState): string | undefined {
   return undefined;
 }
 
-function payload(name: string, n: 2 | 4, s: TablicGameState, now: number): TablicGamePayload {
+function payload(name: string, n: 2 | 4, s: TablicGameState, now: number, long: boolean): TablicGamePayload {
   const away = name === "pause" || name === "vote" ? "p1" : undefined;
   return {
       ...getTablicView(s, ME),
-      players: players(n, away),
+      players: players(n, away, long),
       pace: TABLIC_PACE,
       interruption:
         name === "pause"
@@ -151,6 +152,7 @@ export default function TablicDevPage() {
   const quick = useQueryParam("quick") !== "0";
   const table = parseTableTheme(useQueryParam("table"));
   const auto = useQueryParam("auto") === "1";
+  const long = useQueryParam("long") === "1";
   const then = useQueryParam("then") === "play" || AUTO_PLAY.has(s);
   const [now] = useState(() => Date.now());
   const [stepped, setStepped] = useState(false);
@@ -161,8 +163,8 @@ export default function TablicDevPage() {
   }, [then]);
   const found = useMemo(() => findState(s, n, seed), [s, n, seed]);
   const view = useMemo(
-    () => payload(s, n, stepped && found.phase === "playing" ? advance(found) : found, now),
-    [s, n, found, stepped, now],
+    () => payload(s, n, stepped && found.phase === "playing" ? advance(found) : found, now, long),
+    [s, n, found, stepped, now, long],
   );
   const log = (label: string) => async (...args: unknown[]) => console.info(`[tablic dev] ${label}`, ...args);
   return (

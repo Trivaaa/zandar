@@ -49,8 +49,9 @@ describe("normalizeEmail", () => {
 });
 
 describe("igre za prijavu", () => {
-  test("lažna vrata: Tablić i Remi se primaju, nepoznata igra ne", () => {
+  test("lažna vrata: Tablić, Remi i Lora se primaju, nepoznata igra ne", () => {
     assert.equal(isUpcomingGameSlug("tablic"), true);
+    assert.equal(isUpcomingGameSlug("lora"), true);
     assert.equal(isUpcomingGameSlug("remi"), true);
     assert.equal(isUpcomingGameSlug("preferans"), false);
   });

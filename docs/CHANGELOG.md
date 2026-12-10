@@ -3926,3 +3926,35 @@ Vlasnik: „da, kreni sa dizajnom stola pa ekranom". Prvo je napravljena tabla, 
 **Nije provjereno:** uređaj (prevlačenje, vibracija, tempo okom), APK (`build:mobile`).
 
 **Izdanje (nije urađeno, svjesna odluka):** `NEXT_PUBLIC_TABLIC=1` na Vercelu, `TABLIC_ENABLED=1` na Railwayu, `TARGETS.prod` u `build-mobile.mjs` i novi paket. Mejl prijavljenima samo uz odobrenje vlasnika.
+
+## 284. Tablić QA (B1–B6, P2), stalan redoslijed početne i lažna vrata za Loru (10.12.2026, `fix/tablic-qa-lora`)
+
+Vlasnik, poslije QA kruga `docs/QA/QA_2026-12-10_tablic.md`: „uradi B1, B2, B3, B4, B5, B6, P2", P3 kao stalan niz i „Fake door za Lora, isto kao i ranije sistem za Remi i Tablic". Web **i aplikacija** (odluka vlasnika).
+
+**Tablić:**
+- **B1:** u aplikaciji „Igraj" otvarao je izbor Žandara (2/4 · 11/21). Sada Tablić kreće direktno, kao Poker, Raub, Bela i Remi (`HomePage.playGameNow`); 1 na 1 / 2 na 2 je u Profilu.
+- **B2:** uzrok je globalno `.hand__slot[data-selected]{z-index:2}`: podignuta karta je ležala preko lijeve trake desne susjedne, pa je dodir „na susjednu" odigrao izabranu. Tablić sada izabranoj ne diže `z-index` (lift je `translateY`, karta se i dalje vidi). Mjereno `elementFromPoint`-om na 22 izbora (360×760): prije je u 18 izbora susjedna bila pokrivena, sada ni u jednom.
+- **B3:** faza („Kraj partije") je `flex: none`; popušta ime protivnika u rezultatu (`.tb-score__line { max-width: 100% }`, ime `flex-shrink` sa „…"); prazan špil pokazuje „0", ne „Prazan".
+  - ⚠ Prva verzija je skraćivala fazu („Ruk…"). Druga je rezala „TI", jer je centrirana linija rezultata bila šira od pilule. Oboje je viđeno tek na snimku.
+- **B4:** `.tb-leftover` je najviše širine stola, a tekst se prelama. U 4P (sto 216 px) natpis ima tri reda i kratko dodiruje gomilu desnog igrača; to je ostavljeno.
+- **B5:** šest karata u Tabliću: zalogaj 30 px, ugao 4°, lift 0,3rem (obrazac Rauba). Lepeza je 51 px od ivica na 360×640 i 25 px na 360×760.
+- **B6:** „2 ili 4 igrača" u `sr.games` i `homeWeb.sub`. U listi aplikacije stoji „1 na 1 ili 2 na 2": duži „2 ili 4 igrača · nosi zbirom" se na S10e lomio u dva reda i gurao naslov pod oznaku „ZADNJE IGRANO" (viđeno tek na uređaju).
+- **P2:** `tablicTurnCaption` (`lib/tablicView.ts`, 3 testa) dok se priča tuđe nošenje (`capture`/`tabla`/`collect`) daje natpis „Mirza: Kralj nosi K · 5 + 3 + 6" na dnu kutije stola, jer tuđa karta stiže odozgo ili sa strane. As sa jednom vrijednošću piše se „As (11)"; ista karta na istu („As nosi A", „Kralj nosi K") je bez zbira i bez (1)/(11) — na uređaju je prvo pisalo „As (1) nosi A(1)". Svoj potez nema natpis, jer ga je traka već rekla.
+- `/dev/tablic?…&long=1` daje dugo ime protivnika („Aleksandrina") za provjeru zaglavlja.
+
+**Redoslijed početne (P3, odluka vlasnika 10.12.2026):**
+- `HOME_ORDER` = Raub, Bela, Remi, Tablić, Poker, Žandar. `homeOrder(layout, history)` zamjenjuje `webHomeOrder` i `WEB_FIRST_VISIT_ORDER`.
+- Prva je zakačena živa igra, inače zadnja igrana živa. Ostale idu redom iz niza, bez kruženja. Igra van niza (Lora) ide na kraj.
+- Lažna vrata stoje na svom mjestu u nizu, nikad prva.
+- Važi za web, aplikaciju i Profil → Moje igre (`profileGames` više nema argument `native`).
+- `homeLayout` je ostao za `main` (list podešavanja, ekran sa jednom igrom).
+
+**Lora — lažna vrata (isti sistem kao changelog 212):**
+- `UPCOMING_GAME_SLUGS` + `lora`, pa server prima prijavu (lokalno: `lora` 200, `preferans` 400). **Server ide na deploy prije weba.**
+- `GAMES` sadrži Loru kao `door` (karte K♥ Q♠ J♣, boja `--game-lora-1/2` vino), `sr.games.lora`, `home.listSub.lora`.
+- `/igre/lora` nastaje sam (`TeaserScreen`, `noindex`).
+- `fake_door_*` sa `game: "lora"`, bez novih događaja.
+
+**Provjereno:** web 531, server 553 (jedan Remi test pao na isteku roka pod punim opterećenjem; sam i cijeli fajl prolaze), typecheck web/server/shared-types/game-core, lint bez novih grešaka (4/3 zatečene). Snimci `/dev/tablic` i `/dev/home` na 360×640, 360×760, 390×844.
+
+**Na uređaju (S10e, staging APK, staging server):** „Igraj" na Tabliću vodi pravo za sto (2 igrača, do 51); početna Tablić (zadnje igrano) → Raub, Bela, Remi, Poker, Žandar, Lora; dvije ruke protiv protivnika: 184 dodira za biranje i 68 poteza, 0 slučajnih poteza, 0 automatskih, 0 grešaka u konzoli, dodir → podignuta karta medijan 9 ms; 22 natpisa tuđeg nošenja. Lora prijava na stagingu tek poslije deploya servera.

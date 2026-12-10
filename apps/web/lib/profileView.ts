@@ -2,7 +2,7 @@ import { DEFAULT_REMI_HOUSE, type RemiHouse } from "@zandar/shared-types";
 import type { GameId, TableTheme } from "@zandar/shared-types";
 import { TABLIC_QUICKPLAY_TARGET } from "@zandar/game-core";
 
-import { webHomeOrder, type GameConfig, type GameSlug, type HomeHistory, type HomeLayout } from "@/lib/games";
+import { homeOrder, type GameConfig, type GameSlug, type HomeHistory, type HomeLayout } from "@/lib/games";
 import type { BelaQuickTarget } from "@/lib/belaTarget";
 import type { QuickPlayPrefs } from "@/lib/quickPlayPrefs";
 import type { RaubDeck } from "@/lib/settings";
@@ -15,13 +15,12 @@ import { sr } from "@/lib/sr";
  */
 
 /**
- * „Moje igre" idu istim redom kao početna (D12): aplikacija `homeLayout`
- * (zakačena → zadnja igrana → Žandar), web `webHomeOrder`. Samo žive igre —
+ * „Moje igre" idu istim redom kao početna (D12), na webu i u aplikaciji:
+ * `homeOrder` (zakačena → zadnja igrana → `HOME_ORDER`). Samo žive igre —
  * lažna vrata i najavljene nemaju podešavanja.
  */
-export function profileGames(layout: HomeLayout, history: HomeHistory, native: boolean): GameConfig[] {
-  const games = native ? [layout.main, ...layout.more] : webHomeOrder(layout, history);
-  return games.filter((g) => g.status === "live");
+export function profileGames(layout: HomeLayout, history: HomeHistory): GameConfig[] {
+  return homeOrder(layout, history).filter((g) => g.status === "live");
 }
 
 /**

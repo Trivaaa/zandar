@@ -41,6 +41,7 @@ import {
   tablicStrip,
   tablicSuggest,
   tablicToggle,
+  tablicTurnCaption,
   tablicTurnText,
 } from "@/lib/tablicView";
 import { uiTrail } from "@/lib/uiTrail";
@@ -334,6 +335,11 @@ export function TablicScreen({
   if (badNow) marks.set(badNow.id, { ...(marks.get(badNow.id) ?? {}), bad: true });
   const tablaText =
     stage === "tabla" && turn ? (turn.playerId === state.myPlayerId ? sr.tablic.tablaMe : sr.tablic.tablaBy(nameOf(turn.playerId))) : null;
+  // Tuđe nošenje se i napiše (QA P2): igrač vidi zašto je baš to otišlo.
+  const caption =
+    turn && turn.playerId !== state.myPlayerId && (stage === "capture" || stage === "tabla" || stage === "collect")
+      ? tablicTurnCaption(turn, state.rules, nameOf(turn.playerId))
+      : null;
   const leftoverShown =
     turn && turn.leftoverSideId && turn.leftover.length > 0 && (stage === "leftover" || stage === "hold") ? turn : null;
 
@@ -480,6 +486,11 @@ export function TablicScreen({
             tabla={tablaText}
             dealKey={dealKey}
           />
+          {caption ? (
+            <p className="tb-caption" role="status">
+              {caption}
+            </p>
+          ) : null}
           {leftoverShown && leftoverShown.leftoverSideId ? (
             <LeftoverToast cards={leftoverShown.leftover} name={sideName(leftoverShown.leftoverSideId)} />
           ) : null}

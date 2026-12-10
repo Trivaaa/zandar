@@ -48,6 +48,7 @@ export const UPCOMING_GAMES: readonly UpcomingGame[] = [
   { slug: "bela", suit: "hearts", heroCards: null },
   { slug: "raub", suit: "diamonds", heroCards: null },
   { slug: "tablic", suit: "diamonds", heroCards: null },
+  { slug: "lora", suit: "hearts", heroCards: null },
 ];
 
 export function findUpcomingGame(slug: string): UpcomingGame | null {
@@ -97,7 +98,7 @@ export type GameConfig = {
   listCards: readonly [CardFace, CardFace, CardFace];
 };
 
-export type GameTint = "zandar" | "poker" | "raub" | "bela" | "tablic" | "remi";
+export type GameTint = "zandar" | "poker" | "raub" | "bela" | "tablic" | "remi" | "lora";
 
 export const GAMES: readonly GameConfig[] = [
   {
@@ -241,6 +242,29 @@ export const GAMES: readonly GameConfig[] = [
       { rank: "9", suit: "clubs" },
     ],
   },
+  // Lažna vrata od 10.12.2026 (isti sistem kao Tablić i Remi, changelog 212):
+  // mjeri se zanimanje prije ikakvog koda igre. Uvijek zadnja (van `HOME_ORDER`).
+  {
+    slug: "lora",
+    letter: "L",
+    suit: "hearts",
+    minutes: 30,
+    status: "door",
+    releasedAt: null,
+    heroCards: null,
+    hasRules: false,
+    tint: "lora",
+    // Kralj srca i dame su ugovori u Lori.
+    tileCards: [
+      { rank: "K", suit: "hearts" },
+      { rank: "Q", suit: "spades" },
+    ],
+    listCards: [
+      { rank: "K", suit: "hearts" },
+      { rank: "Q", suit: "spades" },
+      { rank: "J", suit: "clubs" },
+    ],
+  },
 ];
 
 /** Šta početna zna o igraču — sve lokalno (`lib/homePrefs.ts`). */
@@ -302,28 +326,32 @@ export function homeLayout(games: readonly GameConfig[], history: HomeHistory): 
 }
 
 /**
- * Web početna: redoslijed kartica za igrača koji još ništa nije igrao ni
- * zakačio (odluka vlasnika 23.11.2026, slika „Izaberi igru i sjedi za sto").
- * Na desktopu to su dva reda po tri. Aplikacija ga ne koristi.
+ * Stalan redoslijed kartica početne, web i aplikacija (odluka vlasnika
+ * 10.12.2026; zamjenjuje web-only redoslijed od 23.11.2026).
  */
-export const WEB_FIRST_VISIT_ORDER: readonly GameSlug[] = ["raub", "bela", "poker", "zandar", "tablic", "remi"];
+export const HOME_ORDER: readonly GameSlug[] = ["raub", "bela", "remi", "tablic", "poker", "zandar"];
 
 /**
- * Kartice web početne: žive igre pa lažna vrata. Igrač bez istorije dobija
- * `WEB_FIRST_VISIT_ORDER` (igra van spiska ide na kraj, redom kojim je
- * stigla); igrač sa istorijom dobija raspored iz `homeLayout` (zadnja igrana
- * prva). Igra koja nije u rasporedu (najavljena) se ne pojavljuje.
+ * Kartice početne (web i aplikacija) i Profil → Moje igre: žive igre i lažna
+ * vrata. Prva je zakačena živa igra, inače zadnja igrana živa; sve ostale idu
+ * redom iz `HOME_ORDER` (igra van niza — npr. Lora — na kraj, redom kojim je
+ * stigla). Najavljena igra („Uskoro") se ne pojavljuje.
  */
-export function webHomeOrder(layout: HomeLayout, history: HomeHistory): GameConfig[] {
+export function homeOrder(layout: HomeLayout, history: HomeHistory): GameConfig[] {
   const games = [layout.main, ...layout.more, ...layout.doors];
-  const fresh = history.pinned === null && Object.keys(history.played).length === 0;
-  if (!fresh) return games;
+  const live = games.filter((g) => g.status === "live");
+  const playedAt = (g: GameConfig) => history.played[g.slug];
+  const lastPlayed = live
+    .filter((g) => playedAt(g) !== undefined)
+    .sort((a, b) => (playedAt(b) ?? 0) - (playedAt(a) ?? 0))[0];
+  const first = live.find((g) => g.slug === history.pinned) ?? lastPlayed;
   const rank = (g: GameConfig) => {
-    const i = WEB_FIRST_VISIT_ORDER.indexOf(g.slug);
-    return i === -1 ? WEB_FIRST_VISIT_ORDER.length : i;
+    const i = HOME_ORDER.indexOf(g.slug);
+    return i === -1 ? HOME_ORDER.length : i;
   };
-  // `sort` je stabilan: igre van spiska zadržavaju međusobni redoslijed.
-  return [...games].sort((a, b) => rank(a) - rank(b));
+  // `sort` je stabilan: igre van niza zadržavaju međusobni redoslijed.
+  const rest = games.filter((g) => g !== first).sort((a, b) => rank(a) - rank(b));
+  return first ? [first, ...rest] : rest;
 }
 
 /** Oznaka na slici kartice u listi: zakačena, nova ili zadnje igrana (tabla „Lista"). */

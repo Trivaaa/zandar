@@ -52,7 +52,8 @@ export function TablicDeck({ count }: { count: number }) {
   return (
     <span className="tb-deck" data-empty={count === 0 || undefined} role="img" aria-label={sr.tablic.deck(count)}>
       <span className="tb-deck__back" aria-hidden="true" />
-      <b aria-hidden="true">{count > 0 ? count : sr.tablic.deckEmpty}</b>
+      {/* Prazan špil: „0" prigušeno, ne riječ — zaglavlje na 360 px (QA 10.12. B3). */}
+      <b aria-hidden="true">{count}</b>
     </span>
   );
 }
@@ -199,7 +200,7 @@ export function LeftoverToast({ cards, name }: { cards: readonly Card[]; name: s
   return (
     <div className="tb-leftover" role="status">
       <span className="tb-leftover__cards" aria-hidden="true">
-        {cards.slice(0, 4).map((c) => (
+        {cards.slice(0, 3).map((c) => (
           <PlayingCard key={c.id} card={c} size="xs" />
         ))}
       </span>

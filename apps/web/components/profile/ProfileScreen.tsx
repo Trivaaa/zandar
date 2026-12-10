@@ -26,7 +26,6 @@ import { currentAccount, refreshAccount, resendVerification, type AccountInfo } 
 import { fetchFriends, peekFriends } from "@/lib/friends";
 import { GAMES, homeLayout, type GameConfig } from "@/lib/games";
 import { useHomeHistory } from "@/lib/homePrefs";
-import { isNative } from "@/lib/platform";
 import { usePlayerName } from "@/lib/playerName";
 import { mostPlayedGame, profileGames, shortEmail } from "@/lib/profileView";
 import { saveAvatar, useMe } from "@/lib/profile";
@@ -98,7 +97,7 @@ export function ProfileScreen() {
   }, [accountReady]);
 
   const layout = useMemo(() => homeLayout(GAMES, history), [history]);
-  const games = useMemo(() => profileGames(layout, history, isNative), [layout, history]);
+  const games = useMemo(() => profileGames(layout, history), [layout, history]);
   const byGame = me.status === "ready" ? me.me.completedMatchesByGame : undefined;
   const most = mostPlayedGame(byGame, history.played, games);
 
