@@ -212,6 +212,12 @@ describe("Tablić — natpis tuđeg nošenja (QA P2)", () => {
     assert.equal(tablicTurnCaption(rec("AH", [["6S 5C", 11]]), rules, "Mira"), "Mira: As (11) nosi 6 + 5");
   });
 
+  test("ista karta nosi istu: bez zbira i bez vrijednosti asa", () => {
+    assert.equal(tablicTurnCaption(rec("AH", [["AS", 1]]), rules, "Ana"), "Ana: As nosi A");
+    assert.equal(tablicTurnCaption(rec("KH", [["KS", 14], ["6H 3C 5D", 14]]), rules, "Ana"), "Ana: Kralj nosi K · 6 + 3 + 5");
+    assert.equal(tablicTurnCaption(rec("AH", [["AS", 11], ["6S 5C", 11]]), rules, "Ana"), "Ana: As (11) nosi A · 6 + 5");
+  });
+
   test("spuštanje nema natpis", () => {
     assert.equal(tablicTurnCaption(rec("7H", []), rules, "Mira"), null);
   });

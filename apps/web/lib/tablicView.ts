@@ -184,10 +184,14 @@ export function tablicTurnCaption(
   playerName: string,
 ): string | null {
   if (turn.groups.length === 0) return null;
-  const values = [...new Set(turn.groups.map((g) => g.value))];
+  // Ista karta nosi istu („As nosi A", „Kralj nosi K"): bez zbira i bez (1)/(11).
+  const sameRank = (g: { cardIds: string[] }) =>
+    g.cardIds.length === 1 && turn.captured.find((c) => c.id === g.cardIds[0])?.rank === turn.card.rank;
+  const short = turn.card.rank === "J" || turn.card.rank === "Q" || turn.card.rank === "K" ? tablicCardTitle(turn.card)[0]! : turn.card.rank;
+  const values = [...new Set(turn.groups.filter((g) => !sameRank(g)).map((g) => g.value))];
   const title = tablicCardTitle(turn.card);
   const name = turn.card.rank === "A" && values.length === 1 ? `${title} (${values[0]})` : title;
-  const groups = turn.groups.map((g) => groupText(g.cardIds, turn.captured, g.value, rules));
+  const groups = turn.groups.map((g) => (sameRank(g) ? short : groupText(g.cardIds, turn.captured, g.value, rules)));
   return sr.tablic.turnCaption(playerName, name, groups);
 }
 

@@ -3938,8 +3938,8 @@ Vlasnik, poslije QA kruga `docs/QA/QA_2026-12-10_tablic.md`: „uradi B1, B2, B3
   - ⚠ Prva verzija je skraćivala fazu („Ruk…"). Druga je rezala „TI", jer je centrirana linija rezultata bila šira od pilule. Oboje je viđeno tek na snimku.
 - **B4:** `.tb-leftover` je najviše širine stola, a tekst se prelama. U 4P (sto 216 px) natpis ima tri reda i kratko dodiruje gomilu desnog igrača; to je ostavljeno.
 - **B5:** šest karata u Tabliću: zalogaj 30 px, ugao 4°, lift 0,3rem (obrazac Rauba). Lepeza je 51 px od ivica na 360×640 i 25 px na 360×760.
-- **B6:** „2 ili 4 igrača" u `sr.games`, `home.listSub` i `homeWeb.sub`.
-- **P2:** `tablicTurnCaption` (`lib/tablicView.ts`, 3 testa) dok se priča tuđe nošenje (`capture`/`tabla`/`collect`) daje natpis „Mirza: Kralj nosi K · 5 + 3 + 6" na dnu kutije stola, jer tuđa karta stiže odozgo ili sa strane. As sa jednom vrijednošću piše se „As (11)". Svoj potez nema natpis, jer ga je traka već rekla.
+- **B6:** „2 ili 4 igrača" u `sr.games` i `homeWeb.sub`. U listi aplikacije stoji „1 na 1 ili 2 na 2": duži „2 ili 4 igrača · nosi zbirom" se na S10e lomio u dva reda i gurao naslov pod oznaku „ZADNJE IGRANO" (viđeno tek na uređaju).
+- **P2:** `tablicTurnCaption` (`lib/tablicView.ts`, 3 testa) dok se priča tuđe nošenje (`capture`/`tabla`/`collect`) daje natpis „Mirza: Kralj nosi K · 5 + 3 + 6" na dnu kutije stola, jer tuđa karta stiže odozgo ili sa strane. As sa jednom vrijednošću piše se „As (11)"; ista karta na istu („As nosi A", „Kralj nosi K") je bez zbira i bez (1)/(11) — na uređaju je prvo pisalo „As (1) nosi A(1)". Svoj potez nema natpis, jer ga je traka već rekla.
 - `/dev/tablic?…&long=1` daje dugo ime protivnika („Aleksandrina") za provjeru zaglavlja.
 
 **Redoslijed početne (P3, odluka vlasnika 10.12.2026):**
@@ -3957,4 +3957,4 @@ Vlasnik, poslije QA kruga `docs/QA/QA_2026-12-10_tablic.md`: „uradi B1, B2, B3
 
 **Provjereno:** web 531, server 553 (jedan Remi test pao na isteku roka pod punim opterećenjem; sam i cijeli fajl prolaze), typecheck web/server/shared-types/game-core, lint bez novih grešaka (4/3 zatečene). Snimci `/dev/tablic` i `/dev/home` na 360×640, 360×760, 390×844.
 
-**Nije provjereno:** uređaj.
+**Na uređaju (S10e, staging APK, staging server):** „Igraj" na Tabliću vodi pravo za sto (2 igrača, do 51); početna Tablić (zadnje igrano) → Raub, Bela, Remi, Poker, Žandar, Lora; dvije ruke protiv protivnika: 184 dodira za biranje i 68 poteza, 0 slučajnih poteza, 0 automatskih, 0 grešaka u konzoli, dodir → podignuta karta medijan 9 ms; 22 natpisa tuđeg nošenja. Lora prijava na stagingu tek poslije deploya servera.

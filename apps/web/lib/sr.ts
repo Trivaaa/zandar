@@ -317,7 +317,8 @@ export const sr = {
       remi: "2–4 igrača · slaži nizove",
       bela: "4 igrača · 2 na 2",
       raub: "2–4 igrača · od 11 ili 21 do 0",
-      tablic: "2 ili 4 igrača · nosi zbirom",
+      // Jedan red na 360 px — duži tekst se lomi i gura naslov pod oznaku „ZADNJE IGRANO".
+      tablic: "1 na 1 ili 2 na 2",
       lora: "4 igrača · sedam igara u jednoj",
     } as Record<string, string>,
     playGame: (name: string) => `Igraj ${name}`,
