@@ -3973,3 +3973,17 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 
 **Srodno, nije dirano:** bez trake, na niskom ekranu (slika 80 px na 360×640) Raubov podnaslov se lomi u dva reda i oznaka „ZADNJE IGRANO" (ili zakačena/NOVO) prekriva naslov. Isti uzrok kao Tablić u 284; rješenje je kraći tekst, čeka odluku vlasnika.
 
+
+## 286. Brza igra: igrač više ne upada kao peti u sto koji je već krenuo (10.12.2026, `fix/quickplay-seat-race`)
+
+**Prijava 20261210-133317** (Bela, Android 1.6.1, „ne vidim moje karte... nisu prikazane"): snimak stanja ima `mySeat: null` i `myCards: []`. Igrač je dakle bio za stolom `90b88a`, ali bez mjesta u partiji. U PostHogu: drugi igrač otvara `90b88a` u 14:32:04,4, prijavitelj traži sto u 14:32:05,8, a partija kreće sa botovima u 14:32:06,96. Prijavitelj nema svoj `match_started`, jer je partija krenula prije nego što je on upisan.
+
+**Uzrok:** `seatGameQuickPlay` nađe sto koji čeka (`find`), zatim čeka `accountIdentityFor` (nadimak iz Firestorea, `iad` → `eur3`, rok 1,5 s), pa tek onda radi `players.push`. Prozor stola je 2 s. Ako za to vrijeme istekne, `closeMatching` popuni sto sa 3 bota i pokrene partiju sa 4 igrača. Igrač zatim upada kao peti: token važi, pretplata prolazi, a `getBelaView` za gledaoca koji nije u `seats` daje praznu ruku. Isti obrazac je imao Žandar Quick Play, a `admitPlayer` (odobren zahtjev, prihvaćen poziv) je mjesto provjeravao prije čekanja, pa su dva istovremena ulaska mogla oba proći.
+
+**Obim (PostHog, 14 dana):** `play_requested` bez svog `match_started` u narednih 20 s, a sa tuđim `match_started` iste igre u narednih 1,6 s: Raub 21, Bela 17, poker, Remi i Žandar po 1. To je gornja granica, dakle najviše oko 3 slučaja dnevno.
+
+**Izmjena (samo server, `index.ts`):** `accountIdentityFor` se poziva na početku, prije traženja stola (`seatGameQuickPlay`, Žandar `/api/quickplay`) i prije provjere mjesta (`admitPlayer`). Od `find` do `push` više nema `await`. Ponovljen zahtjev istog igrača (275) sad radi jedno čitanje Firestorea više, što je zanemarljivo.
+
+**Provjereno:** server 553/553, typecheck. Lokalni server sa privremeno uspavanim `accountIdentityFor` (1,5 s, nije u commitu), Bela, prozor 2 s, drugi zahtjev 2,5 s poslije prvog. Na `main`-u sto ima `status playing, players 5`, a `🤝 spojen` stoji u logu poslije `🂡 počinje`. Sa popravkom drugi igrač dobija svoj sto (4 igrača, provjereno na 2,5 / 2,9 / 3,2 s). Zahtjev 0,5 s poslije prvog se i dalje spaja u isti sto.
+
+**Izdanje:** samo server, bez novog paketa; pomaže i aplikaciji 1.6.1. **Poslije produkcije:** isti PostHog upit treba da padne na ~0.
