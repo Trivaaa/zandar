@@ -1,0 +1,50 @@
+Naslov: Tablić je stigao — ažuriraj na 1.7.0
+Preheader: Kartaonica 1.7.0: Tablić 2 na 2 ili 1 na 1, u aplikaciji i na webu.
+
+Zdravo,
+
+Tablić ste nam dugo tražili. Evo ga: od danas ga igraš u aplikaciji i na webu, uz Žandar, Raub, Belu, Remi i Poker. Brza partija traje oko četvrt sata, taman za jednu pauzu.
+
+TABLIĆ, KAKO SE IGRA KOD NAS
+♠ 2 na 2 ili 1 na 1. Brza igra je u četvoro i ide do 51. Za svojim stolom biraš 51 ili 101.
+♣ Jedna karta nosi više grupa: devetka odnese 4 + 5 i 6 + 3 odjednom. As je 1 ili 11, kako ti treba.
+♥ Očisti sto i upiši tablu. Ostatak stola na kraju ruke nosi zadnji koji je nosio.
+♦ Sto ti predloži najbolje nošenje čim dodirneš kartu. Hoćeš drugačije? Dodirni karte na stolu. Nošenje nije obavezno, kao kod kuće.
+
+Tablić je u beti. Ako ti neko pravilo izgleda drugačije nego što ga igraš u svom društvu, javi nam iz igre ili samo odgovori na ovaj mejl. Svaku poruku čitamo.
+
+Igraj Tablić na telefonu:
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dtablic_launch%26utm_content%3Dmain_cta
+
+ili igraj na webu, bez instalacije:
+https://kartaonica.com/?igra=tablic&utm_source=newsletter&utm_medium=email&utm_campaign=tablic_launch&utm_content=web_cta
+
+VEĆ IMAŠ APLIKACIJU? AŽURIRAJ NA 1.7.0
+Tablić i sve novo ispod stižu samo sa novom verzijom. Otvori Google Play, potraži Kartaonica i dodirni Ažuriraj:
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dtablic_launch%26utm_content%3Dupdate
+Ne vidiš dugme Ažuriraj? Probaj ponovo sutra. Play novu verziju ne pokaže svima u istom trenutku.
+
+JOŠ U 1.7.0
+- Bela: zvanja na stolu odmah. Čim se zove adut, vidiš karte koje zovu, ne tek poslije prvog štiha.
+- Tvoja igra je prva. Na početnoj te čeka tvoja zadnja igra, a ostale su uvijek istim redom.
+- Sljedeća na redu je Lora. Sedam igara u jednoj, za četvoro. Prijavi se i javićemo ti:
+  https://kartaonica.com/igre/lora?utm_source=newsletter&utm_medium=email&utm_campaign=tablic_launch&utm_content=lora
+- Gomila sitnica koje ste nam prijavili. Hvala vam!
+
+TABLIĆ JE NAJBOLJI U ČETVORO
+Pozovi svoj par i još dvoje na kartaonica.com:
+https://kartaonica.com/?utm_source=newsletter&utm_medium=email&utm_campaign=tablic_launch&utm_content=invite
+Dodirni „Napravi sto", izaberi Tablić i pošalji im poziv. Partner sjedi naspram tebe, a table se broje zajedno. Ko izgubi, plaća kafu.
+
+Imaš ideju ili nešto ne radi? Samo odgovori na ovaj mejl.
+
+Vidimo se za stolom,
+Ekipa Kartaonice
+
+Kartaonica na telefonu (Google Play):
+https://play.google.com/store/apps/details?id=com.kartaonica.zandar&referrer=utm_source%3Dnewsletter%26utm_medium%3Demail%26utm_campaign%3Dtablic_launch%26utm_content%3Dbadge
+
+--
+Kartaonica · kartaonica.com · Žandar, Raub, Bela, Poker, Remi i Tablić
+Ovaj mejl dobijaš jer imaš nalog na Kartaonici ili si se prijavio/la za vijesti.
+Ne želiš više ovakve poruke? Odjavi se jednim klikom: {{{RESEND_UNSUBSCRIBE_URL}}}
