@@ -1059,6 +1059,9 @@ async function admitPlayer(
   room: LobbyRoom,
   who: { displayName: string } & Pick<Player, "guestId" | "platform" | "uid" | "playRequestId" | "startScoreSource">,
 ): Promise<{ playerId: string; sessionToken: string } | null> {
+  // Nadimak naloga PRIJE provjere mjesta: od provjere do upisa nema čekanja,
+  // pa dva istovremena ulaska ne mogu oba proći kroz isto slobodno mjesto.
+  const account = await accountIdentityFor(profileStore, who.uid);
   // Ljudi imaju prioritet nad botovima: kad je bot-fill uključen, oslobodi
   // bot-sjedišta da bi novi čovjek mogao da uđe (kasnije se opet popuni).
   if (room.botFill) removeBotsFromRoom(room);
@@ -1086,7 +1089,7 @@ async function admitPlayer(
   if (room.rulesConfig.playerCount === 4) {
     newPlayer.teamId = seatIndex % 2;
   }
-  applyAccountIdentity(newPlayer, await accountIdentityFor(profileStore, who.uid));
+  applyAccountIdentity(newPlayer, account);
 
   room.players.push(newPlayer);
   room.sessionTokens.set(playerId, hashToken(sessionToken));
@@ -1297,6 +1300,9 @@ fastify.post<{ Body: QuickPlayBody }>(
 
     const playerId = createPlayerId();
     const sessionToken = createSessionToken();
+    // Nadimak naloga PRIJE traženja sobe: od `find` do `push` nema čekanja,
+    // inače soba za to vrijeme krene ili se popuni (changelog 286).
+    const account = await accountIdentityFor(profileStore, identity.uid);
 
     // Pokušaj matchmaking: nađi javnu sobu koja čeka igrače. Podloga NIJE uslov:
     // ko se pridruži, vidi sto onoga ko ga je pokrenuo.
@@ -1322,7 +1328,7 @@ fastify.post<{ Body: QuickPlayBody }>(
         consecutiveAutoPlays: 0,
         ...identity,
       };
-      applyAccountIdentity(newPlayer, await accountIdentityFor(profileStore, identity.uid));
+      applyAccountIdentity(newPlayer, account);
       existingRoom.players.push(newPlayer);
       existingRoom.sessionTokens.set(playerId, hashToken(sessionToken));
       // Puna soba se upiše kroz broadcastGameState ispod; ova linija pokriva sobu koja još čeka.
@@ -1358,7 +1364,7 @@ fastify.post<{ Body: QuickPlayBody }>(
       ...identity,
     };
     // Prije popune botovima — T5 mora vidjeti nadimak.
-    applyAccountIdentity(humanPlayer, await accountIdentityFor(profileStore, identity.uid));
+    applyAccountIdentity(humanPlayer, account);
 
     const room: LobbyRoom = {
       id: roomId,
@@ -1417,6 +1423,12 @@ async function seatGameQuickPlay(
     ...identity,
   });
 
+  // Nadimak naloga PRIJE traženja stola. Čekanje između `find` i `push`
+  // (Firestore, do 1,5 s) je puštalo igrača kao petog u sto koji je za to
+  // vrijeme krenuo sa botovima: bez mjesta u partiji, bez karata (prijava
+  // 20261210-133317, changelog 286).
+  const account = await accountIdentityFor(profileStore, identity.uid);
+
   const tables =
     game === "poker"
       ? pokerTables
@@ -1456,7 +1468,7 @@ async function seatGameQuickPlay(
       return { roomId: open.id, playerId: mine.id, playerSessionToken: token };
     }
     const player = seat(open.players.length, false);
-    applyAccountIdentity(player, await accountIdentityFor(profileStore, identity.uid));
+    applyAccountIdentity(player, account);
     open.players.push(player);
     open.sessionTokens.set(playerId, hashToken(sessionToken));
     pendingSeatTokens.remember(open.id, playerId, sessionToken, open.matchingUntil ?? now, now);
@@ -1467,7 +1479,7 @@ async function seatGameQuickPlay(
   }
 
   const host = seat(0, true);
-  applyAccountIdentity(host, await accountIdentityFor(profileStore, identity.uid));
+  applyAccountIdentity(host, account);
   const rulesConfig = createRulesConfig(seats);
   // Tablić brza igra je uvijek do 51 (odluka 3); `tablicTargetFor` to drži.
   if (game === "tablic") rulesConfig.targetScore = TABLIC_QUICKPLAY_TARGET;
