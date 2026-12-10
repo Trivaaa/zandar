@@ -2519,6 +2519,14 @@ button.resume-bar:focus-visible {
   bottom: 0;
   justify-content: center;
   gap: 0.25rem;
+  /* QA 10.12. B8: karte desno su ovdje manje, pa tekst dobija više mjesta —
+     inače se podnaslov („2–4 igrača · od 11 ili 21 do 0") lomi i ne staje u 58 px. */
+  max-width: calc(100% - 7.25rem);
+}
+.home-list[data-compact] .home-list__sub:not([data-error="true"]) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .home-list[data-compact] .home-list__card-slot .card {
   --card-w: 2.125rem;
