@@ -9,6 +9,7 @@ import { BannerTallies, consentOutcome, consentRequired, placementForKind, shoul
 import { authed } from "./profile";
 import { ensureSignedIn } from "./auth";
 import { AdActionGate } from "./adsGate";
+import { transitionRemaining } from "./adsTransition";
 
 type AdResult = { ready: boolean; earned?: boolean; impression?: boolean; privacyRequired?: boolean; error?: number } & Omit<NativeConsent, "ready">;
 /** Native `adEvent` (KartaonicaAdsPlugin.emit). */
@@ -40,6 +41,10 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(fn => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export function useAds() { return useSyncExternalStore(subscribe, () => snapshot, () => null); }
+/** Prelaz prije IN-01 (lib/adsTransition.ts): sloj preko ekrana koji ne prima dodire. */
+let transitionOn = false;
+function setTransition(on: boolean) { if (transitionOn === on) return; transitionOn = on; notify(); }
+export function useAdTransition() { return useSyncExternalStore(subscribe, () => transitionOn, () => false); }
 export function adsSnapshot() { return snapshot && snapshot.expiresAt > Date.now() ? snapshot : null; }
 export function placementEnabled(p: AdPlacement) { return !!adsSnapshot()?.placements[p]; }
 export function suppressAutomaticAds() { blockedUntil = Date.now() + 20 * 60000; }
@@ -98,6 +103,12 @@ export async function beforeNextMatch(matchId: string, isCurrent: () => boolean 
     consumed.add(matchId);
     const decision = await adsRequest<{ allowed: boolean }>("reserve", { matchId }, 1200);
     if (!decision.allowed || !isCurrent() || epoch !== generation || document.visibilityState !== "visible" || Date.now() < blockedUntil) return;
+    // Oglas ne smije iskočiti pod prst koji je upravo tapnuo „Novi sto": prvo
+    // prelaz koji guta dodire, pa oglas (changelog 292).
+    setTransition(true);
+    const shownAt = Date.now();
+    await new Promise<void>(resolve => setTimeout(resolve, transitionRemaining(shownAt, Date.now())));
+    if (!isCurrent() || epoch !== generation || document.visibilityState !== "visible" || Date.now() < blockedUntil) return;
     const startedAt = Date.now();
     const r = await showNative({ kind: "interstitial" });
     if (!r.ready) { track("ad_show_failed", { placement: "IN-01", variant: variant(), reason: "not_loaded" }); return; }
@@ -105,7 +116,7 @@ export async function beforeNextMatch(matchId: string, isCurrent: () => boolean 
     track("ad_closed", { placement: "IN-01", variant: variant(), duration_ms: Date.now() - startedAt, impression: r.impression === true });
     diagnostic("ad_closed", { placement: "IN-01", impression: r.impression === true });
   } catch { /* Ad availability never blocks the next game. */ }
-  finally { gate.release(); void refreshAds(); }
+  finally { setTransition(false); gate.release(); void refreshAds(); }
 }
 export async function watchReward(placement: RewardPlacement, matchId = ""): Promise<boolean> {
   if (!gate.acquire()) throw new Error("Sačekaj da se prethodni oglas zatvori.");

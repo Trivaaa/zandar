@@ -4133,3 +4133,15 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 **Nije provjereno:** pravi kraj partije sa trećom pobjedom (server → socket → dugme), dijeljenje na uređaju (Android meni, odustajanje), traka poslije IN-01 na staging APK-u, primalac sa linkom u čistom pregledaču, `build:mobile`.
 
 **Izdanje:** server prije weba (produkcija bez varijable = ništa se ne mijenja). Produkcija: `STREAK_SHARE_PERCENT=80` (80/20 holdout). Povlačenje: `STREAK_SHARE_PERCENT=0`.
+
+## 292. Prelaz prije oglasa poslije partije — slučajni klikovi (11.12.2026, `fix/ads-interstitial-transition`)
+
+**Povod:** A/B `ads-v1-agresive` (8.–11.12.): 19 od 53 klika na IN-01 brže od 1 s od prikaza, većina 300–600 ms; 15 od 111 igrača sa prikazom, četvorica dvaput. Svi klikovi su IN-01, baner nijedan. Ukupan CTR ~12 % (uobičajeno 1–3 %) — AdMob ovakav obrazac tretira kao nevažeći saobraćaj. Uzrok: poslije dodira na „Novi sto"/izlaz `beforeNextMatch` radi `warm` → `reserve` (mreža, do 1,2 s) → `show`, a ekran za to vrijeme ništa ne pokazuje; igrač tapne ponovo i dodir padne na oglas koji se baš pojavio.
+
+**Izmjena:** kad server dozvoli oglas, preko ekrana se pokaže „Kratak oglas…" (`AdsBoot`, `.ads-transition`, z 2000) koji guta dodire, i stoji najmanje `AD_TRANSITION_MS` = 1000 ms (`lib/adsTransition.ts`, `transitionRemaining`, testirano) prije `show`. Poslije čekanja se ponovo provjeravaju soba, vidljivost i `blockedUntil`. Kad oglasa nema (nije spreman, server odbio), prelaza nema — nema treptanja na svakoj partiji. Prikazi se ne mijenjaju; izgubi se samo oglas kad igrač u toj sekundi ode iz aplikacije.
+
+**Platforma:** samo Android aplikacija (oglasi postoje samo tamo); stiže tek novim paketom (`versionCode 23`).
+
+**Provjereno:** web 564 testa (3 nova), typecheck, lint izmijenjenih fajlova. **Nije provjereno:** uređaj (izgled sloja, da prvi dodir poslije pojave oglasa više ne pada na oglas). Poslije izdanja: udio klikova < 1 s u `ad_click.ms_since_impression` po `app_version`, cilj < 20 %.
+
+**Usput nađeno, nije dirano:** PostHog je osobinu `placement` upisao kao broj, pa `properties.placement` u SQL-u vraća prazno — čitati `JSONExtractString(properties, 'placement')` ili promijeniti tip u PostHog „Property definitions"; `game` na `ad_click` je uvijek `zandar`.

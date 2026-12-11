@@ -1,11 +1,12 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { adsBuild, bindAdsAnalytics, nativeAds, refreshAds, recoverReward, resetAds, useAds } from "@/lib/ads";
+import { adsBuild, bindAdsAnalytics, nativeAds, refreshAds, recoverReward, resetAds, useAdTransition, useAds } from "@/lib/ads";
+import { sr } from "@/lib/sr";
 import { getAuthInstance } from "@/lib/auth";
 
 export function AdsBoot() {
-  const path = usePathname(); const state = useAds();
+  const path = usePathname(); const state = useAds(); const transition = useAdTransition();
   useEffect(() => {
     if (!adsBuild) return;
     let stopped = false; let unbind: (() => void) | undefined;
@@ -39,5 +40,12 @@ export function AdsBoot() {
     apply(); const timer = setInterval(apply, 1000);
     return () => { clearInterval(timer); delete document.body.dataset.adsTheme; delete document.body.dataset.adsFrame; };
   }, [state]);
-  return null;
+  if (!transition) return null;
+  // Guta dodire dok oglas ne krene: bez ovoga je drugi tap na „Novi sto" padao na oglas.
+  return (
+    <div className="ads-transition" role="status" aria-live="polite" onPointerDown={e => e.preventDefault()}>
+      <p className="ads-transition__title">{sr.adTransition.title}</p>
+      <p className="ads-transition__sub">{sr.adTransition.sub}</p>
+    </div>
+  );
 }

@@ -1829,4 +1829,9 @@ export const sr = {
     shareText: (game: GameId, link: string) =>
       `Tri pobjede zaredom u ${GAME_LOCATIVE[game]} na Kartaonici! Možeš li i ti? 🃏 ${link}`,
   },
+  /** Prelaz prije oglasa poslije partije (IN-01) — changelog 292. */
+  adTransition: {
+    title: "Kratak oglas…",
+    sub: "Igra se nastavlja kad ga zatvoriš",
+  },
 } as const;

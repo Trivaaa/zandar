@@ -61,3 +61,8 @@ details.ads-card > :not(summary) + * { margin-top: 14px; }
 .ads-tip:focus .ads-tip__bubble { opacity: 1; }
 @media (hover: hover) { .ads-tip:hover .ads-tip__bubble { opacity: 1; } .ads-tip:hover { border-color: var(--accent); color: var(--accent); } }
 @media (max-width: 560px) { .ads-live { grid-template-columns: 1fr; } .ads-tip__bubble { left: auto; right: -8px; transform: none; } }
+/* Prelaz prije oglasa poslije partije (IN-01, changelog 292): cijeli ekran, guta dodire. */
+.ads-transition { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; gap: 8px; text-align: center; padding: 24px; background: #09090be6; color: var(--text); touch-action: none; animation: ads-transition-in var(--t-screen-fade) ease-out both; }
+.ads-transition__title { font-size: 20px; font-weight: 700; }
+.ads-transition__sub { font-size: 14px; color: var(--text-muted); }
+@keyframes ads-transition-in { from { opacity: 0; } to { opacity: 1; } }
