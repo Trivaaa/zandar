@@ -22,9 +22,12 @@ export function roomPath(roomId: string): string {
  * je `window.location.origin` `https://localhost`, što daje mrtav link.
  */
 export function inviteLink(roomId: string): string {
-  const base =
-    WEB_BASE || (typeof window !== "undefined" ? window.location.origin : "");
-  return `${base}/room/${encodeURIComponent(roomId)}`;
+  return `${publicWebBase()}/room/${encodeURIComponent(roomId)}`;
+}
+
+/** Javni web origin za linkove koji idu van aplikacije (pozivnica, izazov). */
+export function publicWebBase(): string {
+  return WEB_BASE || (typeof window !== "undefined" ? window.location.origin : "");
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ActiveTable, UpcomingGameSlug } from "@zandar/shared-types";
+import { GAME_IDS, type ActiveTable, type UpcomingGameSlug } from "@zandar/shared-types";
 
 import { HomeScreen } from "@/components/funnel/HomeScreen";
 import { ComingSoonSheet } from "@/components/home/ComingSoonSheet";
@@ -10,6 +10,7 @@ import { IosWaitlistSheet, type IosWaitlistPreview } from "@/components/IosWaitl
 import { GameSheet } from "@/components/home/GameSheet";
 import { ResumeBar } from "@/components/home/ResumeBar";
 import { ResumeSheet } from "@/components/home/ResumeSheet";
+import { StreakBanner } from "@/components/home/StreakBanner";
 import { TabBar } from "@/components/nav/TabBar";
 import { FriendsGameSheet } from "@/components/home/web/FriendsGameSheet";
 import { WebHome } from "@/components/home/web/WebHome";
@@ -35,6 +36,8 @@ import { useQueryParam } from "@/lib/useQuery";
  *   &door=tablic|remi  list lažnih vrata („dolazi uskoro"); dodir na Igraj
  *                 Tablića ili Remija otvara isti list
  *   &ios=landing|match|busy|err|done  iOS lista čekanja (tabla `UI_IosLista`)
+ *   &streak=raub|bela|…  traka „Tri pobjede zaredom" (SPEC_NIZ_POBJEDA B);
+ *                 &resume=… ima prednost, kao na pravoj početnoj
  * Dodir na red igre otvara pravi list igre (H4); Zakači/Otkači mijenja glavnu.
  */
 const NOW = Date.parse("2026-10-23");
@@ -108,8 +111,13 @@ export default function DevHomePage() {
     else other();
   };
   const [sheetClosed, setSheetClosed] = useState(false);
+  const streakParam = useQueryParam("streak");
+  const [streakHidden, setStreakHidden] = useState(false);
+  const streakGame = GAME_IDS.find((g) => g === streakParam);
   const resumeBar = resume ? (
     <ResumeBar table={resume} onResume={() => undefined} onDismiss={() => setResumeHidden(true)} />
+  ) : streakGame && !streakHidden ? (
+    <StreakBanner game={streakGame} onShare={() => setStreakHidden(true)} onDismiss={() => setStreakHidden(true)} />
   ) : null;
   const resumeSheet =
     resume && sheetParam && !sheetClosed ? (

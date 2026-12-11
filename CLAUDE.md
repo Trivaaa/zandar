@@ -346,3 +346,6 @@ Pet dostupnih igara ima dobrovoljne tutorijale kroz ⓘ (4 vježbe po igri), web
 Web i aplikacija (O3). Server ide na deploy prije weba; aplikacija tek uz `versionCode 23`.
 
 Staging API tok sa dva gosta prošao. **Nije provjereno:** ekrani sa pravim nalogom, uređaj. Otvoreno: O1, O4 (pravni pregled `/privatnost`). Changelog 289.
+
+### Niz od tri pobjede kao izazov (11.12.2026)
+`feat/streak-share` (worktree `zandar-streak`), nije spojeno. Spec `docs/Specs/SPEC_NIZ_POBJEDA.md`, changelog 291. Treća pobjeda zaredom u igri → „Izazovi prijatelje" na kraju partije i traka na početnoj 24 h; link na `/igre/<igra>` sa `utm_campaign=streak3`. Niz iz postojeće statistike (bez novih upisa). Server `STREAK_SHARE_PERCENT` (produkcija bez nje = isključeno; plan 80). Web i aplikacija (`versionCode 23`). **Nije provjereno:** pravi kraj partije, uređaj, primalac.

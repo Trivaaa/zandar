@@ -373,6 +373,20 @@ prijema je Overview, uz kašnjenje do ~1 h. `<queries>` nije dodat namjerno: ša
 
 **Atribucija kampanje nije dokazana:** to vide tek pravi klikovi na reklamu.
 
+## Niz od tri pobjede — izazov (SPEC_NIZ_POBJEDA, od `feat/streak-share`)
+
+Grupa po `uid`-u (`streak-share-v1`, `STREAK_SHARE_PERCENT` na serveru; produkcija bez varijable = isključeno). Detalji: [Specs/SPEC_NIZ_POBJEDA.md](Specs/SPEC_NIZ_POBJEDA.md).
+
+| Događaj | Gdje | Kad / idempotentnost | Parametri |
+|---|---|---|---|
+| `winning_streak_achieved` | server | Jednom po zarađenom nizu (prelaz 2 → 3 u igri), u obje grupe. Ponovljen kraj iste partije ga ne šalje. | `achievement_id` (= `match_id`), `game`, `mode`, `players`, `vs_humans` (ljudi među protivnicima — SAMO ovdje), `arm` (`treatment` / `holdout`), `platform?` |
+| `streak_achievement_viewed` | klijent | Ponuda vidljiva, jednom po nizu i mjestu po pokretanju. | `achievement_id`, `game`, `touchpoint` (`post_match` / `home_screen`) |
+| `streak_share_initiated` | klijent | Dodir na „Izazovi prijatelje". | isto + `share_id` (i u linku kao `utm_term`) |
+| `streak_share_completed` | klijent | Sistemski meni zatvoren. `shared` = predato aplikaciji, ne dostava. | isto + `outcome` (`shared` / `copied` / `cancelled`) |
+| `streak_banner_dismissed` | klijent | X na traci na početnoj. | `achievement_id`, `game` |
+
+Izvedeno, bez posebnih događaja: posjeta = `$pageview` sa `utm_campaign = streak3`; nov igrač = `first_open` uz `$initial_utm_campaign = streak3`; aktivacija po definiciji iz `PMF_PLAN.md`. `utm_term` od ovog izdanja prolazi i kroz Play referrer (`lib/campaign.ts`), pa `app_install_attributed` i `landing_engaged` mogu nositi `utm_term?`.
+
 ## Lažna vrata (Tablić, Remi)
 
 Igre koje ne postoje stoje na početnoj kao prave (`status: "door"` u `apps/web/lib/games.ts`). Lijevak po igri i platformi:

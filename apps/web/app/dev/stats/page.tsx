@@ -3,6 +3,7 @@
 import { EMPTY_GAME_STATS, type GameStats, type PlayerStats, type SharedStats } from "@zandar/shared-types";
 
 import { MatchStatsLineView } from "@/components/MatchStatsRow";
+import { StreakChallenge } from "@/components/streak/StreakChallenge";
 import { Avatar } from "@/components/profile/Avatar";
 import { StatsCard, type StatsCardState } from "@/components/profile/StatsCard";
 import { Sheet } from "@/components/sheet/Sheet";
@@ -91,6 +92,8 @@ export default function DevStatsPage() {
           <div className="roundend" style={{ display: "flex", flexDirection: "column", gap: "1rem", padding: "1rem" }}>
             <MatchStatsLineView line={{ kind: "win", won: 1 }} />
             <MatchStatsLineView line={{ kind: "streak", won: 15, streak: 3 }} />
+            {/* SPEC_NIZ_POBJEDA A: niz od tri upravo zarađen. */}
+            <StreakChallenge achievementId="dev-streak" game="raub" />
             <MatchStatsLineView line={{ kind: "record", streak: 6 }} />
             <MatchStatsLineView line={{ kind: "loss", match: 42, percent: 33 }} />
             <MatchStatsLineView line={{ kind: "loss", match: 4, percent: null }} />

@@ -11,11 +11,22 @@ const AD_CAMPAIGN = {
   utm_medium: "paid_social",
   utm_campaign: "zandar_boost_01",
   utm_content: "52528053747929",
+  utm_term: "1",
 };
 
 describe("campaignFromParams", () => {
-  test("uzima samo četiri utm polja", () => {
+  test("uzima samo utm polja (od SPEC_NIZ_POBJEDA i utm_term)", () => {
     assert.deepEqual(campaignFromParams(AD), AD_CAMPAIGN);
+  });
+
+  test("izazov niza: share_id iz utm_term ostaje", () => {
+    assert.deepEqual(campaignFromParams("utm_source=share&utm_medium=streak&utm_campaign=streak3&utm_content=home&utm_term=a1b2c3d4"), {
+      utm_source: "share",
+      utm_medium: "streak",
+      utm_campaign: "streak3",
+      utm_content: "home",
+      utm_term: "a1b2c3d4",
+    });
   });
 
   test("organska instalacija sa Play-a", () => {

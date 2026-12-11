@@ -34,6 +34,24 @@ export type TableSize = (typeof TABLE_SIZES)[number];
 /** Upis ishoda: stanje igre prije (`null` = prva partija u toj igri) i poslije. */
 export type RecordedStats = { before: GameStats | null; after: GameStats };
 
+/** Niz pobjeda koji se dijeli kao izazov (docs/Specs/SPEC_NIZ_POBJEDA.md). */
+export const STREAK_MILESTONE = 3;
+
+/**
+ * Upravo zarađen niz od tri: prelaz 2 → 3 u toj igri. Jednom po nizu (4, 5…
+ * nisu novi), ponovo tek poslije poraza ili napuštanja. Isti brojač kao
+ * „niz" na profilu (`applyOutcome`).
+ */
+export function isStreakMilestone(before: GameStats | null | undefined, after: GameStats): boolean {
+  return after.streak === STREAK_MILESTONE && (before?.streak ?? 0) === STREAK_MILESTONE - 1;
+}
+
+/**
+ * Zarađen niz u `stats:update` — samo za igrača kome je dijeljenje uključeno.
+ * Ništa o protivnicima (HARD RULE 3); `achievementId` je `matchId` partije.
+ */
+export type StreakMilestone = { threshold: typeof STREAK_MILESTONE; earnedAt: number };
+
 /**
  * `stats:update` (server → socket igrača za stolom, F1 S3): poslije upisa
  * ishoda. Oblik i vrijeme su isti za svaki sto — ništa ne govori ko je sjedio.
@@ -44,6 +62,8 @@ export type StatsUpdatePayload = {
   outcome: MatchOutcome;
   before: GameStats | null;
   after: GameStats;
+  /** Niz od tri upravo zarađen i dijeljenje uključeno (SPEC_NIZ_POBJEDA). Stari server ga nema. */
+  milestone?: StreakMilestone;
 };
 
 /** `stats` na profilu i u `/api/me`. Stari profil bez njega = prazna statistika. */

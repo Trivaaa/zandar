@@ -18,6 +18,8 @@ const MISSING_WORDS = ["", "jedan", "dva", "tri"] as const;
 /** Ime igre u genitivu — „partija Žandara / Pokera / Rauba". */
 const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele", remi: "Remija", tablic: "Tablića" };
 const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi", tablic: "Tablić" };
+/** „u Raubu" — niz pobjeda (SPEC_NIZ_POBJEDA). */
+const GAME_LOCATIVE: Record<GameId, string> = { zandar: "Žandaru", poker: "Pokeru", raub: "Raubu", bela: "Beli", remi: "Remiju", tablic: "Tabliću" };
 
 /** R14: „danas", „juče", „prije N dana" — po kalendarskom danu, ne po 24 h. */
 export function daysAgo(at: number, now: number = Date.now()): string {
@@ -1808,5 +1810,19 @@ export const sr = {
       `${host} te zove na partiju ${GAME_GENITIVE[game]} 🃏 Igramo ${lineupPhrase(game, players)}, ${missingPhrase(
         missing,
       )}. Ništa ne instaliraš, samo otvori: ${link}`,
+  },
+  /**
+   * SPEC_NIZ_POBJEDA: niz od tri kao izazov. Bez glagola u rodu („uspio") —
+   * tekst je isti za svakoga, i ne govori ko je sjedio za stolom.
+   */
+  streak: {
+    badge: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}!`,
+    cta: "Izazovi prijatelje",
+    copied: "Link je kopiran",
+    dismiss: "Zatvori",
+    bannerSub: "Možeš li i ti?",
+    shareTitle: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}`,
+    shareText: (game: GameId, link: string) =>
+      `Tri pobjede zaredom u ${GAME_LOCATIVE[game]} na Kartaonici! Možeš li i ti? 🃏 ${link}`,
   },
 } as const;
