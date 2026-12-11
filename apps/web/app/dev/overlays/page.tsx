@@ -273,6 +273,7 @@ export default function DevOverlaysPage() {
         <div className="mx-auto w-[360px] h-[760px] max-w-full rounded-token-lg bg-felt relative overflow-hidden ring-1 ring-white/10">
           <div className="absolute inset-0 z-10 flex items-end justify-center bg-black/60">
             <GameMenuSheet
+              game="raub"
               title="Raub"
               subtitle={raubMenuLine(4, 21)}
               extra={<RaubDeckPicker />}

@@ -771,6 +771,7 @@ export function RemiScreen(props: RemiScreenProps) {
           <div className="rm-menu-scrim absolute inset-0 z-[1100] flex items-center justify-center bg-black/60" onClick={() => setMenuOpen(false)}>
             <div className="rm-menu-sheet" onClick={(e) => e.stopPropagation()}>
               <GameMenuSheet
+                game="remi"
                 title={sr.remi.name}
                 subtitle={sr.remi.menuLine(live.players.length, live.rules)}
                 extra={

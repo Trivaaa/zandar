@@ -236,7 +236,7 @@ aktivacija (postojeća definicija) → `friend_request_accepted{source:"link"}`.
 
 | Faza | Šta | Zavisi od |
 |---|---|---|
-| **F0** | `table_menu_opened` (web odmah, aplikacija sa sljedećim paketom) + 2 sedmice podataka | — |
+| **F0** | `table_menu_opened` (web odmah, aplikacija sa sljedećim paketom) + 2 sedmice podataka. Kod na `feat/table-menu-opened` (changelog 293). | — |
 | **F1** | Server: kod, rezolucija, veza, brisanje, testovi | SPEC_PRIJATELJI_SA_STOLA na produkciji (njegov O4, pravni pregled) |
 | **F2** | B: dugme u Prijateljima, traka primaoca, veza; web + aplikacija | F1, O2, O3 |
 | **F3** | A: red na mjestu koje izabere O1 | F0, O1 |

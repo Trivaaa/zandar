@@ -146,6 +146,7 @@ Dopuniti spisak kad se nađu.
 | `ios_waitlist_submitted` | klijent (samo web, iOS) | Server je potvrdio adresu (i ponovljenu). „Koliko je upisalo e-mail" = jedinstvene osobe; jedinstvene adrese su `signup_succeeded` sa `game = ios-app`, a tačan spisak `/admin/prijave`. | `place` |
 | `settings_opened` | klijent | Otvoren ekran Postavke (`/postavke`) pilulom na Profilu (SPEC_PROFIL_POSTAVKE §7, od 24.11.2026). | `from` (`profile_pill`) |
 | `game_settings_opened` | klijent | Otvoren list igre iz Profila → „Moje igre". | `game`, `from` (`profile`) |
+| `table_menu_opened` | klijent | Otvoren meni za stolom (`GameMenuSheet`) u bilo kojoj od šest igara: dugme gore lijevo ili „nazad" dok partija traje. Jednom po otvaranju (montiranje lista). Mjeri izloženost za red „Preporuči igru" (SPEC_POZIV_LINKOM F0, od 11.12.2026). Aplikacija ga šalje tek od paketa koji nosi ovaj commit. | `game` |
 | `stats_viewed` | klijent | Kartica „Statistika" prikazana sa brojkama (SPEC_STATISTIKA C1, od F1). Jednom po otvaranju, za igru koja se prva vidi. `other_profile` (v0.3) = tuđi profil prijatelja ili igrača za istim privatnim stolom. | `game`, `source` (`profile` \| `other_profile`), `matches` (partije u toj igri) |
 | `stats_game_switched` | klijent | Promjena igre čipom na kartici statistike. | `from`, `to` |
 | `match_end_stats_shown` | klijent | Red statistike na kraju partije prikazan (S3; C2: veza sa „Igraj ponovo"/revanšom). Samo kad je `stats:update` stigao u 3 s — gost bez naloga i stariji server ga nemaju. | `game`, `outcome` (`win` \| `loss`), `streak` |

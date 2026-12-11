@@ -527,6 +527,7 @@ export function PokerScreen({
           >
             <div onClick={(e) => e.stopPropagation()} className="w-full flex justify-center">
               <GameMenuSheet
+                game="poker"
                 title={sr.games.poker.name}
                 subtitle={pokerMenuLine(state)}
                 onRules={() => {

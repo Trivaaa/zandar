@@ -720,6 +720,7 @@ export function RaubScreen({
           <div className="absolute inset-0 z-50 flex items-end justify-center bg-black/60" onClick={() => setMenuOpen(false)}>
             <div onClick={(e) => e.stopPropagation()} className="w-full flex justify-center">
               <GameMenuSheet
+                game="raub"
                 title={sr.games.raub.name}
                 subtitle={raubMenuLine(state.rules.playerCount, state.rules.startScore)}
                 extra={<RaubDeckPicker />}

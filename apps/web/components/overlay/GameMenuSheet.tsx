@@ -1,13 +1,18 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+
+import type { GameId } from "@zandar/shared-types";
 
 import { HAPTIC, hapticsSupported, vibrate } from "@/lib/haptics";
 import { useSetting } from "@/lib/settings";
 import { playSfx } from "@/lib/sound";
 import { sr } from "@/lib/sr";
+import { track } from "@/lib/track";
 
 export type GameMenuSheetProps = {
+  /** Igra za stolom; nosi je `table_menu_opened` (SPEC_POZIV_LINKOM F0). */
+  game: GameId;
   /** Ime igre: „Žandar", „Poker", „Raub". */
   title: string;
   /** Jedan red stanja ispod naslova (`lib/tableMenu.ts`). */
@@ -137,6 +142,7 @@ function FeedbackTiles() {
  * `RoundEndOverlay`).
  */
 export function GameMenuSheet({
+  game,
   title,
   subtitle,
   extra,
@@ -145,6 +151,12 @@ export function GameMenuSheet({
   onClose,
   className = "",
 }: GameMenuSheetProps) {
+  // Ekrani montiraju list samo dok je otvoren, pa je montiranje = jedno otvaranje
+  // (dugme gore lijevo ili „nazad"). Izloženost za red „Preporuči igru" (O1).
+  useEffect(() => {
+    track("table_menu_opened", { game });
+  }, [game]);
+
   return (
     <div className={`gamemenu ${className}`} role="dialog" aria-modal="true" aria-label={sr.menu.title}>
       <div className="gamemenu__grip" aria-hidden="true" />

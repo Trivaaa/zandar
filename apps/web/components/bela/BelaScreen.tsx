@@ -553,6 +553,7 @@ export function BelaScreen({
             <div className="absolute inset-0 z-50 flex items-end justify-center bg-black/60" onClick={() => setMenuOpen(false)}>
               <div onClick={(e) => e.stopPropagation()} className="w-full flex justify-center">
                 <GameMenuSheet
+                  game="bela"
                   title={sr.games.bela.name}
                   subtitle={sr.bela.menuLine(target)}
                   extra={

@@ -748,6 +748,8 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   };
   /** Profil i Postavke (SPEC_PROFIL_POSTAVKE §7, D9/D14). */
   settings_opened: { from: "profile_pill" };
+  /** SPEC_POZIV_LINKOM F0: meni za stolom otvoren (izloženost za red „Preporuči igru", O1). */
+  table_menu_opened: { game: GameId };
   /** SPEC_STATISTIKA §10 (C1): kartica statistike prikazana; `matches` = partije u toj igri. */
   stats_viewed: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; source: "profile" | "other_profile"; matches: number };
   stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; to: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" };
@@ -1134,6 +1136,7 @@ export type ClientAnalyticsEvent =
   | "table_resume_click"
   | "table_load_stuck"
   | "settings_opened"
+  | "table_menu_opened"
   | "game_settings_opened"
   | "game_setting_changed"
   | "account_cta_tapped"

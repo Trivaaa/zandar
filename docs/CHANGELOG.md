@@ -4145,3 +4145,15 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 **Provjereno:** web 564 testa (3 nova), typecheck, lint izmijenjenih fajlova. **Nije provjereno:** uređaj (izgled sloja, da prvi dodir poslije pojave oglasa više ne pada na oglas). Poslije izdanja: udio klikova < 1 s u `ad_click.ms_since_impression` po `app_version`, cilj < 20 %.
 
 **Usput nađeno, nije dirano:** PostHog je osobinu `placement` upisao kao broj, pa `properties.placement` u SQL-u vraća prazno — čitati `JSONExtractString(properties, 'placement')` ili promijeniti tip u PostHog „Property definitions"; `game` na `ad_click` je uvijek `zandar`.
+
+## 293. `table_menu_opened` — koliko igrača otvara meni za stolom (11.12.2026, `feat/table-menu-opened`)
+
+**Povod:** SPEC_POZIV_LINKOM F0. Red „Preporuči igru" (A1) ide u meni za stolom samo ako ga otvara dovoljno igrača (O1: ≥ 20 % sedmično), a otvaranje menija se nije mjerilo: za njega nije bilo događaja, a automatsko bilježenje klikova je u PostHogu praktično isključeno (2 događaja za 7 dana).
+
+**Izmjena:** `GameMenuSheet` dobija obavezan prop `game` i pri montiranju šalje `table_menu_opened { game }`. Svih šest ekrana (Žandar, Poker, Raub, Bela, Remi, Tablić) montira list samo dok je otvoren, pa je jedno montiranje = jedno otvaranje, bilo dugmetom ili „nazad". Tip u `AnalyticsEvents` i `ClientAnalyticsEvent`, red u `docs/analytics.md`, `/dev/overlays` dopunjen.
+
+**Platforma:** web i aplikacija (isti `GameMenuSheet`); aplikacija tek novim paketom. Obim događaja je mali u odnosu na rez iz unosa 290: jedan događaj po otvaranju menija.
+
+**Provjereno:** typecheck weba i servera, eslint izmijenjenih fajlova, web 564/564. **Nije provjereno:** događaj u pregledaču i u PostHogu (šalje samo produkcija).
+
+**Čitanje:** poslije 2 sedmice na produkciji, jedinstveni igrači sa `table_menu_opened` / jedinstveni sa `match_started`, po platformi. Odluka O1 u SPEC_POZIV_LINKOM.

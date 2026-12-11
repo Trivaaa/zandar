@@ -941,6 +941,7 @@ export function GameScreen({
         >
           <div onClick={(e) => e.stopPropagation()} className="w-full flex justify-center">
             <GameMenuSheet
+              game="zandar"
               title={sr.games.zandar.name}
               subtitle={zandarMenuLine(state.players.length, state.targetScore)}
               onRules={() => {
