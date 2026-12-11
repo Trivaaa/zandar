@@ -4035,3 +4035,43 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Zapamćen izbor igrača se ne dira: ko je izabrao 1 na 1, ima ga i dalje.
 
 **Provjereno:** web i server testovi, typecheck. Uređaj nije provjeren.
+
+## 289. Prijatelji sa stola, i za goste (SPEC_PRIJATELJI_SA_STOLA F1) (11.12.2026, `feat/friends-from-table`)
+
+**Zašto:** u zadnjih 30 dana 535 od 688 partija sa više ljudi nije imalo nijednog drugog igrača sa profilom, a prijatelja može dodati samo nalog. Social loop zato nikad ne krene. Odluke vlasnika 10.12.2026: gost bez naloga smije dodavati (uz nadimak), „Dodaj" stoji u samom rezultatu na kraju partije (V1), „Nedavno za stolom" je P0 (R14), prijatelji gosta prelaze na nalog pri prijavi (O2), radi se za web i aplikaciju (O3, izuzetak od „samo web"). Spec `docs/Specs/SPEC_PRIJATELJI_SA_STOLA.md`, tabla `UI_PrijateljiSaStola`.
+
+**Server (`64cd752`):**
+- Gost (anonimni Firebase nalog) sa nadimkom ima sve što i nalog: nadimak, avatar, blokadu, prijatelje, korisnički kanal (`user:subscribe`) i pozive na partiju (`inviteMember`). Uslov je nadimak (403 `nickname_required`), a ne nalog.
+- Prvi nadimak gosta bez avatara dobija nasumičan avatar, pa se gost za stolom vidi sa slikom.
+- `DELETE /api/me/profile` (samo gost, R8) oslobađa nadimak (30 dana rezervacije), briše prijatelje, zahtjeve i pozive, a statistika ostaje.
+- `/api/me/abandon` uz `accountToken` prvo prebaci prijatelje, zahtjeve i blokade gosta na nalog (`mergeGuestInto`, R6), pa tek onda briše gosta.
+- `profiles/{uid}.recent`: do 12 saigrača sa profilom, upisuje se u istom commitu kao statistika partije. Zato nema ni novog čitanja ni indeksa. Bot (`bot:N`) i igrač bez naloga (`human`) se nikad ne upisuju. `GET /api/friends` vraća `recent` (najviše 5, zadnjih 7 dana, bez prijatelja, dolaznih zahtjeva i blokiranih).
+- `GET /api/relations?ids=` daje odnos prema najviše 8 igrača jednim pozivom (kraj partije).
+- Analitika (R0): `friend_request_sent` (uz `source`), `friend_request_accepted` (`wait_ms`), `profile_claimed`, `player_blocked`, `player_reported` i `match_started.profiled_humans`. Stari klijent bez `source` ne šalje događaj.
+
+**Klijent (web i aplikacija):**
+- R3: `useFriendOffer` + `OfferSides` u `components/friends/FriendOffer.tsx`, a čista logika je u `lib/friendOffer.ts`. Radnja zavisi od odnosa: Dodaj / Poslato / Prihvati / Prijatelj, a uz blokiranog nema ničega. Odluka je SAMO po `profileId`, pa gost bez nadimka i bot izgledaju isto (slovo, bez dugmeta).
+  - Raub, poker i Remi dobijaju dugme u postojećem redu.
+  - Bela i Tablić 2 na 2 dobijaju red tima pa igrače (V4), a Tablić 1 na 1 obične redove.
+  - Žandar (`RoundEndOverlay`): tim ima igrače ispod reda; u 2P/3P slika je u redu, a dugme ispod imena.
+  - Dodir na sliku otvara tuđi profil. Poruka „X će dobiti zahtjev" traje 2,5 s.
+  - `friend_offer_viewed` ide jednom po kraju partije, kad postoji bar jedan drugi igrač sa profilom.
+- R4: `NicknameSheet` je jedno polje, sa imenom za stolom kao prijedlogom. Zauzet nadimak pokaže grešku i tri prijedloga. Uspjeh odmah šalje zahtjev. `saveNickname` sad puni keš `peekMe`.
+- R5/R14: `FriendsGuest` je preuređen: gost bez nadimka bira nadimak, a prijava ostaje kao link. Gost sa nadimkom dobija `FriendsList`.
+  - Lista ima sekciju „Nedavno za stolom" (Dodaj, `source: recent`).
+  - Bez prijatelja, a sa nedavnima, umjesto praznog ekrana stoji F2. Bez ijednih stoji F3: „Na kraju partije dodaj igrače sa slikom".
+- R7: `SaveProfileStrip` („Prijatelji su samo na ovom telefonu"), u Prijateljima i Profilu. „Ne sada" je skriva 14 dana (`lib/saveStrip.ts`).
+- R8: Profil gosta sa nadimkom pokazuje nadimak, sliku i „Profil bez naloga · samo na ovom telefonu", a na dnu „Obriši profil" sa potvrdom. Dopunjeni su `/privatnost` (11.12.) i `/delete-account`.
+- „Pozovi iz prijatelja" u lobiju sad radi i za gosta sa nadimkom.
+- `.pk-card` dobija `max-height: 100%` i skrol, jer kraj partije sa timovima ima više redova.
+- Dev pregledi: igrači sa slikom sad imaju i `profileId`, pa se „Dodaj" vidi u `/dev/*?s=end` i `/dev/game?phase=match_finished`.
+
+**Provjereno:**
+- Server 568/568, web 546/546, typecheck svih paketa. Lint je ostao na zatečenoj osnovici (greške samo u `JoinFlow`/`RoomScreen`).
+- CDP snimci 360×740 (emulacija preko `setDeviceMetricsOverride`, jer headless prozor nije uži od ~500 px): krajevi partije Raub, poker, Bela, Tablić 1 na 1 i 2 na 2, Remi i Žandar 2P/4P. Kartica stoji u ekranu, a `scrollWidth` je 360. Dodir na „Dodaj" bez profila otvara list nadimka.
+
+**Nije provjereno:** pravi tok sa dva gosta na stagingu (nadimak → zahtjev → prihvatanje → poziv), Firestore (`recent`, spajanje R6), uređaj. Aplikacija sve ovo dobija tek novim paketom (`versionCode 23`).
+
+**Redoslijed izdanja:** server ide prije weba. Stari klijent (1.7.0) radi i dalje: bez `source` nema događaja, a `recent` je opciono.
+
+**Otvoreno:** O1 (nadimak gosta koji ne igra 90 dana) i O4 (pravni pregled teksta za profil bez naloga, Play Data safety).

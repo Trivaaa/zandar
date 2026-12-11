@@ -335,3 +335,14 @@ Pet dostupnih igara ima dobrovoljne tutorijale kroz ⓘ (4 vježbe po igri), web
 
 ### Izdanje 1.7.0 — Tablić uživo (10.12.2026)
 `production` = `main` = `926d898` od 19:31 (server + web; `TABLIC_ENABLED=1` i `NEXT_PUBLIC_TABLIC=1` postavio vlasnik). AAB 1.7.0 (`versionCode 22`, `NEXT_PUBLIC_TABLIC=1` u `TARGETS.prod`) poslat na pregled 10.12. 19:30; sljedeći je 23. Provjereno: brza igra Tablić na produkcijskom serveru vraća sto, web bundle nosi `tablic:1`, `/igre/lora` 200, prijava za Loru prihvaćena. Uređaj sa Play-a nije provjeren.
+
+### Prijatelji sa stola, i za goste (11.12.2026)
+`feat/friends-from-table` (worktree `zandar-friends`), nije spojeno. Spec `docs/Specs/SPEC_PRIJATELJI_SA_STOLA.md`, tabla `UI_PrijateljiSaStola`.
+- Gost sa nadimkom ima profil, prijatelje i pozive kao nalog.
+- „Dodaj" stoji u rezultatu kraja partije u svih šest igara (`components/friends/FriendOffer.tsx`), a gost bez nadimka ga dobija kroz jedan list za nadimak.
+- U tabu Prijatelji su „Nedavno za stolom" (`profiles/{uid}.recent`) i traka „Sačuvaj profil".
+- Gost briše profil sam. Pri prijavi na postojeći nalog prijatelji gosta prelaze na nalog.
+
+Web i aplikacija (O3). Server ide na deploy prije weba; aplikacija tek uz `versionCode 23`.
+
+**Nije provjereno:** dva gosta na stagingu, uređaj. Otvoreno: O1, O4 (pravni pregled `/privatnost`). Changelog 289.

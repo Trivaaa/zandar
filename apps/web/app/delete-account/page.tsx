@@ -32,7 +32,7 @@ export default function DeleteAccountPage() {
   return (
     <LegalPage
       title={identityUi ? "Brisanje naloga i podataka" : "Brisanje podataka"}
-      updated="24. novembar 2026."
+      updated="11. decembar 2026."
     >
       <p>
         Ova stranica se odnosi na <strong>{BRAND}</strong> i sve igre na njoj
@@ -50,6 +50,7 @@ export default function DeleteAccountPage() {
           <ul className="space-y-1 list-disc list-inside">
             <li>nalog i e-mail adresa, sa prijavom na svim uređajima;</li>
             <li>nadimak i avatar;</li>
+            <li>prijatelji, zahtjevi za prijateljstvo i pozivi;</li>
             <li>broj završenih partija i svi rezultati;</li>
             <li>veza naloga sa uređajima za obavještenja.</li>
           </ul>
@@ -64,6 +65,26 @@ export default function DeleteAccountPage() {
             <strong>&bdquo;Brisanje naloga — Kartaonica&ldquo;</strong>. Nalog
             brišemo <strong>najkasnije u roku od 30 dana</strong> i javljamo ti
             kad je gotovo.
+          </p>
+        </LegalSection>
+      ) : null}
+
+      {identityUi ? (
+        <LegalSection title="Brisanje profila bez naloga">
+          <p>
+            Ako si kao gost izabrao nadimak, profil brišeš sam:{" "}
+            <strong>Profil → Obriši profil</strong>. Lozinke nema, pa nema ni
+            ponovne prijave — brisanje je <strong>odmah</strong>:
+          </p>
+          <ul className="space-y-1 list-disc list-inside">
+            <li>nadimak i avatar;</li>
+            <li>prijatelji, zahtjevi za prijateljstvo i pozivi;</li>
+            <li>lista igrača sa kojima si nedavno igrao.</li>
+          </ul>
+          <p>
+            Nadimak ostaje rezervisan još <strong>30 dana</strong>. Igraš dalje
+            kao gost, sa imenom za stolom; partije koje si odigrao ostaju
+            vezane za identifikator uređaja (vidi ispod).
           </p>
         </LegalSection>
       ) : null}

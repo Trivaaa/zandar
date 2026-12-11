@@ -23,7 +23,7 @@ import {
  */
 // Tekst o nalogu (SPEC_IDENTITET T8) važi tek kad nalog postoji — iza istog
 // prekidača kao i sam UI, da politika nikad ne opisuje nešto čega nema.
-export const PRIVACY_UPDATED = "30. novembar 2026.";
+export const PRIVACY_UPDATED = "11. decembar 2026.";
 
 export function PrivacyPolicyBody() {
   return (
@@ -41,6 +41,12 @@ export function PrivacyPolicyBody() {
             rezultati ostaju sačuvani, nadimak je samo tvoj, isti nalog radi na
             svakom uređaju i možeš dodavati prijatelje. Za nalog tražimo e-mail
             adresu i lozinku. Ne naplaćujemo ništa.
+          </p>
+          <p>
+            I bez naloga možeš izabrati nadimak. Tada imaš profil samo na ovom
+            uređaju: nadimak, avatar i prijatelje, koje možeš zvati na partiju.
+            Ako kasnije napraviš nalog na istom uređaju, profil i prijatelji
+            ostaju tvoji.
           </p>
           <p>
             Pravljenjem naloga prihvataš ovu politiku. To ne znači da bez naloga
@@ -92,6 +98,22 @@ export function PrivacyPolicyBody() {
                 nadimak, izabrani avatar, broj završenih partija i vrijeme
                 posljednje promjene nadimka. Nadimak, avatar i broj partija vide
                 drugi igrači; e-mail i način prijave ne vidi niko drugi.
+              </li>
+              <li>
+                <strong>Profil bez naloga</strong> — samo ako kao gost izabereš
+                nadimak: nadimak, avatar (ako ga ne izabereš, dodijelimo ga
+                nasumično), broj završenih partija i vrijeme posljednje promjene
+                nadimka. Nadimak i avatar vide drugi igrači. Nema e-maila ni
+                lozinke; profil je vezan za identifikator prijave na ovom
+                uređaju.
+              </li>
+              <li>
+                <strong>Prijatelji</strong> — uz nalog ili profil bez naloga:
+                tvoji prijatelji, poslati i primljeni zahtjevi (uz to odakle su
+                poslati, npr. sa kraja partije, i koja igra), pozivi na partiju,
+                igrači koje si blokirao i prijave koje si poslao. Za listu
+                &bdquo;Nedavno za stolom&ldquo; pamtimo do 12 igrača sa profilom
+                sa kojima si završio partiju, igru i vrijeme.
               </li>
               <li>
                 <strong>Statistika po igri</strong> — za svaku partiju odigranu
@@ -391,7 +413,18 @@ export function PrivacyPolicyBody() {
               obrisanog naloga ostaje rezervisan još <strong>30 dana</strong>, da
               ga niko ne bi preuzeo i predstavljao se kao ti — sam nadimak, bez
               ičega drugog. Gostujući identifikator i njegove partije brišemo
-              čim se na tom uređaju prijaviš na drugi, postojeći nalog.
+              čim se na tom uređaju prijaviš na drugi, postojeći nalog; prije
+              toga prijatelji i zahtjevi gosta prelaze na taj nalog, a nadimak
+              gosta se oslobađa.
+            </li>
+          ) : null}
+          {identityUi ? (
+            <li>
+              <strong>Profil bez naloga</strong> čuvamo dok ga ne obrišeš (u
+              aplikaciji: Profil → Obriši profil), a brisanje je odmah: nadimak,
+              avatar, prijatelji, zahtjevi i pozivi. Nadimak ostaje rezervisan
+              još <strong>30 dana</strong>. Igrači sa liste &bdquo;Nedavno za
+              stolom&ldquo; brišu se poslije <strong>14 dana</strong>.
             </li>
           ) : null}
           <li>
@@ -530,6 +563,8 @@ export function PrivacyPolicyBody() {
           <p>
             Nalog brišeš sam, u aplikaciji: <strong>Profil → Obriši nalog</strong>
             . Poslije ponovne prijave nalog i svi rezultati se brišu odmah.
+            Profil bez naloga brišeš isto sam, odmah:{" "}
+            <strong>Profil → Obriši profil</strong>.
           </p>
         ) : null}
         <p>
