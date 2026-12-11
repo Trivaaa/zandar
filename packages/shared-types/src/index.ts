@@ -681,6 +681,8 @@ export function parsePlayerActionSource(v: unknown): PlayerActionSource {
   return PLAYER_ACTION_SOURCES.find((s) => s === v) ?? "unknown";
 }
 type AnalyticsGameId = "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
+/** Gdje je ponuda za dijeljenje niza (SPEC_NIZ_POBJEDA). */
+export type StreakTouchpoint = "post_match" | "home_screen";
 
 /**
  * Kako se meč završio. Samo dvije vrijednosti jer server više ne zna: izlaz iz
@@ -706,6 +708,8 @@ export type InstallCampaign = {
   utm_medium?: string;
   utm_campaign?: string;
   utm_content?: string;
+  /** Izazov niza (SPEC_NIZ_POBJEDA): `share_id`, da preživi put web → Play → aplikacija. */
+  utm_term?: string;
 };
 
 /** Mjesto ponude aplikacije na webu. `home_open` je traka „Otvori", kad je aplikacija već na telefonu; `home_strip` je stalna traka „Igraj u aplikaciji" na web početnoj (15.11.2026). */
@@ -749,6 +753,37 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   stats_game_switched: { from: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; to: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic" };
   /** C2: red na kraju partije prikazan (veza sa „Igraj ponovo"). */
   match_end_stats_shown: { game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic"; outcome: "win" | "loss"; streak: number };
+  /**
+   * SPEC_NIZ_POBJEDA: dodir je stvarno vidljiv (jednom po nizu i mjestu).
+   * `achievement_id` = `matchId` partije u kojoj je niz zarađen.
+   */
+  streak_achievement_viewed: { achievement_id: string; game: AnalyticsGameId; touchpoint: StreakTouchpoint };
+  /** Dodir na „Izazovi prijatelje"; `share_id` ide i u link (`utm_term`). */
+  streak_share_initiated: { achievement_id: string; game: AnalyticsGameId; touchpoint: StreakTouchpoint; share_id: string };
+  /** Sistemski meni se zatvorio: predat (`shared`), kopiran link ili odustao. Predaja nije dostava. */
+  streak_share_completed: {
+    achievement_id: string;
+    game: AnalyticsGameId;
+    touchpoint: StreakTouchpoint;
+    share_id: string;
+    outcome: "shared" | "copied" | "cancelled";
+  };
+  /** × na traci na početnoj; niz se ne mijenja. */
+  streak_banner_dismissed: { achievement_id: string; game: AnalyticsGameId };
+  /**
+   * Server, jednom po zarađenom nizu od tri, u OBJE grupe (`arm`). Jedino mjesto
+   * gdje se vidi sastav stola (`vs_humans` = ljudi među protivnicima) — nikad
+   * klijentu (HARD RULE 3).
+   */
+  winning_streak_achieved: {
+    achievement_id: string;
+    game: AnalyticsGameId;
+    mode: MatchMode;
+    players: number;
+    vs_humans: number;
+    arm: "treatment" | "holdout";
+    platform?: AnalyticsPlatform;
+  };
   /**
    * SPEC_PRIJATELJI_SA_STOLA R0: rezultat na kraju partije prikazan sa bar
    * jednim drugim igračem sa profilom (`eligible_count` ≥ 1). Jednom po partiji.
@@ -1105,6 +1140,10 @@ export type ClientAnalyticsEvent =
   | "stats_viewed"
   | "stats_game_switched"
   | "match_end_stats_shown"
+  | "streak_achievement_viewed"
+  | "streak_share_initiated"
+  | "streak_share_completed"
+  | "streak_banner_dismissed"
   | "review_requested"
   | "review_skipped"
   | "store_rate_tapped"

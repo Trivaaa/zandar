@@ -6,6 +6,7 @@ import type { GameId } from "@zandar/shared-types";
 
 import { IosWaitlistMatchEnd } from "@/components/IosWaitlist";
 import { CardsIcon, FlameIcon, TrophyIcon } from "@/components/icons";
+import { StreakChallenge } from "@/components/streak/StreakChallenge";
 import { isNative } from "@/lib/platform";
 import { sr } from "@/lib/sr";
 import { matchEndLine, type MatchEndLine } from "@/lib/statsView";
@@ -36,6 +37,8 @@ export function MatchStatsRow({ game }: { game: GameId }) {
   return (
     <>
       {line ? <MatchStatsLineView line={line} /> : null}
+      {/* SPEC_NIZ_POBJEDA A: niz od tri upravo zarađen (server šalje `milestone` samo kad je uključeno). */}
+      {update?.milestone && update.outcome === "win" ? <StreakChallenge achievementId={update.matchId} game={game} /> : null}
       {/* Jedina tačka koju dijele završni ekrani sve četiri igre, a ne crta se
           za napuštenu partiju (SPEC_IOS_LISTA §11). */}
       {isNative ? null : <IosWaitlistMatchEnd />}

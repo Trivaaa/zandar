@@ -3055,3 +3055,17 @@ button.resume-bar:focus-visible {
     background: color-mix(in oklab, var(--card-face) 8%, transparent);
   }
 }
+
+/* SPEC_NIZ_POBJEDA B: traka niza dijeli raspored `resume-bar` (konačan izgled
+   je zaseban zadatak); naslov u boji akcenta, plamen kao na kraju partije. */
+.streak-bar .streak-bar__top {
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.streak-bar__icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}

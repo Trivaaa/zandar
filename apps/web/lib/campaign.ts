@@ -9,7 +9,7 @@ import type { InstallCampaign } from "@zandar/shared-types";
  * što igrač dodirne ponudu.
  */
 
-const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
+const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 const STORAGE_KEY = "zandar:campaign";
 /** Ulaz je tuđ (adresa, Play). Play-ov `(not set)` i sve neobično otpada. */
 const VALUE = /^[\w.-]{1,100}$/;

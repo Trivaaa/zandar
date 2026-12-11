@@ -4089,3 +4089,26 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Profil gosta bez nadimka: kartica „Dodaj društvo sa kojim igraš" sa dugmetom „Izaberi nadimak" otvara `NicknameSheet` (`from: profile`), kao na tabli.
 - Kartica „Sačuvaj napredak" na Profilu je sad „Sačuvaj profil". `account_cta_tapped` ostaje isti.
 - Server 569/569, web 547/547, typecheck, lint na osnovici. Prikaz kartice nadimka nije snimljen.
+
+## 291. Niz od tri pobjede kao izazov (SPEC_NIZ_POBJEDA) (11.12.2026, `feat/streak-share`)
+
+**Šta:** kad igrač u nekoj igri pobijedi treći put zaredom, na kraju partije ispod reda statistike dobija jedno sporedno dugme „Izazovi prijatelje", a na početnoj 24 h traku „Tri pobjede zaredom u {igri}!" (mjesto „Vrati se za sto", koje ima prednost). Dijeli se tekst i link na vodič igre (`/igre/<igra>?utm_campaign=streak3…`). Web i aplikacija (PRD vlasnika); aplikacija tek `versionCode 23`.
+
+**Zašto ovako (odstupanja od PRD-a v0.2, detalji u specu §2):**
+- Niz već vodi statistika F0 (`applyOutcome`, idempotentno po `matchId`+`uid`), pa nema nove kolekcije ni novih čitanja/upisa u Firestore. Prelaz 2 → 3 se vidi iz `before`/`after` koje `statsNotifier` već ima.
+- Napuštanje prekida niz, kao na profilu. Neriješenog ishoda nema.
+- Bez oznake „protiv botova" (HARD RULE 3/5): sastav stola (`vs_humans`) ide samo u serverski `winning_streak_achieved`.
+- Posjeta i nov igrač se izvode u PostHogu (`$pageview`/`first_open` sa `$initial_utm_campaign = streak3`), bez novih događaja. Bez generisane slike: kartica u Viberu/WhatsAppu je OG slika vodiča.
+- Tekst bez roda („Možeš li i ti?").
+
+**Kod:**
+- `shared-types`: `STREAK_MILESTONE`, `isStreakMilestone`, `StatsUpdatePayload.milestone?`, 5 događaja, `InstallCampaign.utm_term?`.
+- Server `src/streakShare.ts`: grupa po `uid`-u (`streak-share-v1`), `STREAK_SHARE_PERCENT` (fail-closed: produkcija bez varijable = 0, staging/dev = 100), odluka i payload. `statsNotifier` uzima identitet za analitiku odmah (igrač može otići prije upisa).
+- Web: `lib/streakShare.ts` (tekst, link, zapis `kartaonica:streak3`), `listenStatsUpdates` pamti niz odmah, `components/streak/` (dugme + zajedničko dijeljenje), `components/home/StreakBanner.tsx` (`useSyncExternalStore`, pa SSR i hidracija vide `null`), `publicWebBase()` u `lib/routes.ts`. `utm_term` sad prolazi i kroz Play referrer (`lib/campaign.ts`).
+- Pregledi: `/dev/stats?s=end`, `/dev/home?streak=raub[&web=1]`.
+
+**Provjereno:** server 583/583 (jednom pukao `remi: sto` pod opterećenjem — sam i u ponovljenom punom krugu prolazi), web 557/557, typecheck svih paketa, eslint na izmijenjenim fajlovima čist. Snimci headless Chrome-a 500×900 i 1280×800: dugme ispod reda statistike, traka na početnoj aplikacije i weba.
+
+**Nije provjereno:** pravi kraj partije sa trećom pobjedom (server → socket → dugme), dijeljenje na uređaju (Android meni, odustajanje), traka poslije IN-01 na staging APK-u, primalac sa linkom u čistom pregledaču, `build:mobile`.
+
+**Izdanje:** server prije weba (produkcija bez varijable = ništa se ne mijenja). Produkcija: `STREAK_SHARE_PERCENT=80` (80/20 holdout). Povlačenje: `STREAK_SHARE_PERCENT=0`.

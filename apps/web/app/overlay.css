@@ -1135,9 +1135,37 @@
   to { opacity: 1; transform: none; }
 }
 
+/* SPEC_NIZ_POBJEDA A: „Izazovi prijatelje" ispod reda statistike — sporedno,
+   obrub bez ispune, da „Igraj ponovo" ostane glavno dugme. */
+.streak-challenge {
+  align-self: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+  font: 700 var(--type-sm) / 1.2 var(--font-sans-stack);
+  cursor: pointer;
+  animation: match-stats-in var(--t-screen-fade) var(--ease-out-soft) both;
+}
+
+.streak-challenge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .streak-challenge:hover {
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .match-stats,
-  .match-stats__up {
+  .match-stats__up,
+  .streak-challenge {
     animation: none;
   }
 }

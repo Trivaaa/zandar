@@ -73,6 +73,7 @@ import {
   resolveVoteTimeout,
 } from "./pause";
 import { posthog, track } from "./lib/posthog";
+import { readStreakSharePercent, streakDecision, withStreakMilestone, type StreakIdentity } from "./streakShare";
 import {
   friendInviteAcceptedEvent,
   friendInviteFailedEvent,
@@ -2664,7 +2665,7 @@ function emitMatchEnded(
       placeOf: (id) => placeById.get(id) ?? null,
       raubScores: room.raub ? Object.fromEntries(room.raub.seats.map((x) => [x.playerId, x.score])) : undefined,
     });
-    if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, seat.game, outcomes, undefined, statsNotifier(room.id, matchId, seat.game));
+    if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, seat.game, outcomes, undefined, statsNotifier(room, matchId, seat.game));
     return;
   }
   const gs = room.gameState!;
@@ -2677,7 +2678,7 @@ function emitMatchEnded(
     target: gs.targetScore,
     placeOf: (id) => zandarPlace(gs, id),
   });
-  if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, "zandar", outcomes, undefined, statsNotifier(room.id, matchId, "zandar"));
+  if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, "zandar", outcomes, undefined, statsNotifier(room, matchId, "zandar"));
 }
 
 /**
@@ -2685,15 +2686,31 @@ function emitMatchEnded(
  * poslije), da završni ekran pokaže red „Pobjeda 15 · niz 3". Samo socketi tog
  * igrača u toj sobi; oblik je isti za svaki sto (HARD RULE 3). Greška slanja
  * se guta — red je ukras, kraj partije ne smije zavisiti od njega.
+ *
+ * SPEC_NIZ_POBJEDA: treća pobjeda zaredom u igri → `winning_streak_achieved`
+ * (obje grupe) i `milestone` u payloadu (samo treatment). Identitet za
+ * analitiku se uzima ODMAH, jer upis traje, a igrač može napustiti sobu.
  */
-function statsNotifier(roomId: string, matchId: string, game: GameId) {
+function statsNotifier(room: LobbyRoom, matchId: string, game: GameId) {
+  const roomId = room.id;
+  const identity = new Map<string, StreakIdentity>();
+  for (const p of [...room.players, ...(room.gameState?.players ?? [])]) {
+    if (!p.isBot && !identity.has(p.id)) identity.set(p.id, { guestId: p.guestId, platform: p.platform });
+  }
   return (o: PlayerOutcome, stats: RecordedStats): void => {
     // completedMatches just changed: the next ads config poll must read it fresh.
     forgetCompleted(o.uid);
     if (o.result.mode === "quick_play" && (o.result.outcome === "win" || o.result.outcome === "loss")) {
       void adsService.recordMatch(o.uid, matchId, game).catch(() => fastify.log.warn("[ads] match record unavailable"));
     }
-    const payload: StatsUpdatePayload = { matchId, game, outcome: o.result.outcome, before: stats.before, after: stats.after };
+    const who = identity.get(o.playerId);
+    const streak = streakDecision(o, stats, matchId, game, readStreakSharePercent(process.env), who?.platform);
+    if (streak) track(who?.guestId, "winning_streak_achieved", streak.event);
+    const payload: StatsUpdatePayload = withStreakMilestone(
+      { matchId, game, outcome: o.result.outcome, before: stats.before, after: stats.after },
+      streak,
+      Date.now(),
+    );
     void io
       .in(roomId)
       .fetchSockets()
