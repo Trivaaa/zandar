@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { GAME_IDS, type RemiNaturalCard } from "@zandar/shared-types";
 import { getCaptureOptions, tablicCaptureOptions, tablicCardPoints, DEFAULT_TABLIC_RULES, belaBeats, raubBeats, raubScoreDelta, classifyRemiMeld, remiMeldValue, DEFAULT_REMI_RULES, evaluateBestHand } from "@zandar/game-core";
 import { TUTORIALS, findTutorial, tutorialCard as c } from "./tutorials";
-import { TUTORIAL_EXPERIMENT, tutorialArmFromDigest, tutorialExperimentEnabled, tutorialPreviewArm } from "./tutorialExperiment";
+import { TUTORIAL_ACTIVITY_EVERY_MS, TUTORIAL_EXPERIMENT, tutorialActivityDue, tutorialArmFromDigest, tutorialExperimentEnabled, tutorialPreviewArm } from "./tutorialExperiment";
 
 test("all supported games have complete exercises and retry explanations", () => {
   assert.deepEqual(Object.keys(TUTORIALS).sort(), [...GAME_IDS].sort());
@@ -83,4 +83,14 @@ test("experiment is stable by identity, roughly 50/50, and cannot be forced in p
   assert.equal(tutorialPreviewArm("production", "b"), null);
   assert.equal(tutorialPreviewArm("staging", "a"), "control");
   assert.equal(tutorialPreviewArm("staging", "b"), "tutorial");
+});
+
+test("tutorial_activity is sent at most once per hour", () => {
+  const t = 1_000_000_000;
+  assert.equal(tutorialActivityDue(null, t), true);
+  assert.equal(tutorialActivityDue(t, t + 1000), false);
+  assert.equal(tutorialActivityDue(t, t + TUTORIAL_ACTIVITY_EVERY_MS - 1), false);
+  assert.equal(tutorialActivityDue(t, t + TUTORIAL_ACTIVITY_EVERY_MS), true);
+  assert.equal(tutorialActivityDue(Number.NaN, t), true);
+  assert.equal(tutorialActivityDue(t + 5000, t), true); // sat vraćen unazad
 });

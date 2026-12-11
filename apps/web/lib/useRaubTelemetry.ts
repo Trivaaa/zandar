@@ -5,6 +5,14 @@ import { RaubTelemetryObserver, type RaubTelemetrySnapshot, type RaubTelemetrySi
 import { track } from "./track";
 import { isNative } from "./platform";
 
+/**
+ * Klijentski Raub događaji (`raub_hand_review`, `raub_continue_*`, `raub_presence_changed`)
+ * su bili ~45 % PostHog obima, pa se šalju tek uz `NEXT_PUBLIC_RAUB_TELEMETRY=1`.
+ * Posmatrač radi i bez slanja: `actionId` nastavka i dalje ide serveru.
+ */
+const RAUB_TELEMETRY = process.env.NEXT_PUBLIC_RAUB_TELEMETRY === "1";
+const silent: RaubTelemetrySink = () => {};
+
 export function useRaubTelemetry(snapshot: Omit<RaubTelemetrySnapshot, "foreground">) {
   const observer = useRef<RaubTelemetryObserver | null>(null);
   const latest = useRef(snapshot);
@@ -12,7 +20,7 @@ export function useRaubTelemetry(snapshot: Omit<RaubTelemetrySnapshot, "foregrou
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => {
     latest.current = snapshot;
-    observer.current ??= new RaubTelemetryObserver(track as RaubTelemetrySink);
+    observer.current ??= new RaubTelemetryObserver(RAUB_TELEMETRY ? track as RaubTelemetrySink : silent);
     observer.current.update({ ...snapshot, foreground: !document.hidden && nativeActive.current });
   });
   useEffect(() => {

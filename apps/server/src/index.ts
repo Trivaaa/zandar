@@ -1916,7 +1916,7 @@ const raubTables = new RaubTables({
     waitExtensionMs: WAIT_EXTENSION_MS,
     matchWindowMs: ms("RAUB_MATCH_WINDOW_MS", 2000),
   },
-  onTelemetry: (capture) => sendCaptures([capture]),
+  onTelemetry: (capture) => { if (RAUB_TELEMETRY) sendCaptures([capture]); },
   onMatchStarted: (room) => emitMatchStarted(room),
   onMatchEnded: (room, reason, extra) => emitMatchEnded(room, reason, extra),
 });
@@ -2491,6 +2491,13 @@ function roomMode(room: LobbyRoom): MatchMode {
   return room.isPublic ? "quick_play" : "private_room";
 }
 
+/**
+ * `raub_hand_started` / `raub_hand_ended` (changelog 260) su bili ~30 % PostHog
+ * obima, pa šalju tek uz `RAUB_TELEMETRY=1`. Praćenje stanja ruke (`observeRaub`)
+ * radi i dalje — `match_ended` i dalje nosi Raub polja; samo se događaji po ruci ne šalju.
+ */
+const RAUB_TELEMETRY = process.env.RAUB_TELEMETRY === "1";
+
 function sendCaptures<E extends ServerAnalyticsEvent>(captures: readonly Capture<E>[]): void {
   for (const c of captures) track(c.distinctId, c.event, c.properties);
 }
@@ -2609,7 +2616,8 @@ function emitMatchEnded(
   const rt = room.raub ? initRaubTelemetry(room, Date.now(), false) : undefined;
   if (rt?.endSent) return;
   if (room.raub) {
-    sendCaptures(observeRaub(room));
+    const handCaptures = observeRaub(room);
+    if (RAUB_TELEMETRY) sendCaptures(handCaptures);
     rt!.endSent = true;
     persistRoom(room);
   }

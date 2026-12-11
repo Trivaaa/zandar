@@ -4090,3 +4090,17 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Kartica „Sačuvaj napredak" na Profilu je sad „Sačuvaj profil". `account_cta_tapped` ostaje isti.
 - Server 569/569, web 547/547, typecheck, lint na osnovici. Prikaz kartice nadimka nije snimljen.
 - Staging u pregledaču (11.12.2026, `a0679a5`): dva headless Chromea (390×844), dva gosta, privatni Žandar 1 na 1 do 11 kroz pravi UI (214 s, 198 poteza), 13/13 provjera. A uzima nadimak preko nove kartice na Profilu. Na kraju partije B vidi „Dodaj" kod A, a A kod B ne vidi ništa (B nema nadimak). Dodir otvara list nadimka, slijedi „Poslato", A prihvata u Prijateljima, B vidi A i traku „Prijatelji su samo na ovom telefonu". Profili i nalozi obrisani. „Nedavno za stolom" nije viđeno, jer je jedini igrač već prijatelj.
+
+## 290. PostHog: manje događaja, račun nazad ispod besplatnog praga (11.12.2026, `fix/posthog-volume`)
+
+**Zašto:** PostHog je za period 28.11.–28.12. projektovao $141 ($111,64 za identified events + $29,82 za events). Od 6.12. stiže ~100 hiljada događaja dnevno, a prije toga ~15 hiljada. Razlika je skoro sva Raub telemetrija iz changeloga 260: oko 77 hiljada dnevno. Ta telemetrija je bila „samo staging", a ipak stiže iz produkcije (80 % iz APK-a, `$current_url` = `https://localhost`). Prvi dan perioda je nosio i 146 hiljada `$autocapture` događaja (autocapture je u projektu ugašen 29.11.).
+
+**Šta:**
+- Server: `raub_hand_started` / `raub_hand_ended` se šalju samo uz `RAUB_TELEMETRY=1`. `observeRaub` radi i dalje (stanje, `endSent`), a `match_started`/`match_ended` i dalje nose Raub polja.
+- Web/APK: `raub_hand_review`, `raub_continue_requested`, `raub_continue_result` i `raub_presence_changed` se šalju samo uz `NEXT_PUBLIC_RAUB_TELEMETRY=1`. Posmatrač radi i bez slanja, pa `actionId` nastavka i dalje ide serveru.
+- `tutorial_activity` se šalje najviše jednom na sat po subjektu (`tutorialActivityDue`, `localStorage`). D1/D7 traže samo „barem jedan u 24 h", pa se gubi samo aktivnost u prvom satu prozora, i to samo kod igrača koji je bio aktivan i sat ranije. Do sada je stizalo ~8 po igraču dnevno.
+- `capture_performance: false`: `$web_vitals` (~2 hiljade dnevno) niko ne čita.
+
+**Mjereno (PostHog, 6.–10.12.):** od ~100 hiljada dnevno, Raub ~77 hiljada, tutorial ~5,8 hiljada, web vitals ~2 hiljade. Bez Raub događaja i autocapture-a mjesec iznosi ~750 hiljada, ispod besplatnih 1 M za oba proizvoda.
+
+**Zamka:** APK 1.6.x/1.7.0 i dalje šalje klijentske Raub događaje i `$web_vitals` dok se igrači ne ažuriraju. Zato ih treba odbaciti i u PostHogu: Data management → Event filtering (`event_name` za 4 klijentska Raub događaja, prvo dry run), a web vitals ugasiti u Settings → Web analytics. Ovi odbačeni događaji se ne naplaćuju.

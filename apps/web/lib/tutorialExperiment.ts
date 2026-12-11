@@ -17,3 +17,14 @@ export function tutorialPreviewArm(env: string | undefined, value: string | null
   if (env === "production") return null;
   return value === "a" ? "control" : value === "b" ? "tutorial" : null;
 }
+
+/**
+ * `tutorial_activity` najviše jednom na sat po subjektu (changelog 290). D1/D7 traže samo
+ * „barem jedan u prozoru od 24 h", pa sat razmaka gubi najviše aktivnost u satu
+ * neposredno poslije početka prozora, i to samo ako je ista osoba bila aktivna i sat prije.
+ */
+export const TUTORIAL_ACTIVITY_EVERY_MS = 60 * 60 * 1000;
+
+export function tutorialActivityDue(lastSent: number | null, now: number): boolean {
+  return lastSent === null || !Number.isFinite(lastSent) || now - lastSent >= TUTORIAL_ACTIVITY_EVERY_MS || now < lastSent;
+}

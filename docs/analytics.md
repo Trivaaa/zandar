@@ -390,7 +390,7 @@ Novi hand/review/continue/presence događaji i dopune match događaja opisani su
 
 ## Tutorijali — game-help-v1 (staging priprema, 3.12.2026)
 
-A/B 50/50 po stabilnom Firebase identitetu. Događaji tutorial_exposed (obje grupe), tutorial_activity (povratak i direktno za sto), tutorial_action (put kroz probu). subject je hash, bez ličnih podataka. Postojeći serverski match_started/match_ended ostaju izvor partija; proba ne stvara te događaje. Primarno D7, zatim D1, završene partije i različite igre u prvih 7 dana po svim izloženim korisnicima. Prozor, identiteti, zrelost kohorti, QA varijante i produkcijski opt-in opisani su u Specs/SPEC_TUTORIALS_AB.md. Staging ostaje bez PostHog slanja; produkcijski test još nije uključen.
+A/B 50/50 po stabilnom Firebase identitetu. Događaji tutorial_exposed (obje grupe), tutorial_activity (povratak i direktno za sto), tutorial_action (put kroz probu). subject je hash, bez ličnih podataka. Postojeći serverski match_started/match_ended ostaju izvor partija; proba ne stvara te događaje. Primarno D7, zatim D1, završene partije i različite igre u prvih 7 dana po svim izloženim korisnicima. Prozor, identiteti, zrelost kohorti, QA varijante i produkcijski opt-in opisani su u Specs/SPEC_TUTORIALS_AB.md. Staging ostaje bez PostHog slanja; produkcijski test još nije uključen. `tutorial_activity` se šalje najviše jednom na sat po subjektu (changelog 290).
 
 ## Oglasi u Android aplikaciji (od `feat/ads-production`, 5.12.2026)
 
@@ -408,3 +408,8 @@ Klijentski događaji, samo produkcijski paket (staging ih samo ispisuje lokalno)
 | `ad_banner_summary` | zbir banera po sesiji (prikazi, klikovi, zarada), kad aplikacija ode u pozadinu |
 
 `variant`: `off` (nije u testu), `control`, `a`, `b`. Reklamni identifikator ne ide u PostHog. Izvor istine za prihod je AdMob izvještaj.
+
+## Ugašeno zbog obima (changelog 290)
+
+- Raub telemetrija završavanja ruke (changelog 260) ide samo uz prekidač: server `RAUB_TELEMETRY=1` (`raub_hand_started`/`raub_hand_ended`), klijent `NEXT_PUBLIC_RAUB_TELEMETRY=1` (`raub_hand_review`, `raub_continue_*`, `raub_presence_changed`). Bez prekidača se ne šalje ništa. Upaljena je trošila ~77 hiljada događaja dnevno, pa je pali samo kratko ili uz uzorak.
+- `$web_vitals` je ugašen (`capture_performance: false`).

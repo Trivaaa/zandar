@@ -42,6 +42,8 @@ if (isAnalyticsEnabled()) {
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     defaults: '2026-01-30',
+    // `$web_vitals` niko ne čita, a bio je ~2 % obima (changelog 290).
+    capture_performance: false,
     bootstrap: {
       distinctID: getGuestId(),
       isIdentifiedID: false,

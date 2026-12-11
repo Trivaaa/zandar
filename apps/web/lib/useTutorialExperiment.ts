@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ensureSignedIn, getAuthInstance } from "@/lib/auth";
 import { isNonAppPath, track } from "@/lib/track";
 import { isNative } from "@/lib/platform";
-import { TUTORIAL_EXPERIMENT, tutorialArmFromDigest, tutorialExperimentEnabled, tutorialPreviewArm, type TutorialAssignment } from "@/lib/tutorialExperiment";
+import { TUTORIAL_EXPERIMENT, tutorialActivityDue, tutorialArmFromDigest, tutorialExperimentEnabled, tutorialPreviewArm, type TutorialAssignment } from "@/lib/tutorialExperiment";
 
 /** No unstable random assignment on render; no fallback re-bucketing on network failure. */
 function useAssignment(): TutorialAssignment | null {
@@ -53,10 +53,14 @@ export function TutorialExperimentProvider({ children }: { children: ReactNode }
   const pathname = usePathname();
   useEffect(() => {
     if (!assignment || assignment.preview || isNonAppPath(pathname)) return;
-    let last = 0;
+    const key = `zandar:tutorial_activity:${assignment.subject}`;
     const activity = () => {
-      if (document.visibilityState !== "visible" || Date.now() - last < 1000) return;
-      last = Date.now();
+      if (document.visibilityState !== "visible") return;
+      let last: number | null = null;
+      try { const v = localStorage.getItem(key); last = v === null ? null : Number(v); } catch { /* bez storage-a: šalji */ }
+      const now = Date.now();
+      if (!tutorialActivityDue(last, now)) return;
+      try { localStorage.setItem(key, String(now)); } catch { /* ignore */ }
       track("tutorial_activity", { experiment: TUTORIAL_EXPERIMENT, arm: assignment.arm, subject: assignment.subject });
     };
     activity();
