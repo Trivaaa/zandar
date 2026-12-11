@@ -253,7 +253,7 @@ export function FriendsList({ guest = false, onSaveProfile }: { guest?: boolean;
           <h2 className="profile__empty-title">{sr.friends.emptyTitle}</h2>
           <p className="profile__empty-body">{sr.friends.emptyInviteBody}</p>
         </div>
-        <div className="profile__actions">
+        <div className="profile__actions profile__actions--tight">
           <button type="button" className="home__cta" onClick={inviteByLink}>
             {sr.friends.inviteCta}
           </button>
