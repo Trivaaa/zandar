@@ -4070,7 +4070,14 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Server 568/568, web 546/546, typecheck svih paketa. Lint je ostao na zatečenoj osnovici (greške samo u `JoinFlow`/`RoomScreen`).
 - CDP snimci 360×740 (emulacija preko `setDeviceMetricsOverride`, jer headless prozor nije uži od ~500 px): krajevi partije Raub, poker, Bela, Tablić 1 na 1 i 2 na 2, Remi i Žandar 2P/4P. Kartica stoji u ekranu, a `scrollWidth` je 360. Dodir na „Dodaj" bez profila otvara list nadimka.
 
-**Nije provjereno:** pravi tok sa dva gosta na stagingu (nadimak → zahtjev → prihvatanje → poziv), Firestore (`recent`, spajanje R6), uređaj. Aplikacija sve ovo dobija tek novim paketom (`versionCode 23`).
+**Staging (11.12.2026, `main` = `374f273`):** API tok sa dva prava anonimna Firebase naloga prolazi.
+- Gost bez nadimka dobija 403 `nickname_required`. Nadimak daje nasumičan avatar.
+- Pretraga radi. Odnos je `none`, poslije zahtjeva (`source: match_end`) postaje `outgoing`. B vidi dolazni zahtjev i prihvata; `recent` stiže kao niz.
+- Gost A zove gosta B na partiju, a B ulazi bez hosta (sto ima 2 igrača).
+- Brisanje profila uklanja prijateljstvo. Oslobođen nadimak drugi gost ne može uzeti (409), a isti vlasnik ga smije vratiti (`own`, kao i do sada).
+- Test nalozi su obrisani iz Firebase Auth-a.
+
+**Nije provjereno:** ekrani u pregledaču sa pravim nalogom, `recent` poslije prave partije, spajanje R6 sa pravim nalogom, uređaj. Aplikacija sve ovo dobija tek novim paketom (`versionCode 23`).
 
 **Redoslijed izdanja:** server ide prije weba. Stari klijent (1.7.0) radi i dalje: bez `source` nema događaja, a `recent` je opciono.
 
