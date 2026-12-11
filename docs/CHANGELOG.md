@@ -4089,3 +4089,4 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Profil gosta bez nadimka: kartica „Dodaj društvo sa kojim igraš" sa dugmetom „Izaberi nadimak" otvara `NicknameSheet` (`from: profile`), kao na tabli.
 - Kartica „Sačuvaj napredak" na Profilu je sad „Sačuvaj profil". `account_cta_tapped` ostaje isti.
 - Server 569/569, web 547/547, typecheck, lint na osnovici. Prikaz kartice nadimka nije snimljen.
+- Staging u pregledaču (11.12.2026, `a0679a5`): dva headless Chromea (390×844), dva gosta, privatni Žandar 1 na 1 do 11 kroz pravi UI (214 s, 198 poteza), 13/13 provjera. A uzima nadimak preko nove kartice na Profilu. Na kraju partije B vidi „Dodaj" kod A, a A kod B ne vidi ništa (B nema nadimak). Dodir otvara list nadimka, slijedi „Poslato", A prihvata u Prijateljima, B vidi A i traku „Prijatelji su samo na ovom telefonu". Profili i nalozi obrisani. „Nedavno za stolom" nije viđeno, jer je jedini igrač već prijatelj.
