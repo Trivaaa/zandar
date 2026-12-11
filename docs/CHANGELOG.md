@@ -4096,6 +4096,7 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - List se otvara samo kad je ime zauzeto, nedozvoljeno ili ga nema. Tada odmah pokazuje razlog i slobodne prijedloge.
 - Kartica na Profilu i ekran Prijatelja kažu „moći će te naći i dodati kao Ana", a dugme je „Uključi prijatelje" (ne „Napravi profil", jer je ispod „Napravi nalog").
 - Ništa se ne upisuje dok igrač ne dodirne: gost koji samo odigra i ode ne zauzima nadimak i nije u pretrazi.
+- Staging u pregledaču (`39372ef`), 16/16 provjera: slobodno ime na Profilu postaje nadimak bez lista. Isto ime kod drugog gosta u Prijateljima otvara list sa „Zauzet je" i tri prijedloga. Slobodno ime na „Dodaj" šalje zahtjev bez lista, uz poruku „Sad si Boro…". Web 561, server 583.
 
 ## 290. PostHog: manje događaja, račun nazad ispod besplatnog praga (11.12.2026, `fix/posthog-volume`)
 
