@@ -69,3 +69,9 @@ export const profileStartPath = (game: string) => `/?igra=${game}&${PROFILE_STAR
 /** Public guides use web quick-play defaults while preserving the common entry flow. */
 export const GUIDE_START_PARAM = "vodic";
 export const gameGuidePlayPath = (game: string) => `${profileStartPath(game)}&${GUIDE_START_PARAM}=1`;
+
+/** Opšti link na Kartaonicu za prazan tab (lični poziv je SPEC_POZIV_LINKOM). */
+export function friendsInviteLink(base: string): string {
+  const q = new URLSearchParams({ utm_source: "share", utm_medium: "friends", utm_campaign: "friends_invite" });
+  return `${base}/?${q.toString()}`;
+}

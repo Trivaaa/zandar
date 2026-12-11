@@ -230,7 +230,6 @@ export const GAMES: readonly GameConfig[] = [
     releasedAt: remiLive ? "2026-11-30" : null,
     heroCards: null,
     hasRules: remiLive,
-    ...(remiLive ? { beta: true as const } : {}),
     tint: "remi",
     tileCards: [
       { rank: "7", suit: "clubs" },

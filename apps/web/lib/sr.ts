@@ -1756,6 +1756,15 @@ export const sr = {
     saveStripBody: "Sačuvaj profil da ih ne izgubiš ako promijeniš telefon.",
     saveStripCta: "Sačuvaj profil",
     saveStripLater: "Ne sada",
+    /** Ista traka na praznom tabu Prijatelji (gost bez prijatelja). */
+    saveStripEmptyTitle: "Napravi nalog",
+    saveStripEmptyBody: "Da te prijatelji nađu i kad promijeniš telefon.",
+    // Prazan tab Prijatelji — poziv linkom (pregled vlasnika 11.12.2026)
+    emptyInviteBody: "Pozovi društvo linkom ili ih dodaj na kraju partije.",
+    inviteCta: "Pozovi prijatelja",
+    inviteCopied: "Link je kopiran",
+    inviteTitle: "Kartaonica",
+    inviteText: (link: string) => `Igraj karte sa mnom na Kartaonici 🃏 ${link}`,
     // R3 — radnja u rezultatu na kraju partije (V1–V5)
     offer: {
       add: "Dodaj",
@@ -1820,14 +1829,8 @@ export const sr = {
    * tekst je isti za svakoga, i ne govori ko je sjedio za stolom.
    */
   streak: {
-    badge: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}!`,
     cta: "Izazovi prijatelje",
     copied: "Link je kopiran",
-    /** Traka na početnoj: dugme mora stati uz naslov i na 360 px. */
-    ctaShort: "Izazovi",
-    copiedShort: "Kopirano",
-    dismiss: "Zatvori",
-    bannerSub: "Možeš li i ti?",
     shareTitle: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}`,
     shareText: (game: GameId, link: string) =>
       `Tri pobjede zaredom u ${GAME_LOCATIVE[game]} na Kartaonici! Možeš li i ti? 🃏 ${link}`,

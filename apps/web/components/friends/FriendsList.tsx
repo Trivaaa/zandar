@@ -19,7 +19,10 @@ import {
   type FriendEntry,
   type RecentEntry,
 } from "@/lib/friends";
+import { friendsInviteLink, publicWebBase } from "@/lib/routes";
+import { shareInvite } from "@/lib/share";
 import { sr } from "@/lib/sr";
+import { track } from "@/lib/track";
 import { useFriendRequestCount } from "@/lib/userChannel";
 
 type Load =
@@ -98,6 +101,14 @@ export function FriendsList({ guest = false, onSaveProfile }: { guest?: boolean;
     }
   }
 
+  // Prazan tab: opšti link (sistemski meni ili kopiranje).
+  async function inviteByLink() {
+    const url = friendsInviteLink(publicWebBase());
+    const outcome = await shareInvite({ title: sr.friends.inviteTitle, text: sr.friends.inviteText(url), url });
+    track("friends_invite_shared", { outcome });
+    if (outcome === "copied") setToast(sr.friends.inviteCopied);
+  }
+
   async function answer(entry: FriendEntry, accept: boolean) {
     setBusyId(entry.profileId);
     try {
@@ -130,7 +141,7 @@ export function FriendsList({ guest = false, onSaveProfile }: { guest?: boolean;
   );
   const strip =
     load.status === "ready" && onSaveProfile ? (
-      <SaveProfileStrip guest={guest} friends={load.friends.length} onSave={onSaveProfile} />
+      <SaveProfileStrip guest={guest} friends={load.friends.length} onSave={onSaveProfile} allowEmpty />
     ) : null;
   const top = (
     <>
@@ -233,20 +244,24 @@ export function FriendsList({ guest = false, onSaveProfile }: { guest?: boolean;
         </div>
       );
     }
-    // F3: ni prijatelja ni nedavnih — upućuje na kraj partije.
+    // F3: ni prijatelja ni nedavnih — poziv linkom, gost uz to traku za nalog.
     return (
       <div className="profile__col">
         {top}
         <div className="profile__empty">
           <FriendsEmptyArt />
           <h2 className="profile__empty-title">{sr.friends.emptyTitle}</h2>
-          <p className="profile__empty-body">{sr.friends.emptyHint}</p>
+          <p className="profile__empty-body">{sr.friends.emptyInviteBody}</p>
         </div>
         <div className="profile__actions">
-          <button type="button" className="home__cta" onClick={() => router.push("/prijatelji/dodaj")}>
+          <button type="button" className="home__cta" onClick={inviteByLink}>
+            {sr.friends.inviteCta}
+          </button>
+          <button type="button" className="friends__link" onClick={() => router.push("/prijatelji/dodaj")}>
             {sr.friends.searchByNickname}
           </button>
         </div>
+        {toastLine}
       </div>
     );
   }

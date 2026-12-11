@@ -4,12 +4,12 @@ import type { GameId, StreakTouchpoint } from "@zandar/shared-types";
 
 import { publicWebBase } from "@/lib/routes";
 import { shareInvite, type ShareOutcome } from "@/lib/share";
-import { markStreak, newShareId, streakShareInput } from "@/lib/streakShare";
+import { newShareId, streakShareInput } from "@/lib/streakShare";
 import { track } from "@/lib/track";
 
 /**
  * Isto dijeljenje za oba mjesta (SPEC_NIZ_POBJEDA §3): sistemski meni ili
- * kopiranje. Predat ili kopiran link gasi traku na početnoj; odustajanje ne.
+ * kopiranje. Izazov je samo na kraju partije (odluka vlasnika 11.12.2026).
  */
 export async function shareStreak(achievementId: string, game: GameId, touchpoint: StreakTouchpoint): Promise<ShareOutcome> {
   const shareId = newShareId();
@@ -17,7 +17,6 @@ export async function shareStreak(achievementId: string, game: GameId, touchpoin
   track("streak_share_initiated", base);
   const outcome = await shareInvite(streakShareInput(publicWebBase(), game, touchpoint, shareId));
   track("streak_share_completed", { ...base, outcome });
-  if (outcome !== "cancelled") markStreak(achievementId, "shared");
   return outcome;
 }
 

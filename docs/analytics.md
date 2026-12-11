@@ -381,10 +381,9 @@ Grupa po `uid`-u (`streak-share-v1`, `STREAK_SHARE_PERCENT` na serveru; produkci
 | Događaj | Gdje | Kad / idempotentnost | Parametri |
 |---|---|---|---|
 | `winning_streak_achieved` | server | Jednom po zarađenom nizu (prelaz 2 → 3 u igri), u obje grupe. Ponovljen kraj iste partije ga ne šalje. | `achievement_id` (= `match_id`), `game`, `mode`, `players`, `vs_humans` (ljudi među protivnicima — SAMO ovdje), `arm` (`treatment` / `holdout`), `platform?` |
-| `streak_achievement_viewed` | klijent | Ponuda vidljiva, jednom po nizu i mjestu po pokretanju. | `achievement_id`, `game`, `touchpoint` (`post_match` / `home_screen`) |
+| `streak_achievement_viewed` | klijent | Ponuda vidljiva, jednom po nizu i mjestu po pokretanju. | `achievement_id`, `game`, `touchpoint` (`post_match`; `home_screen` postojao do 11.12.2026 samo na stagingu) |
 | `streak_share_initiated` | klijent | Dodir na „Izazovi prijatelje". | isto + `share_id` (i u linku kao `utm_term`) |
 | `streak_share_completed` | klijent | Sistemski meni zatvoren. `shared` = predato aplikaciji, ne dostava. | isto + `outcome` (`shared` / `copied` / `cancelled`) |
-| `streak_banner_dismissed` | klijent | X na traci na početnoj. | `achievement_id`, `game` |
 
 Izvedeno, bez posebnih događaja: posjeta = `$pageview` sa `utm_campaign = streak3`; nov igrač = `first_open` uz `$initial_utm_campaign = streak3`; aktivacija po definiciji iz `PMF_PLAN.md`. `utm_term` od ovog izdanja prolazi i kroz Play referrer (`lib/campaign.ts`), pa `app_install_attributed` i `landing_engaged` mogu nositi `utm_term?`.
 
@@ -428,3 +427,12 @@ Klijentski događaji, samo produkcijski paket (staging ih samo ispisuje lokalno)
 
 - Raub telemetrija završavanja ruke (changelog 260) ide samo uz prekidač: server `RAUB_TELEMETRY=1` (`raub_hand_started`/`raub_hand_ended`), klijent `NEXT_PUBLIC_RAUB_TELEMETRY=1` (`raub_hand_review`, `raub_continue_*`, `raub_presence_changed`). Bez prekidača se ne šalje ništa. Upaljena je trošila ~77 hiljada događaja dnevno, pa je pali samo kratko ili uz uzorak.
 - `$web_vitals` je ugašen (`capture_performance: false`).
+
+### Prazan tab Prijatelji (11.12.2026)
+
+| Događaj | Strana | Kada | Osobine |
+|---|---|---|---|
+| `friends_invite_shared` | klijent | „Pozovi prijatelja” na praznom tabu Prijatelji, kad se meni zatvori. | `outcome` (`shared` / `copied` / `cancelled`) |
+| `account_cta_tapped` | klijent | Dodir na „Sačuvaj profil” u traci taba Prijatelji. | `action: register`, `from: friends_strip` (novo uz `profile_card`) |
+
+Link je `/?utm_source=share&utm_medium=friends&utm_campaign=friends_invite` — opšti, bez identiteta pošiljaoca; lični link je `SPEC_POZIV_LINKOM`.

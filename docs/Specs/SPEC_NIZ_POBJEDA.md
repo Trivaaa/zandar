@@ -51,7 +51,7 @@ Oko 53 niza dnevno. Uz 5–10 % dijeljenja to je 2–5 dijeljenja dnevno: čitan
 - **Server na nizu**: `winning_streak_achieved` (obje grupe) i, samo za treatment, `milestone: { threshold: 3, earnedAt }` u `stats:update`. Bez ičega o protivnicima.
 - **Klijent**: `listenStatsUpdates` odmah upisuje `{achievementId: matchId, game, earnedAt}` u `localStorage` `kartaonica:streak3` (najnoviji niz).
 - **A · kraj partije**: ispod reda statistike jedno sporedno dugme „Izazovi prijatelje" (`StreakChallenge`). Dugmad ekrana se ne mijenjaju; nema prozora.
-- **B · početna**: `StreakBanner` u `resumeSlot` (prednost ima „Vrati se za sto", pa niz, pa web traka aplikacije); 24 h od pobjede; X zatvara.
+- ~~**B · početna**~~: **uklonjeno 11.12.2026, odluka vlasnika** poslije pregleda staging APK-a („nije pravo mjesto”). Izazov je samo na kraju partije; nema zapisa na uređaju ni trake.
 - **Dijeljenje** (`shareStreak`): `shared` i `copied` gase traku; `cancelled` ne.
 - **Link**: `{web}/igre/<igra>?utm_source=share&utm_medium=streak&utm_campaign=streak3&utm_content=<post_match|home>&utm_term=<share_id>`. `share_id` je 8 nasumičnih heks znakova po dijeljenju. Nikad `uid`, `matchId` ni soba. Link ne ističe.
 - **Tekst**: „Tri pobjede zaredom u {Raubu} na Kartaonici! Možeš li i ti? 🃏 {link}".
@@ -65,7 +65,6 @@ Oko 53 niza dnevno. Uz 5–10 % dijeljenja to je 2–5 dijeljenja dnevno: čitan
 | `streak_achievement_viewed` | klijent | ponuda vidljiva (jednom po nizu i mjestu) | `achievement_id`, `game`, `touchpoint` |
 | `streak_share_initiated` | klijent | dodir | + `share_id` |
 | `streak_share_completed` | klijent | meni zatvoren | + `outcome` (`shared` / `copied` / `cancelled`) |
-| `streak_banner_dismissed` | klijent | X na traci | `achievement_id`, `game` |
 
 ## 5. Mjerenje
 
@@ -80,7 +79,7 @@ Oko 53 niza dnevno. Uz 5–10 % dijeljenja to je 2–5 dijeljenja dnevno: čitan
 ## 6. Izdanje
 
 1. Server na deploy (produkcija bez varijable = isključeno). Payload ima samo opciono polje.
-2. Web na `main` (staging, 100 %). Provjera: tri pobjede u brzoj igri → dugme samo na trećoj; odustani → traka ostaje; podijeli → traka nestaje; 4. pobjeda bez dugmeta; početna poslije „Napusti" i poslije oglasa (staging APK).
+2. Web na `main` (staging, 100 %). Provjera: tri pobjede u brzoj igri → dugme samo na trećoj; odustani i podijeli rade iz sistemskog menija; 4. pobjeda bez dugmeta.
 3. Primalac: čist profil pregledača → `/igre/<igra>` sa utm → „Igraj".
 4. Produkcija: `STREAK_SHARE_PERCENT=80` na Railwayu, pa web (`--ff-only`). Aplikacija sa `versionCode 23`.
 5. Čitanje poslije 3–4 sedmice. Povlačenje: `STREAK_SHARE_PERCENT=0`.

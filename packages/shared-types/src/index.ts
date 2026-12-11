@@ -682,7 +682,7 @@ export function parsePlayerActionSource(v: unknown): PlayerActionSource {
 }
 type AnalyticsGameId = "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
 /** Gdje je ponuda za dijeljenje niza (SPEC_NIZ_POBJEDA). */
-export type StreakTouchpoint = "post_match" | "home_screen";
+export type StreakTouchpoint = "post_match";
 
 /**
  * Kako se meč završio. Samo dvije vrijednosti jer server više ne zna: izlaz iz
@@ -771,7 +771,6 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     outcome: "shared" | "copied" | "cancelled";
   };
   /** × na traci na početnoj; niz se ne mijenja. */
-  streak_banner_dismissed: { achievement_id: string; game: AnalyticsGameId };
   /**
    * Server, jednom po zarađenom nizu od tri, u OBJE grupe (`arm`). Jedino mjesto
    * gdje se vidi sastav stola (`vs_humans` = ljudi među protivnicima) — nikad
@@ -801,7 +800,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     copy_version?: string;
   };
   /** Dodir na „Napravi nalog" / „Prijavi se" u kartici „Sačuvaj napredak" (D14). */
-  account_cta_tapped: { action: "register" | "login"; from: "profile_card" };
+  account_cta_tapped: { action: "register" | "login"; from: "profile_card" | "friends_strip" };
   teaser_opened: { game: string };
   upcoming_games_viewed: NoProps;
   /** Dodir na pločicu najavljene igre na početnoj, bez obzira na to da li je ostavljena adresa. */
@@ -832,6 +831,8 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   login_completed: { method: "password" | "google" };
   /** Host je poslao link: sistemski meni (`share`) ili kopiranje (`copy`). Odustajanje nije ovo. */
   invite_shared: { room_id: string; method: "share" | "copy" };
+  /** Prazan tab Prijatelji: opšti link na Kartaonicu (nije lični poziv iz SPEC_POZIV_LINKOM). */
+  friends_invite_shared: { outcome: "shared" | "copied" | "cancelled" };
   /** Gost otvorio link sobe u kojoj nema sjedište. Jednom po sobi u sesiji pregledača. */
   invite_opened: { room_id: string; seats_left: number };
   /**
@@ -1131,6 +1132,7 @@ export type ClientAnalyticsEvent =
   | "account_registered"
   | "login_completed"
   | "invite_shared"
+  | "friends_invite_shared"
   | "invite_opened"
   | "app_update"
   | "table_resume_click"
@@ -1146,7 +1148,6 @@ export type ClientAnalyticsEvent =
   | "streak_achievement_viewed"
   | "streak_share_initiated"
   | "streak_share_completed"
-  | "streak_banner_dismissed"
   | "review_requested"
   | "review_skipped"
   | "store_rate_tapped"

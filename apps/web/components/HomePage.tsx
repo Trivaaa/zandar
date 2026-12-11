@@ -25,7 +25,6 @@ import { TabBar } from "@/components/nav/TabBar";
 import { AppUpdatePrompt } from "@/components/AppUpdatePrompt";
 import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResumeBar } from "@/components/home/ResumeBar";
-import { useStreakBanner } from "@/components/home/StreakBanner";
 import { ResumeSheet } from "@/components/home/ResumeSheet";
 import { claimTable, leaveTable, markTableSeen, useActiveTable } from "@/lib/activeTable";
 import { blocksNewTable } from "@/lib/resumeView";
@@ -353,8 +352,7 @@ export default function Home() {
     <ResumeBar table={active.table} onResume={() => void resumeTable("bar")} onDismiss={active.dismiss} />
   ) : null;
   // SPEC_NIZ_POBJEDA B: niz od tri (24 h) u istom mjestu; „Vrati se za sto" ima prednost.
-  const streakBanner = useStreakBanner(now);
-  const homeSlot = resumeBar ?? streakBanner;
+  const homeSlot = resumeBar;
 
   return (
     <>

@@ -4158,3 +4158,24 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 **Provjereno:** typecheck weba i servera, eslint izmijenjenih fajlova, web 564/564. **Nije provjereno:** događaj u pregledaču i u PostHogu (šalje samo produkcija).
 
 **Čitanje:** poslije 2 sedmice na produkciji, jedinstveni igrači sa `table_menu_opened` / jedinstveni sa `match_started`, po platformi. Odluka O1 u SPEC_POZIV_LINKOM.
+
+## 294. Pregled staging APK-a: Remi bez BETA, izazov niza samo na kraju partije, prazan tab Prijatelji (11.12.2026, `fix/staging-review-1211`)
+
+Vlasnik je pregledao staging APK i dao četiri napomene.
+
+- **Remi bez oznake BETA.** Iz `lib/games.ts` je skinut `beta`, pa nestaju `BetaTag` na početnoj i „· Beta” na `/igre`. Beta prozor (`lib/belaBeta.ts`, ne čita `game.beta`) i dugme za grešku ostaju.
+- **Traka niza na telefonu bez tri pobjede** je bila moj ručni test upis (`kartaonica:streak3`). Ostao je u localStorage jer je `adb install -r` zadržao podatke; nije greška koda.
+- **Traka niza uklonjena sa početne** („nije pravo mjesto”). Izazov ostaje samo dugmetom na kraju partije. Obrisani su:
+  - `StreakBanner`;
+  - zapis na uređaju (`saveStreakFromUpdate` / `eligibleStreak` / `markStreak`);
+  - CSS `.streak-bar*`;
+  - `&streak=` u harnessu;
+  - događaj `streak_banner_dismissed`.
+
+  `StreakTouchpoint` je sada samo `post_match`. Server se ne mijenja.
+- **Prazan tab Prijatelji (F3).** Glavno dugme je „Pozovi prijatelja”: opšti link `/?utm_campaign=friends_invite` kroz `shareInvite`, događaj `friends_invite_shared`. „Traži po nadimku” je sporedni link. Gost (sa nadimkom) dobija traku „Napravi nalog” i bez ijednog prijatelja (`shouldShowSaveStrip` `allowEmpty`, samo na tabu Prijatelji; Profil po starom), uz `account_cta_tapped from: friends_strip`.
+
+Lični link koji odmah povezuje prijatelje ostaje `SPEC_POZIV_LINKOM`.
+
+Web 560 testova, typecheck, lint izmijenjenih fajlova.
+

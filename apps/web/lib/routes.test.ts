@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { roomIdFromLink } from "./routes";
+import { friendsInviteLink, roomIdFromLink } from "./routes";
 
 /**
  * Pozivnica → id sobe. Ovo je ulaz iz spoljnog svijeta (App Link koji otvori
@@ -43,5 +43,15 @@ describe("roomIdFromLink", () => {
     ]) {
       assert.equal(roomIdFromLink(url), null, url);
     }
+  });
+});
+
+describe("friendsInviteLink (prazan tab Prijatelji)", () => {
+  test("početna sa utm-om, bez identiteta", () => {
+    const url = new URL(friendsInviteLink("https://kartaonica.com"));
+    assert.equal(url.pathname, "/");
+    assert.equal(url.searchParams.get("utm_campaign"), "friends_invite");
+    assert.equal(url.searchParams.get("utm_medium"), "friends");
+    assert.deepEqual([...url.searchParams.keys()].sort(), ["utm_campaign", "utm_medium", "utm_source"]);
   });
 });

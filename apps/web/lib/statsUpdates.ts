@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import type { GameId, StatsUpdatePayload } from "@zandar/shared-types";
 
 import { getSocket } from "@/lib/socket";
-import { saveStreakFromUpdate } from "@/lib/streakShare";
 
 /**
  * `stats:update` (F1 S3): server ga šalje socketu igrača za stolom poslije
@@ -47,7 +46,6 @@ export function listenStatsUpdates(): void {
     latest = { payload: raw, at: Date.now() };
     // SPEC_NIZ_POBJEDA: niz se pamti odmah, i kad igrač napusti sto prije
     // završnog ekrana — traka na početnoj ga onda nudi.
-    saveStreakFromUpdate(raw);
     listeners.forEach((l) => l());
   });
 }
