@@ -1823,6 +1823,9 @@ export const sr = {
     badge: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}!`,
     cta: "Izazovi prijatelje",
     copied: "Link je kopiran",
+    /** Traka na početnoj: dugme mora stati uz naslov i na 360 px. */
+    ctaShort: "Izazovi",
+    copiedShort: "Kopirano",
     dismiss: "Zatvori",
     bannerSub: "Možeš li i ti?",
     shareTitle: (game: GameId) => `Tri pobjede zaredom u ${GAME_LOCATIVE[game]}`,

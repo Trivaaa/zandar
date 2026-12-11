@@ -3069,3 +3069,10 @@ button.resume-bar:focus-visible {
   width: 0.875rem;
   height: 0.875rem;
 }
+
+/* Uska traka (360 px): lepeza bi stisnula naslov u riječ po red. */
+@media (max-width: 26rem) {
+  .streak-bar .resume-bar__fan {
+    display: none;
+  }
+}

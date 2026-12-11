@@ -46,7 +46,7 @@ export function StreakBanner({ game, onShare, onDismiss, copied = false, classNa
         <span className="resume-bar__detail">{sr.streak.bannerSub}</span>
       </span>
       <button type="button" className="resume-bar__result" onClick={onShare}>
-        {copied ? sr.streak.copied : sr.streak.cta}
+        {copied ? sr.streak.copiedShort : sr.streak.ctaShort}
       </button>
       <button type="button" className="resume-bar__x" onClick={onDismiss} aria-label={sr.streak.dismiss}>
         <CloseIcon className="resume-bar__x-icon" />
