@@ -7015,3 +7015,183 @@
   font: 400 0.8125rem/1.4 var(--font-sans);
   color: var(--text-soft);
 }
+
+/* ------------------------------------------------------------------ *
+ * SPEC_PRIJATELJI_SA_STOLA R3 — „Dodaj" u rezultatu na kraju partije
+ * (tabla UI_PrijateljiSaStola, V1–V5). Dugme 44 px; uz igrača bez profila
+ * nema ničega, pa gost i bot izgledaju isto.
+ * ------------------------------------------------------------------ */
+
+/* Kraj partije sa više redova ne smije izaći iz ekrana (360×640). */
+.pk-card {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.fo-btn {
+  flex: none;
+  min-width: 4.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  font: 700 0.875rem/1 var(--font-sans);
+  color: var(--accent);
+  cursor: pointer;
+}
+.fo-btn--accept {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.fo-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.fo-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font: 600 0.8125rem/1 var(--font-sans);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.fo-state[data-state="sent"] span {
+  color: var(--success);
+}
+
+.fo-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.fo-name .pk-card__name {
+  flex: none;
+}
+.fo-sub {
+  font: 600 0.75rem/1.15 var(--font-sans);
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fo-sub--error {
+  color: var(--danger-signal);
+}
+
+/* Slika igrača sa profilom otvara tuđi profil; bez profila je samo slovo. */
+.fo-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* `.pk-card .fo-msg` nadjačava `.pk-card p` (isti sloj, veća specifičnost). */
+.fo-msg,
+.pk-card .fo-msg {
+  min-height: 1.25rem;
+  margin: -0.75rem 0 0.25rem;
+  font: 600 0.8125rem/1.25 var(--font-sans);
+  color: var(--card-face);
+  text-align: center;
+  transition: opacity var(--t-toast-in) var(--ease-out-soft);
+}
+.fo-msg[data-empty] {
+  opacity: 0;
+}
+
+/* V4: red strane, ispod njega igrači. */
+.pk-card__list li.fo-team {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0.25rem 0.625rem;
+}
+.fo-team__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+}
+.fo-team__members {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0.25rem 2.375rem;
+  list-style: none;
+}
+.fo-team__members li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  font: 600 0.875rem/1.1 var(--font-sans);
+}
+.fo-team__members li[data-me] .pk-card__name {
+  color: var(--turn-active);
+}
+
+/* Remi: peta kolona za radnju. */
+.rm-row--end {
+  grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) 4rem auto;
+}
+.rm-row--end .fo-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Žandar (`RoundEndOverlay`): igrači ispod reda rezultata na kraju meča. */
+.roundend__row--offer {
+  align-items: center;
+}
+.roundend__who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.roundend__who .pk-avatar {
+  width: 2rem;
+  height: 2rem;
+}
+.roundend__offer {
+  display: flex;
+  margin-top: 0.25rem;
+}
+.roundend__team-members {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.125rem 0 0 0.75rem;
+  list-style: none;
+}
+.roundend__team-members li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+.roundend__team-members .pk-avatar {
+  width: 2rem;
+  height: 2rem;
+}
+.roundend__you {
+  flex: none;
+  color: var(--text-muted);
+}

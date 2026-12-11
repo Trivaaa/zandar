@@ -239,6 +239,8 @@ function rosterFor(playerCount: 2 | 3 | 4, longName: string | null, myTeam: 0 | 
     connectionStatus: "connected" as const,
     // Ti i drugi protivnik imaju nalog (crtež), ostali su gosti (slovo).
     avatar: i === 0 ? ("lisica" as const) : i === 2 ? ("sova" as const) : null,
+    // Sa crtežom ide profil — na kraju meča uz njega stoji „Dodaj".
+    profileId: i === 0 ? "uid-me" : i === 2 ? "uid-p2" : null,
   }));
 }
 

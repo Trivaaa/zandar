@@ -8,7 +8,8 @@ import { sr } from "@/lib/sr";
 
 /**
  * „Pozovi iz prijatelja" iz lobija (tabla P1, F1–F6). Nalog se provjerava tek
- * na dodir, ne pri svakom otvaranju sobe: gost → F5, nalog → lista prijatelja
+ * na dodir, ne pri svakom otvaranju sobe: bez nadimka → F5; nalog ili gost sa
+ * nadimkom (SPEC_PRIJATELJI_SA_STOLA R2) → lista prijatelja
  * (`InviteSheet`, čije je prazno stanje F6). Ni u jednom slučaju dugme ne vodi
  * u prazno — uvijek ostaje „Pošalji pozivnicu linkom".
  */
@@ -27,7 +28,7 @@ export function RoomInviteSheet({
   const entry = useAccountEntry(() => me.retry());
 
   if (me.status === "loading") return null;
-  if (me.status === "ready" && !me.me.anonymous) {
+  if (me.status === "ready" && me.me.nickname) {
     return <InviteSheet roomId={roomId} onShareLink={onShareLink} onClose={onClose} />;
   }
   return (

@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { Card, PublicPlayer } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { useFriendOffer } from "@/components/friends/FriendOffer";
 import { PlayingCard } from "@/components/felt/PlayingCard";
 import { Avatar } from "@/components/profile/Avatar";
 import { POKER_CATEGORY_LABEL, type HandSummary, type PotChip, type ShowdownRow } from "@/lib/pokerView";
@@ -293,6 +294,13 @@ export function MatchEndCard({
   onRematch: () => void;
   onLeave: () => void;
 }) {
+  const offer = useFriendOffer({
+    game: "poker",
+    mode,
+    players: rows.map((r) => playerOf(r.playerId)),
+    myPlayerId,
+    active: !abandoned,
+  });
   const winner = rows.find((r) => r.place === 1);
   const winnerName = winner ? playerOf(winner.playerId)?.displayName : undefined;
   const subtitle = abandoned
@@ -317,13 +325,19 @@ export function MatchEndCard({
                 {...(r.playerId === myPlayerId ? { "data-me": true } : {})}
               >
                 <span className="pk-card__pos">{r.place ? sr.poker.place(r.place) : "–"}</span>
-                <PokerAvatar player={player} />
-                <span className="pk-card__name">{player?.displayName ?? ""}</span>
+                {offer.avatar(player)}
+                <span className="fo-name">
+                  <span className="pk-card__name">{player?.displayName ?? ""}</span>
+                  {offer.sub(player)}
+                </span>
                 {r.playerId === myPlayerId ? <small>{sr.poker.you}</small> : null}
+                {/* V2: poker nema bodove na kraju — dugme stoji na mjestu broja. */}
+                {offer.action(player)}
               </li>
             );
           })}
         </ol>
+        {offer.status}
         {/* SPEC_STATISTIKA S3 — ispod rezultata, iznad dugmadi. */}
         {!abandoned ? <MatchStatsRow game="poker" /> : null}
         <div className="pk-card__actions">
@@ -346,6 +360,7 @@ export function MatchEndCard({
         {!abandoned ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
         {!abandoned && mode === "quick" ? <ResultReward /> : null}
       </div>
+      {offer.layer}
     </div>
   );
 }

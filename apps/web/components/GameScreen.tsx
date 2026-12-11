@@ -1014,6 +1014,8 @@ export function GameScreen({
             {...(onFindNewTable ? { onFindNewTable } : {})}
             {...(requestLeave ? { onLeave: requestLeave } : {})}
             appOffer={<AppOfferRow />}
+            myPlayerId={state.myPlayerId}
+            mode={isQuickPlay ? "quick" : isHost ? "host" : "guest"}
           />
         </div>
       )}

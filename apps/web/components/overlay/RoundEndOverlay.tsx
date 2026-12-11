@@ -10,6 +10,7 @@ import { sr } from "@/lib/sr";
 import { MatchStatsRow } from "@/components/MatchStatsRow";
 import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResultReward } from "@/components/ads/Rewards";
+import { useFriendOffer, type FriendOffer } from "@/components/friends/FriendOffer";
 
 export type RoundEndOverlayProps = {
   phase: "hand_finished" | "match_finished";
@@ -31,6 +32,10 @@ export type RoundEndOverlayProps = {
   onLeave?: () => void;
   /** match_finished only: tih red ispod glavnih radnji. */
   appOffer?: ReactNode;
+  /** SPEC_PRIJATELJI_SA_STOLA R3: bez njega (pregledi) nema „Dodaj". */
+  myPlayerId?: string | undefined;
+  /** Analitika `friend_offer_viewed`: brza igra ili privatni sto. */
+  mode?: "quick" | "host" | "guest" | undefined;
   className?: string | undefined;
 };
 
@@ -49,10 +54,25 @@ export function RoundEndOverlay({
   onFindNewTable,
   onLeave,
   appOffer,
+  myPlayerId,
+  mode = "quick",
   className = "",
 }: RoundEndOverlayProps) {
   const piles = pilesOf(players);
   const isMatch = phase === "match_finished";
+  const offer = useFriendOffer({
+    game: "zandar",
+    mode,
+    players,
+    myPlayerId: myPlayerId ?? "",
+    active: isMatch && myPlayerId !== undefined,
+  });
+  // V4: na kraju meča tim dobija svoje igrače ispod reda; 2P/3P red je igrač.
+  const showPlayers = isMatch && myPlayerId !== undefined;
+  const membersOf = (pileId: string) =>
+    [...players]
+      .sort((a, b) => a.seatIndex - b.seatIndex)
+      .filter((p) => (pileId.startsWith("team-") ? `team-${p.teamId}` === pileId : p.id === pileId));
   const remaining = useCountdown(isMatch ? undefined : nextHandAt, 30);
   const auto = isMatch ? null : nextHandText(nextHandAt, remaining, sr.end.nextHand);
   const labelOf = (id?: string) => piles.find((p) => p.id === id)?.label ?? sr.score.nobody;
@@ -96,14 +116,23 @@ export function RoundEndOverlay({
             <span className="roundend__head-hand">{sr.end.colHand}</span>
             <span className="roundend__head-total">{sr.end.colTotal}</span>
           </div>
-          {piles.map((pile) => (
-            <div key={pile.id} className="roundend__row" data-pile-id={pile.id}>
+          {piles.map((pile) => {
+            const members = showPlayers ? membersOf(pile.id) : [];
+            const teamed = pile.id.startsWith("team-");
+            const solo = showPlayers && !teamed ? members[0] : undefined;
+            return (
+            <div key={pile.id} className="roundend__group">
+            <div className={`roundend__row ${solo ? "roundend__row--offer" : ""}`} data-pile-id={pile.id}>
+              {solo ? (
+                <SoloPile player={solo} me={solo.id === myPlayerId} offer={offer} />
+              ) : (
               <span className="roundend__pile">
                 <span className="font-sans text-base">{pile.label}</span>
-                {pile.sub ? (
+                {pile.sub && !(showPlayers && teamed) ? (
                   <span className="roundend__members font-sans text-sm">{pile.sub}</span>
                 ) : null}
               </span>
+              )}
               <span className="roundend__value font-display text-num-sm">
                 +{handScore.pointsByPile[pile.id] ?? 0}
               </span>
@@ -111,7 +140,24 @@ export function RoundEndOverlay({
                 {matchScore[pile.id] ?? 0} / {targetScore}
               </span>
             </div>
-          ))}
+            {showPlayers && teamed ? (
+              <ul className="roundend__team-members">
+                {members.map((p) => (
+                  <li key={p.id}>
+                    {offer.avatar(p)}
+                    <span className="fo-name">
+                      <span className="font-sans text-base">{p.displayName}</span>
+                      {offer.sub(p)}
+                    </span>
+                    {p.id === myPlayerId ? <small className="roundend__you font-sans text-sm">{sr.poker.you}</small> : null}
+                    {offer.action(p)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            </div>
+            );
+          })}
         </section>
 
         {/* Razrada: ODAKLE su poeni iz bloka iznad. Podatak postoji u
@@ -171,6 +217,7 @@ export function RoundEndOverlay({
         </section>
       </div>
 
+      {isMatch ? offer.status : null}
       {/* SPEC_STATISTIKA S3 — ispod rezultata, iznad dugmadi; samo kraj meča. */}
       {isMatch ? <MatchStatsRow game="zandar" /> : null}
 
@@ -216,6 +263,25 @@ export function RoundEndOverlay({
           </button>
         ) : null}
       </div>
+      {offer.layer}
     </div>
+  );
+}
+
+/** 2P/3P: red pila je igrač — slika, ime i radnja ispod imena (V1). */
+function SoloPile({ player, me, offer }: { player: PublicPlayer; me: boolean; offer: FriendOffer }) {
+  const action = offer.action(player);
+  return (
+    <span className="roundend__pile">
+      <span className="roundend__who">
+        {offer.avatar(player)}
+        <span className="fo-name">
+          <span className="font-sans text-base">{player.displayName}</span>
+          {offer.sub(player)}
+        </span>
+        {me ? <small className="roundend__you font-sans text-sm">{sr.poker.you}</small> : null}
+      </span>
+      {action ? <span className="roundend__offer">{action}</span> : null}
+    </span>
   );
 }

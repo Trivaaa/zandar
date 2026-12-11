@@ -4,6 +4,7 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { PublicPlayer, RemiGamePayload } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { useFriendOffer } from "@/components/friends/FriendOffer";
 import { PokerAvatar } from "@/components/poker/PokerParts";
 import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResultReward } from "@/components/ads/Rewards";
@@ -293,6 +294,13 @@ export function RemiMatchEnd({
   onLeave: () => void;
   onTable: () => void;
 }) {
+  const offer = useFriendOffer({
+    game: "remi",
+    mode,
+    players: state.placements.map((p) => playerOf(p.playerId)),
+    myPlayerId: state.myPlayerId,
+    active: true,
+  });
   const winners = state.placements.filter((p) => p.place === 1);
   const won = winners.some((p) => p.playerId === state.myPlayerId);
   const title = won ? sr.remi.end.win : sr.remi.end.lose(winners.map((p) => nameFor(state, playerOf, p.playerId)).join(", "));
@@ -304,12 +312,17 @@ export function RemiMatchEnd({
           {state.placements.map((p) => (
             <div key={p.playerId} className="rm-row rm-row--end" data-me={p.playerId === state.myPlayerId ? "" : undefined}>
               <span className="rm-row__place">{p.place}.</span>
-              <PokerAvatar player={playerOf(p.playerId)} />
-              <b>{nameFor(state, playerOf, p.playerId)}</b>
+              {offer.avatar(playerOf(p.playerId))}
+              <span className="fo-name">
+                <b>{nameFor(state, playerOf, p.playerId)}</b>
+                {offer.sub(playerOf(p.playerId))}
+              </span>
               <span className="rm-row__sum">{signed(p.score)}</span>
+              {offer.action(playerOf(p.playerId)) ?? <span />}
             </div>
           ))}
         </div>
+        {offer.status}
         <MatchStatsRow game="remi" />
         <div className="pk-card__actions rm-actions">
           <button type="button" className="pk-card__secondary" onClick={onLeave}>
@@ -333,6 +346,7 @@ export function RemiMatchEnd({
         <PushPrompt context="match_end" className="pushprompt--end" />
         <ResultReward />
       </div>
+      {offer.layer}
     </div>
   );
 }

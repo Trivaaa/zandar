@@ -2,10 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { GameId, PlayerStats, ProfileAvatar, SharedStats } from "@zandar/shared-types";
+import type {
+  GameId,
+  PlayerActionSource,
+  PlayerStats,
+  ProfileAvatar,
+  ProfileClaimSource,
+  SharedStats,
+} from "@zandar/shared-types";
 
 import { authHeaders } from "@/lib/auth";
-import { resolveApiBase } from "@/lib/platform";
+import { getGuestId } from "@/lib/guestId";
+import { analyticsPlatform, resolveApiBase } from "@/lib/platform";
 
 /** Odgovor `GET /api/me` (apps/server/src/profile/routes.ts). */
 export type Me = {
@@ -103,10 +111,20 @@ export type SaveNicknameResult =
   | { ok: false; code: "locked"; allowedAt: number }
   | { ok: false; code: "invalid" | "blocked" | "error" };
 
-export async function saveNickname(nickname: string): Promise<SaveNicknameResult> {
-  const res = await authed("/api/me/nickname", { method: "PUT", body: JSON.stringify({ nickname }) });
+/** `from` (R0 `profile_claimed`): gdje je igrač prvi put uzeo nadimak. */
+export async function saveNickname(nickname: string, from?: ProfileClaimSource): Promise<SaveNicknameResult> {
+  const started = session;
+  const res = await authed("/api/me/nickname", {
+    method: "PUT",
+    body: JSON.stringify({ nickname, ...(from ? { from } : {}), guestId: getGuestId(), platform: analyticsPlatform }),
+  });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (res.ok) return { ok: true, me: body as unknown as Me };
+  if (res.ok) {
+    const me = body as unknown as Me;
+    // Gost koji je upravo uzeo nadimak (R4) odmah se vidi kao profil svuda.
+    if (session === started) cachedMe = me;
+    return { ok: true, me };
+  }
   if (res.status === 409) {
     return { ok: false, code: "taken", suggestions: (body.suggestions as string[] | undefined) ?? [] };
   }
@@ -118,14 +136,31 @@ export async function saveNickname(nickname: string): Promise<SaveNicknameResult
 
 /**
  * T6: posle prijave na postojeći nalog — obriši gosta koji je ostao na ovom
- * uređaju. Token je GOSTOV (zapamćen prije prijave), ne trenutni. Ne baca:
- * ako ne uspije, gost ostaje siroče, a igrač to ne treba da vidi.
+ * uređaju. Token je GOSTOV (zapamćen prije prijave), ne trenutni. Sa tokenom
+ * NALOGA server prije brisanja prebaci prijatelje gosta na nalog
+ * (SPEC_PRIJATELJI_SA_STOLA R6). Ne baca: ako ne uspije, gost ostaje
+ * siroče, a igrač to ne treba da vidi.
  */
 export async function abandonGuest(guestToken: string): Promise<void> {
+  const accountToken = (await authHeaders()).Authorization?.replace(/^Bearer /, "");
   await fetch(`${API_BASE}/api/me/abandon`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${guestToken}` },
+    headers: {
+      Authorization: `Bearer ${guestToken}`,
+      ...(accountToken ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(accountToken ? { body: JSON.stringify({ accountToken }) } : {}),
   }).catch(() => undefined);
+}
+
+/**
+ * R8: gost briše profil (nadimak, avatar, prijatelje) i ostaje gost. Vraća
+ * svjež profil; baca na neuspjeh.
+ */
+export async function deleteGuestProfile(): Promise<Me> {
+  const res = await authed("/api/me/profile", { method: "DELETE" });
+  if (!res.ok) throw new Error(`profile_delete_${res.status}`);
+  return (await res.json()) as Me;
 }
 
 /** Odgovor `GET /api/profiles/:id` — samo javno lice (G4). */
@@ -148,10 +183,11 @@ export async function fetchPublicProfile(profileId: string, roomId?: string): Pr
   return (await res.json()) as PublicProfile;
 }
 
-/** §6.9 Blokiraj (`true`) / Odblokiraj (`false`). Baca na neuspjeh. */
-export async function setBlocked(profileId: string, blocked: boolean): Promise<void> {
+/** §6.9 Blokiraj (`true`) / Odblokiraj (`false`). Baca na neuspjeh. `source` = R0 analitika. */
+export async function setBlocked(profileId: string, blocked: boolean, source: PlayerActionSource = "unknown"): Promise<void> {
   const res = await authed(`/api/blocks/${encodeURIComponent(profileId)}`, {
     method: blocked ? "POST" : "DELETE",
+    ...(blocked ? { body: JSON.stringify({ source, guestId: getGuestId(), platform: analyticsPlatform }) } : {}),
   });
   if (res.status !== 204) throw new Error(`block_${res.status}`);
 }
@@ -160,8 +196,11 @@ export const REPORT_REASONS = ["nickname", "impersonation", "harassment", "other
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /** §6.9 Prijava igrača. Baca na neuspjeh. */
-export async function reportPlayer(profileId: string, reason: ReportReason): Promise<void> {
-  const res = await authed("/api/reports", { method: "POST", body: JSON.stringify({ profileId, reason }) });
+export async function reportPlayer(profileId: string, reason: ReportReason, source: PlayerActionSource = "unknown"): Promise<void> {
+  const res = await authed("/api/reports", {
+    method: "POST",
+    body: JSON.stringify({ profileId, reason, source, guestId: getGuestId(), platform: analyticsPlatform }),
+  });
   if (res.status !== 204) throw new Error(`report_${res.status}`);
 }
 

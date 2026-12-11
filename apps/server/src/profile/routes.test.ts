@@ -492,3 +492,17 @@ test("R0 player_blocked / player_reported: izvor i registracija", async () => {
     ["guest-2", "player_reported", { source: "unknown", registered: true }],
   ]);
 });
+
+test("R3 /api/relations: odnos prema više igrača, iz ugla gledaoca, najviše 8", async () => {
+  const { app, as, store, setNick } = setup();
+  await setNick("user:u1", "Marko");
+  await setNick("user:u2", "Ana");
+  await setNick("anon:g1", "Dule");
+  await store.setRequest("g1", "u1", true);
+  await store.setBlock("u2", "g1", true); // Ana blokirala gosta — gost to ne vidi
+  const res = await app.inject({ method: "GET", url: "/api/relations?ids=MARKO,ana,dule,nepostoji", headers: as("anon:g1") });
+  assert.deepEqual(res.json(), { relations: { marko: "outgoing", ana: "none", dule: "self" } });
+  const ana = await app.inject({ method: "GET", url: "/api/relations?ids=dule", headers: as("user:u2") });
+  assert.deepEqual(ana.json(), { relations: { dule: "blocked" } });
+  assert.equal((await app.inject({ method: "GET", url: "/api/relations?ids=marko" })).statusCode, 401);
+});

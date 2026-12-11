@@ -8,7 +8,9 @@ import { GAME_IDS, type GameId, type ProfileAvatar } from "@zandar/shared-types"
 
 import { useAccountEntry } from "@/components/account/AccountEntry";
 import { VerifyEmailSheet } from "@/components/account/AccountSheets";
-import { RetryIcon, WarningIcon } from "@/components/icons";
+import { RetryIcon, TrashIcon, WarningIcon } from "@/components/icons";
+import { SaveProfileStrip } from "@/components/friends/SaveProfileStrip";
+import { Sheet } from "@/components/sheet/Sheet";
 import { TabBar } from "@/components/nav/TabBar";
 import { AccountProfileError } from "@/components/profile/AccountProfile";
 import { GameSettingsSheet } from "@/components/profile/GameSettingsSheet";
@@ -23,18 +25,23 @@ import {
 import { AvatarSheet, IdentitySheet } from "@/components/profile/ProfileSheets";
 import { StatsCard, type StatsCardState } from "@/components/profile/StatsCard";
 import { currentAccount, refreshAccount, resendVerification, type AccountInfo } from "@/lib/account";
-import { fetchFriends, peekFriends } from "@/lib/friends";
+import { fetchFriends, forgetFriends, peekFriends } from "@/lib/friends";
 import { GAMES, homeLayout, type GameConfig } from "@/lib/games";
 import { useHomeHistory } from "@/lib/homePrefs";
 import { usePlayerName } from "@/lib/playerName";
 import { mostPlayedGame, profileGames, shortEmail } from "@/lib/profileView";
-import { saveAvatar, useMe } from "@/lib/profile";
+import { deleteGuestProfile, saveAvatar, useMe } from "@/lib/profile";
 import { namePath, profileStartPath } from "@/lib/routes";
 import { sr } from "@/lib/sr";
 import { track } from "@/lib/track";
 import { useQueryParam } from "@/lib/useQuery";
 
-type ProfileSheet = { kind: "identity" } | { kind: "avatar" } | { kind: "game"; game: GameConfig } | null;
+type ProfileSheet =
+  | { kind: "identity" }
+  | { kind: "avatar" }
+  | { kind: "game"; game: GameConfig }
+  | { kind: "delete" }
+  | null;
 
 /**
  * Tab Profil (SPEC_PROFIL_POSTAVKE v0.3, A1/A2): ko si, šta igraš i kako.
@@ -69,6 +76,11 @@ export function ProfileScreen() {
   // prijavljenom igraču — zato neutralni skeleton.
   const unknown = me.status !== "ready" && account === undefined;
   const accountReady = isAccount && me.status === "ready" && !!me.me.nickname;
+  // SPEC_PRIJATELJI_SA_STOLA R5c: gost sa nadimkom ima profil samo na ovom telefonu.
+  const guestNickname = !isAccount && me.status === "ready" && me.me.anonymous ? me.me.nickname : null;
+  const hasProfile = accountReady || guestNickname !== null;
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
     if (me.status === "ready" && !me.me.anonymous && !me.me.nickname) router.replace("/nalog/nadimak");
@@ -85,7 +97,7 @@ export function ProfileScreen() {
   }, []);
 
   useEffect(() => {
-    if (!accountReady) return;
+    if (!hasProfile) return;
     let alive = true;
     void fetchFriends().then(
       (d) => alive && setFriends(d.friends.length),
@@ -94,7 +106,7 @@ export function ProfileScreen() {
     return () => {
       alive = false;
     };
-  }, [accountReady]);
+  }, [hasProfile]);
 
   const layout = useMemo(() => homeLayout(GAMES, history), [history]);
   const games = useMemo(() => profileGames(layout, history), [layout, history]);
@@ -134,7 +146,7 @@ export function ProfileScreen() {
     <StatTiles
       matches={matches}
       mostPlayed={most ? sr.games[most].name : null}
-      friends={isAccount ? friends : null}
+      friends={hasProfile ? friends : null}
     />
   );
   const playerStats = me.status === "ready" ? me.me.stats : undefined;
@@ -198,15 +210,37 @@ export function ProfileScreen() {
           : { status: "loading" };
     body = (
       <>
-        <IdentityCard
-          name={name ?? sr.profile.guestNoName}
-          avatar={null}
-          // Bez upisanog imena ime je već „Gost" — oznaka bi ga ponovila.
-          guest={name !== null}
-          meta={meta}
-          label={sr.profile.editName}
-          onEdit={() => router.push(namePath("home"))}
-        />
+        {guestNickname !== null && friends !== null ? (
+          <SaveProfileStrip
+            guest
+            friends={friends}
+            onSave={() => {
+              track("account_cta_tapped", { action: "register", from: "profile_card" });
+              entry.openRegister();
+            }}
+          />
+        ) : null}
+        {guestNickname !== null && me.status === "ready" ? (
+          // R5c: nadimak i slika; nadimak gosta se ne mijenja (bez naloga), slika da.
+          <IdentityCard
+            name={guestNickname}
+            avatar={me.me.avatar}
+            guest={false}
+            meta={{ status: "ready", text: sr.friends.guestProfileLine }}
+            label={sr.profile.editIdentity}
+            onEdit={() => setSheet({ kind: "avatar" })}
+          />
+        ) : (
+          <IdentityCard
+            name={name ?? sr.profile.guestNoName}
+            avatar={null}
+            // Bez upisanog imena ime je već „Gost" — oznaka bi ga ponovila.
+            guest={name !== null}
+            meta={meta}
+            label={sr.profile.editName}
+            onEdit={() => router.push(namePath("home"))}
+          />
+        )}
         {stats}
         <SaveProgressCard
           onRegister={() => {
@@ -220,8 +254,32 @@ export function ProfileScreen() {
         />
         {statsCard}
         {myGames}
+        {guestNickname !== null ? (
+          // R8: gost briše profil i ostaje gost.
+          <button type="button" className="profile__delete" onClick={() => setSheet({ kind: "delete" })}>
+            <TrashIcon className="profile__delete-icon" />
+            {sr.friends.deleteProfile}
+          </button>
+        ) : null}
       </>
     );
+  }
+
+  async function deleteProfile() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      const next = await deleteGuestProfile();
+      forgetFriends();
+      setFriends(null);
+      setSheet(null);
+      me.update(next);
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -261,6 +319,26 @@ export function ProfileScreen() {
       ) : null}
       {sheet?.kind === "avatar" && me.status === "ready" ? (
         <AvatarSheet current={me.me.avatar} onSave={(a) => void changeAvatar(a)} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet?.kind === "delete" && guestNickname !== null ? (
+        <Sheet title={sr.friends.deleteTitle} closeLabel={sr.friends.deleteCancel} onClose={() => setSheet(null)}>
+          <p className="sheet__note">{sr.friends.deleteBody(guestNickname, friends ?? 0)}</p>
+          <p className="sheet__note sheet__note--muted">{sr.friends.deleteNote}</p>
+          <button
+            type="button"
+            className="home__cta sheet__btn profile__delete-confirm"
+            disabled={deleting}
+            aria-busy={deleting}
+            onClick={() => void deleteProfile()}
+          >
+            {sr.friends.deleteProfile}
+          </button>
+          {deleteError ? (
+            <p className="sheet__note" role="alert">
+              {sr.friends.deleteError}
+            </p>
+          ) : null}
+        </Sheet>
       ) : null}
       {sheet?.kind === "game" ? (
         <GameSettingsSheet

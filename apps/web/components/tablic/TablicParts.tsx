@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import type { Card, PublicPlayer, TablicHandResult, TablicPlacement, TablicRules } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { OfferSides, useFriendOffer } from "@/components/friends/FriendOffer";
 import { PlayingCard } from "@/components/felt/PlayingCard";
-import { PokerAvatar } from "@/components/poker/PokerParts";
 import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResultReward } from "@/components/ads/Rewards";
 import { nextHandText } from "@/lib/nextHand";
@@ -379,6 +379,7 @@ export function TablicTableSheet({
 export function TablicMatchEnd({
   placements,
   mySideId,
+  myPlayerId,
   myLabel,
   otherLabel,
   score,
@@ -394,6 +395,7 @@ export function TablicMatchEnd({
 }: {
   placements: readonly TablicPlacement[];
   mySideId: string | null;
+  myPlayerId: string;
   myLabel: string;
   otherLabel: string;
   score: [number, number];
@@ -407,6 +409,13 @@ export function TablicMatchEnd({
   onLeave: () => void;
   onTable: () => void;
 }) {
+  const offer = useFriendOffer({
+    game: "tablic",
+    mode,
+    players: placements.flatMap((p) => p.playerIds.map(playerOf)),
+    myPlayerId,
+    active: !abandoned,
+  });
   const winner = placements.find((p) => p.place === 1);
   const won = winner?.sideId === mySideId;
   const title = abandoned ? sr.tablic.end.abandoned : won ? sr.tablic.end.win : sr.tablic.end.lose;
@@ -414,17 +423,26 @@ export function TablicMatchEnd({
     <div className="pk-card-scrim">
       <div className="pk-card bl-end" role="dialog" aria-modal="true" aria-label={title}>
         <h3 data-won={(!abandoned && won) || undefined}>{title}</h3>
-        {!abandoned && winner ? (
-          <div className="bl-end__pair">
-            {winner.playerIds.map((id) => (
-              <PokerAvatar key={id} player={playerOf(id)} />
-            ))}
-          </div>
-        ) : null}
-        <p className="bl-end__score">
-          <span className="tb-mi">{myLabel}</span> {score[0]} : {score[1]} <span className="tb-vi">{otherLabel}</span>
-        </p>
-        {!abandoned ? <p>{line}</p> : null}
+        {abandoned ? (
+          <p className="bl-end__score">
+            <span className="tb-mi">{myLabel}</span> {score[0]} : {score[1]} <span className="tb-vi">{otherLabel}</span>
+          </p>
+        ) : (
+          <>
+            <p>{line}</p>
+            {/* V4: strana sa bodovima, ispod nje igrači (1 na 1: običan red). */}
+            <OfferSides
+              sides={placements.map((p) => ({ key: p.sideId, place: p.place, score: p.score, playerIds: p.playerIds }))}
+              myPlayerId={myPlayerId}
+              playerOf={playerOf}
+              offer={offer}
+              labelOf={(side) =>
+                side.key === mySideId ? <span className="tb-mi">{myLabel}</span> : <span className="tb-vi">{otherLabel}</span>
+              }
+            />
+            {offer.status}
+          </>
+        )}
         {!abandoned ? <MatchStatsRow game="tablic" /> : null}
         <div className="pk-card__actions">
           {mode === "quick" ? (
@@ -450,6 +468,7 @@ export function TablicMatchEnd({
         {!abandoned ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
         {!abandoned && mode === "quick" ? <ResultReward /> : null}
       </div>
+      {offer.layer}
     </div>
   );
 }

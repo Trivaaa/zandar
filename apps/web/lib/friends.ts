@@ -1,8 +1,10 @@
 "use client";
 
-import type { ProfileAvatar } from "@zandar/shared-types";
+import type { FriendRequestSource, GameId, ProfileAvatar } from "@zandar/shared-types";
 
 import { getAuthInstance } from "@/lib/auth";
+import { getGuestId } from "@/lib/guestId";
+import { analyticsPlatform } from "@/lib/platform";
 import { authed, fetchMe, peekMe } from "@/lib/profile";
 
 /** Odnos iz ugla gledaoca (apps/server/src/profile/friends.ts). */
@@ -16,7 +18,11 @@ async function json<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type FriendsData = { friends: FriendEntry[]; incoming: FriendEntry[] };
+/** R14 „Nedavno za stolom": igra i kad, uz odnos (`none` = Dodaj, `outgoing` = Poslato). */
+export type RecentEntry = FriendEntry & { game: GameId; at: number; relation: "none" | "outgoing" };
+
+/** `recent` od SPEC_PRIJATELJI_SA_STOLA; stariji server ga ne šalje. */
+export type FriendsData = { friends: FriendEntry[]; incoming: FriendEntry[]; recent?: RecentEntry[] };
 
 /**
  * Zadnja lista u ovoj sesiji, vezana za `uid` — povratak na tab je pokaže
@@ -24,6 +30,11 @@ export type FriendsData = { friends: FriendEntry[]; incoming: FriendEntry[] };
  * `peekMe`) nikad ne vidi tuđu listu.
  */
 let cachedFriends: { uid: string; data: FriendsData } | null = null;
+
+/** R8: poslije brisanja profila gosta lista više ne važi. */
+export function forgetFriends(): void {
+  cachedFriends = null;
+}
 
 export function peekFriends(): FriendsData | null {
   const me = peekMe();
@@ -42,8 +53,9 @@ let prefetched = false;
 
 /**
  * Tiho učitavanje profila i liste prijatelja (jednom po sesiji), da prvi
- * ulazak u Prijatelji ne čeka mrežu. Samo za POSTOJEĆI nalog sa nadimkom:
- * nikad ne pravi gosta (`authed` bi ga napravio) i ne šalje ništa za gosta.
+ * ulazak u Prijatelji ne čeka mrežu. Samo za POSTOJEĆEG igrača sa nadimkom
+ * (nalog ili gost, SPEC_PRIJATELJI_SA_STOLA R2): nikad ne pravi gosta
+ * (`authed` bi ga napravio).
  */
 export async function prefetchFriends(): Promise<void> {
   if (prefetched) return;
@@ -53,9 +65,9 @@ export async function prefetchFriends(): Promise<void> {
     if (!auth) return;
     await auth.authStateReady();
     const user = auth.currentUser;
-    if (!user || user.isAnonymous) return;
+    if (!user) return;
     const me = await fetchMe();
-    if (me.anonymous || !me.nickname) return;
+    if (!me.nickname) return;
     await fetchFriends();
   } catch {
     // Samo ubrzanje: ekran ionako učitava sam.
@@ -70,13 +82,36 @@ export async function searchPlayers(q: string, signal?: AbortSignal): Promise<Se
 
 const id = (profileId: string) => encodeURIComponent(profileId);
 
-export async function sendFriendRequest(profileId: string): Promise<Relation> {
-  const res = await authed("/api/friend-requests", { method: "POST", body: JSON.stringify({ profileId }) });
+/** Ko šalje (analitika, R0) — server ga ne čuva, samo pripisuje događaj. */
+function identity() {
+  return { guestId: getGuestId(), platform: analyticsPlatform };
+}
+
+/** `source`/`game` (R0): odakle je zahtjev poslat; server ih čuva na zahtjevu. */
+export async function sendFriendRequest(
+  profileId: string,
+  from: { source: FriendRequestSource; game?: GameId },
+): Promise<Relation> {
+  const res = await authed("/api/friend-requests", {
+    method: "POST",
+    body: JSON.stringify({ profileId, ...from, ...identity() }),
+  });
   return (await json<{ relation: Relation }>(res)).relation;
 }
 
 export async function acceptFriendRequest(profileId: string): Promise<Relation> {
-  return (await json<{ relation: Relation }>(await authed(`/api/friend-requests/${id(profileId)}/accept`, { method: "POST" }))).relation;
+  return (
+    await json<{ relation: Relation }>(
+      await authed(`/api/friend-requests/${id(profileId)}/accept`, { method: "POST", body: JSON.stringify(identity()) }),
+    )
+  ).relation;
+}
+
+/** R3: odnos prema igračima sa kraja partije, jednim pozivom (najviše 8). */
+export async function fetchRelations(profileIds: readonly string[]): Promise<Record<string, Relation>> {
+  if (profileIds.length === 0) return {};
+  const res = await authed(`/api/relations?ids=${profileIds.slice(0, 8).map(encodeURIComponent).join(",")}`);
+  return (await json<{ relations: Record<string, Relation> }>(res)).relations;
 }
 
 export async function declineFriendRequest(profileId: string): Promise<Relation> {

@@ -15,7 +15,8 @@ import { getSocket } from "@/lib/socket";
  *
  * Jedna pretplata za cijelu aplikaciju (ne po ekranu), ponovljena na svako
  * (ponovno) spajanje socketa — server je ne pamti preko prekida veze. Zadnje
- * vrijednosti se pamte, pa novi ekran odmah ima broj. Gost se ne pretplaćuje.
+ * vrijednosti se pamte, pa novi ekran odmah ima broj. I gost se pretplaćuje
+ * (SPEC_PRIJATELJI_SA_STOLA R5): gost sa nadimkom ima zahtjeve i pozive.
  */
 
 /** E4: ono što pozvani vidi (apps/server/src/profile/invites.ts). */
@@ -30,6 +31,8 @@ export type InviteNotice = {
 };
 
 let started = false;
+/** `uid` zadnje pretplate — drugi igrač na uređaju (prijava, odjava) briše stare brojeve. */
+let subscribedUid: string | null = null;
 let friendCount = 0;
 let invites: InviteNotice[] = [];
 /** „Ne sada" (E4): server ponovo javlja važeće pozive pri svakoj pretplati — ovi se ne vraćaju. */
@@ -38,17 +41,19 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
 /**
- * (Ponovna) pretplata. Gost šalje token gosta — server tada izbacuje socket iz
- * kanala prethodnog naloga (odjava, brisanje), pa ne stižu tuđi događaji.
+ * (Ponovna) pretplata. Svaki igrač (i gost) šalje svoj token — server tada
+ * izbacuje socket iz kanala prethodnog igrača (odjava, brisanje), pa ne
+ * stižu tuđi događaji, a ovdje se brišu tuđi brojevi.
  */
 async function subscribe(): Promise<void> {
   const account = await currentAccount();
   if (!account) return;
-  if (account.anonymous && (friendCount !== 0 || invites.length > 0)) {
+  if (subscribedUid !== account.uid && (friendCount !== 0 || invites.length > 0)) {
     friendCount = 0;
     invites = [];
     notify();
   }
+  subscribedUid = account.uid;
   const idToken = await getIdToken();
   if (idToken) getSocket().emit("user:subscribe", { idToken });
 }

@@ -17,14 +17,17 @@ export default function FriendsPage() {
 }
 
 /**
- * Tab Prijatelji: gost → F1 (zašto nalog); nalog → lista (§6.6). Nalog bez
- * nadimka je nedovršen (Q10) — kao i Profil, vraća ga na A5.
+ * Tab Prijatelji: nalog i gost sa nadimkom → lista (§6.6, R5b; gost uz traku
+ * R7); gost bez nadimka → R5a (izaberi nadimak). Nalog bez nadimka je
+ * nedovršen (Q10) — kao i Profil, vraća ga na A5.
  */
 function FriendsScreen() {
   const router = useRouter();
   const me = useMe();
   const entry = useAccountEntry(() => me.retry());
   const account = me.status === "ready" && !me.me.anonymous;
+  // SPEC_PRIJATELJI_SA_STOLA R2/R5b: gost sa nadimkom ima listu kao nalog.
+  const guestWithProfile = me.status === "ready" && me.me.anonymous && !!me.me.nickname;
 
   useEffect(() => {
     if (me.status === "ready" && !me.me.anonymous && !me.me.nickname) router.replace("/nalog/nadimak");
@@ -38,8 +41,10 @@ function FriendsScreen() {
         </div>
       ) : account ? (
         <FriendsList />
+      ) : guestWithProfile ? (
+        <FriendsList guest onSaveProfile={entry.openRegister} />
       ) : (
-        <FriendsGuest onRegister={entry.openRegister} onLogin={entry.openLogin} />
+        <FriendsGuest onLogin={entry.openLogin} onNickname={me.update} />
       )}
       <TabBar />
       {entry.sheet}

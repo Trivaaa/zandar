@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 
+import type { FriendRequestSource, PlayerActionSource } from "@zandar/shared-types";
+
 import { GuestCard } from "@/components/profile/GuestCard";
 import { OtherProfileSheet } from "@/components/profile/OtherProfileSheet";
 import { Sheet } from "@/components/sheet/Sheet";
-import { currentAccount } from "@/lib/account";
 import {
   acceptFriendRequest,
   cancelFriendRequest,
@@ -14,6 +15,8 @@ import {
   sendFriendRequest,
 } from "@/lib/friends";
 import {
+  fetchMe,
+  peekMe,
   REPORT_REASONS,
   reportPlayer,
   setBlocked,
@@ -38,8 +41,9 @@ type Step =
  * profil sa radnjama prema odnosu (F2–F6); svako bez naloga → mali oblačić
  * (T3). Odluka je SAMO po `profileId` — gost i bot su `null` i izgledaju isto.
  *
- * Gost koji gleda profil nema radnje prijateljstva (prijatelji su za
- * naloge) ni blokadu — samo prijavu (§6.9, uvredljiv nadimak vidi i on).
+ * Gledalac bez profila (gost bez nadimka) nema radnje prijateljstva ni
+ * blokadu — samo prijavu (§6.9, uvredljiv nadimak vidi i on). Od
+ * SPEC_PRIJATELJI_SA_STOLA R2 gost SA nadimkom ima sve kao nalog.
  */
 export function usePlayerInfo(
   onChanged?: () => void,
@@ -47,6 +51,8 @@ export function usePlayerInfo(
   onInvite?: (profile: PublicProfile) => void,
   /** SPEC_STATISTIKA v0.3: privatni sto — igrači za njim vide statistiku jedan drugom. */
   privateRoomId?: string,
+  /** R0: odakle je zahtjev / blokada (analitika). */
+  sources: { request: FriendRequestSource; action: PlayerActionSource } = { request: "table", action: "table" },
 ): {
   open: (player: { displayName: string; profileId?: string | null }, anchor: DOMRect) => void;
   layer: ReactNode;
@@ -114,7 +120,7 @@ export function usePlayerInfo(
       return (
         <>
           <p className="other-profile__relation">{sr.otherProfile.blocked}</p>
-          {primary(sr.otherProfile.unblock, () => void run(() => setBlocked(id, false)))}
+          {primary(sr.otherProfile.unblock, () => void run(() => setBlocked(id, false, sources.action)))}
           {errorLine}
         </>
       );
@@ -155,7 +161,7 @@ export function usePlayerInfo(
         );
         break;
       default:
-        body = primary(sr.otherProfile.addFriend, () => void run(() => sendFriendRequest(id)));
+        body = primary(sr.otherProfile.addFriend, () => void run(() => sendFriendRequest(id, { source: sources.request })));
     }
     return (
       <>
@@ -209,7 +215,7 @@ export function usePlayerInfo(
           className="acct__danger sheet__btn"
           disabled={busy}
           aria-busy={busy}
-          onClick={() => void run(() => setBlocked(profile.profileId, true))}
+          onClick={() => void run(() => setBlocked(profile.profileId, true, sources.action))}
         >
           {sr.otherProfile.block}
         </button>
@@ -251,7 +257,7 @@ export function usePlayerInfo(
           className="home__cta sheet__btn"
           disabled={!reason || busy}
           aria-busy={busy}
-          onClick={() => reason && void run(() => reportPlayer(profile.profileId, reason), { kind: "thanks" })}
+          onClick={() => reason && void run(() => reportPlayer(profile.profileId, reason, sources.action), { kind: "thanks" })}
         >
           {sr.otherProfile.sendReport}
         </button>
@@ -270,10 +276,13 @@ export function usePlayerInfo(
     open: (player, anchor) => {
       setStep({ kind: "profile" });
       const profileId = player.profileId ?? null;
-      // Ko gleda (gost ili nalog) određuje radnje — lokalno, bez servera.
-      void currentAccount().then((a) =>
-        setTapped({ name: player.displayName, profileId, anchor, viewerIsGuest: a?.anonymous ?? true }),
-      );
+      // Ko gleda (sa profilom ili bez) određuje radnje. Profil je obično već
+      // u kešu sesije; bez njega (greška mreže) — samo prijava.
+      const show = (hasProfile: boolean) =>
+        setTapped({ name: player.displayName, profileId, anchor, viewerIsGuest: !hasProfile });
+      const cached = peekMe();
+      if (cached) show(Boolean(cached.nickname));
+      else void fetchMe().then((me) => show(Boolean(me.nickname)), () => show(false));
     },
     layer,
   };

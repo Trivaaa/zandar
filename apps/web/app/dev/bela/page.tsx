@@ -60,7 +60,8 @@ function players(away?: string): PublicPlayer[] {
     isHost: i === 0,
     connectionStatus: `p${i}` === away ? "reconnecting" : "connected",
     avatar: (["sova", null, "lisica", null] as const)[i] ?? null,
-    profileId: null,
+    // Igrač sa slikom ima profil (kao u stvarnosti) — vidi „Dodaj" na kraju partije.
+    profileId: i === 2 ? `uid-p${i}` : null,
   })) as PublicPlayer[];
 }
 

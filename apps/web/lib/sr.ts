@@ -19,6 +19,18 @@ const MISSING_WORDS = ["", "jedan", "dva", "tri"] as const;
 const GAME_GENITIVE: Record<GameId, string> = { zandar: "Žandara", poker: "Pokera", raub: "Rauba", bela: "Bele", remi: "Remija", tablic: "Tablića" };
 const GAME_NAME: Record<GameId, string> = { zandar: "Žandar", poker: "Poker", raub: "Raub", bela: "Bela", remi: "Remi", tablic: "Tablić" };
 
+/** R14: „danas", „juče", „prije N dana" — po kalendarskom danu, ne po 24 h. */
+export function daysAgo(at: number, now: number = Date.now()): string {
+  const day = (ms: number) => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  };
+  const n = Math.max(0, Math.round(day(now) - day(at)));
+  if (n === 0) return "danas";
+  if (n === 1) return "juče";
+  return `prije ${n} ${pluralForm(n, "dan", "dana", "dana")}`;
+}
+
 /** „jedan na jedan" / „dva na dva" (timovi: Žandar i Tablić) / „u troje" / „u četvoro". */
 function lineupPhrase(game: GameId, players: number): string {
   if (players === 2) return "jedan na jedan";
@@ -1722,6 +1734,56 @@ export const sr = {
     loading: "Učitavam prijatelje",
     loadError: "Prijatelji se nisu učitali.",
     loadErrorBody: "Provjeri internet vezu i pokušaj ponovo.",
+    // SPEC_PRIJATELJI_SA_STOLA F3 / F2 (R14)
+    emptyHint: "Na kraju partije dodaj igrače sa slikom. Ako znaš nečiji nadimak, nađi ga ovdje.",
+    emptyRecentBody: "Ovo su igrači sa kojima si nedavno igrao. Dodaj ih, pa ih zovi na partiju.",
+    searchByNickname: "Traži po nadimku",
+    recentTitle: "Nedavno za stolom",
+    recentWhen: (game: GameId, at: number, now: number = Date.now()) => `${GAME_NAME[game]} · ${daysAgo(at, now)}`,
+    // R5a — gost bez nadimka
+    guestNoNickTitle: "Dodaj društvo sa kojim igraš",
+    guestNoNickBody: "Izaberi nadimak. Ljudi sa kojima igraš moći će te dodati, a ti njih. Nalog ti ne treba.",
+    pickNickname: "Izaberi nadimak",
+    haveAccount: "Imam nalog · Prijavi se",
+    // R7 — traka „Sačuvaj profil"
+    saveStripTitle: "Prijatelji su samo na ovom telefonu",
+    saveStripBody: "Sačuvaj profil da ih ne izgubiš ako promijeniš telefon.",
+    saveStripCta: "Sačuvaj profil",
+    saveStripLater: "Ne sada",
+    // R3 — radnja u rezultatu na kraju partije (V1–V5)
+    offer: {
+      add: "Dodaj",
+      sent: "Poslato",
+      accept: "Prihvati",
+      friend: "Prijatelj",
+      wantsYou: "želi da budete prijatelji",
+      notSent: "Nije poslato",
+      addLabel: (name: string) => `Dodaj igrača ${name} za prijatelja`,
+      acceptLabel: (name: string) => `Prihvati zahtjev igrača ${name}`,
+      sentToast: (name: string) => `${name} će dobiti zahtjev`,
+      claimedToast: (nickname: string, name: string) => `Sad si ${nickname}. ${name} dobija zahtjev.`,
+      acceptedToast: (name: string) => `${name} je sada tvoj prijatelj.`,
+    },
+    // R4a / R4b — nadimak iz „Dodaj" (i R5a bez reda „Da te … prepozna")
+    nick: {
+      title: "Izaberi nadimak",
+      recognize: (name: string) => `Da te ${name} prepozna kad dobije zahtjev.`,
+      hint: "Ovo ime vide drugi za stolom i u prijateljima.",
+      send: "Pošalji zahtjev",
+      save: "Sačuvaj nadimak",
+      noAccount: "Nalog ti ne treba. Možeš ga napraviti kasnije.",
+      close: "Zatvori",
+      saved: (nickname: string) => `Sad si ${nickname}.`,
+    },
+    // R8 — gost briše profil
+    deleteProfile: "Obriši profil",
+    deleteTitle: "Obrisati profil?",
+    deleteBody: (nickname: string, friends: number) =>
+      `Nestaju nadimak ${nickname}, slika${friends > 0 ? ` i ${friends} ${pluralForm(friends, "prijatelj", "prijatelja", "prijatelja")}` : ""}. Nastavljaš kao gost, sa imenom za stolom.`,
+    deleteNote: "Nadimak ostaje zauzet 30 dana, pa ga može uzeti neko drugi.",
+    deleteCancel: "Odustani",
+    deleteError: "Profil nije obrisan. Pokušaj ponovo.",
+    guestProfileLine: "Profil bez naloga · samo na ovom telefonu",
   },
   /* „Pošalji pozivnicu" (QA P1) — tabla „Pozivnica — tekstovi", share.msg.a. */
   adminSignups: {

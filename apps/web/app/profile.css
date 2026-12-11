@@ -1956,3 +1956,72 @@
   margin-top: 0.5rem;
   text-align: left;
 }
+
+/* ------------------------------------------------------------------ *
+ * SPEC_PRIJATELJI_SA_STOLA — traka R7, „Nedavno za stolom" (R14),
+ * gost bez nadimka (R5a), brisanje profila gosta (R8)
+ * ------------------------------------------------------------------ */
+
+.savestrip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background-color: color-mix(in oklab, var(--warn) 18%, var(--surface));
+  color: var(--text);
+}
+.savestrip__title {
+  margin: 0;
+  font: 700 var(--type-base) / 1.3 var(--font-sans-stack);
+}
+.savestrip__body {
+  margin: 0;
+  font: 400 var(--type-sm) / 1.4 var(--font-sans-stack);
+  color: var(--text-muted);
+}
+.savestrip__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.friends__who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.friends__sub {
+  font: 500 var(--type-sm) / 1.2 var(--font-sans-stack);
+  color: var(--text-muted);
+}
+.friends__intro {
+  margin: 0;
+  font: 400 var(--type-base) / 1.45 var(--font-sans-stack);
+  color: var(--text-muted);
+}
+
+.friends__link {
+  align-self: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 var(--type-sm) / 1 var(--font-sans-stack);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.nicksheet__foot {
+  text-align: center;
+}
+
+/* R8: potvrda brisanja profila gosta — crveno, kao „Obriši nalog". */
+.profile__delete-confirm {
+  background-color: var(--danger-signal);
+  color: var(--text);
+}

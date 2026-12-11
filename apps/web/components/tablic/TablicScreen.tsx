@@ -570,6 +570,7 @@ export function TablicScreen({
           <TablicMatchEnd
             placements={state.placements}
             mySideId={state.mySideId}
+            myPlayerId={state.myPlayerId}
             myLabel={myLabel}
             otherLabel={otherLabel}
             score={[mine.score, theirs.score]}

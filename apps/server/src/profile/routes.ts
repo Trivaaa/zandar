@@ -327,6 +327,29 @@ export function registerProfileRoutes(
   });
 
   /**
+   * SPEC_PRIJATELJI_SA_STOLA R3: odnos gledaoca prema igračima sa kraja
+   * partije, jednim pozivom (`?ids=a,b,c`, najviše 8 javnih ID-eva). Nepoznat
+   * ili napušten ID se preskače. Iz ugla gledaoca, kao `/api/profiles/:id`:
+   * ko je MENE blokirao, za mene je `none` (ne saznaje se).
+   */
+  app.get<{ Querystring: { ids?: string } }>("/api/relations", async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return reply;
+    const ids = [...new Set((request.query.ids ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))].slice(0, 8);
+    try {
+      const relations: Record<string, string> = {};
+      for (const id of ids) {
+        const uid = await store.uidForNickname(id);
+        if (!uid) continue;
+        relations[id] = await relationOf(store, user.uid, uid);
+      }
+      return { relations };
+    } catch (err) {
+      return storeUnavailable(reply, err, "GET /api/relations");
+    }
+  });
+
+  /**
    * §6.9 Blokiraj / Odblokiraj — svako sa `uid`-om (od R2 i gost ima
    * zahtjeve i pozive). Tiho: drugi igrač ne saznaje ništa.
    */

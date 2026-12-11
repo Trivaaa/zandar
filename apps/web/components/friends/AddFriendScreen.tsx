@@ -58,7 +58,7 @@ export function AddFriendScreen() {
       const relation: Relation =
         row.relation === "incoming"
           ? await acceptFriendRequest(row.profileId)
-          : await sendFriendRequest(row.profileId);
+          : await sendFriendRequest(row.profileId, { source: "search" });
       setResult((cur) =>
         cur?.rows
           ? { ...cur, rows: cur.rows.map((r) => (r.profileId === row.profileId ? { ...r, relation } : r)) }

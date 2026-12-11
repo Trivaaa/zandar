@@ -841,17 +841,14 @@ const MAX_INVITEES = 8;
 
 type ReplyLike = { code: (status: number) => { send: (body: unknown) => unknown } };
 
-/** Pozivi su samo između naloga sa nadimkom (prijatelji). */
+/** Pozivi su samo između igrača sa nadimkom (nalog ili gost, prijatelji). */
 async function inviteMember(
   request: { headers: { authorization?: string | undefined } },
   reply: ReplyLike,
 ): Promise<{ uid: string; nickname: string } | null> {
   const user = await requireUser(request, reply);
   if (!user) return null;
-  if (user.anonymous) {
-    reply.code(403).send({ error: "Potreban je nalog", code: "account_required" });
-    return null;
-  }
+  // SPEC_PRIJATELJI_SA_STOLA R2: gost sa nadimkom poziva i prima pozive kao nalog.
   const profile = await profileStore.getProfile(user.uid);
   if (!profile?.nickname) {
     reply.code(403).send({ error: "Prvo izaberi nadimak", code: "nickname_required" });

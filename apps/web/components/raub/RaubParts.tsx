@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "rea
 import type { Card, PublicPlayer, RaubBid, RaubHandResult, RaubSeatView, Suit } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { useFriendOffer } from "@/components/friends/FriendOffer";
 import { CardBack } from "@/components/felt/CardBack";
 import { PlayingCard } from "@/components/felt/PlayingCard";
 import { PokerAvatar } from "@/components/poker/PokerParts";
@@ -650,6 +651,13 @@ export function RaubMatchEnd({
   onLeave: () => void;
   onTable: () => void;
 }) {
+  const offer = useFriendOffer({
+    game: "raub",
+    mode,
+    players: rows.map((r) => playerOf(r.playerId)),
+    myPlayerId,
+    active: !abandoned,
+  });
   const firsts = rows.filter((r) => r.place === 1);
   const subtitle = abandoned
     ? sr.poker.abandoned
@@ -675,14 +683,19 @@ export function RaubMatchEnd({
                 {...(r.playerId === myPlayerId ? { "data-me": true } : {})}
               >
                 <span className="pk-card__pos">{r.place ? sr.poker.place(r.place) : "–"}</span>
-                <PokerAvatar player={player} />
-                <span className="pk-card__name">{player?.displayName ?? ""}</span>
+                {offer.avatar(player)}
+                <span className="fo-name">
+                  <span className="pk-card__name">{player?.displayName ?? ""}</span>
+                  {offer.sub(player)}
+                </span>
                 {r.playerId === myPlayerId ? <small>{sr.poker.you}</small> : null}
                 <span className="rb-end__score">{sr.raub.end.points(r.score)}</span>
+                {offer.action(player)}
               </li>
             );
           })}
         </ol>
+        {offer.status}
         {/* SPEC_STATISTIKA S3 — ispod rezultata, iznad dugmadi. */}
         {!abandoned ? <MatchStatsRow game="raub" /> : null}
         <div className="pk-card__actions">
@@ -710,6 +723,7 @@ export function RaubMatchEnd({
         {!abandoned ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
         {!abandoned && mode === "quick" ? <ResultReward /> : null}
       </div>
+      {offer.layer}
     </div>
   );
 }

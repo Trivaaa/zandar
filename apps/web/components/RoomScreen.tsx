@@ -103,7 +103,12 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   const [room, setRoom] = useState<RoomInfo | null>(null);
   // Dodir na igrača → tuđi profil / kartica gosta (SPEC_IDENTITET T1–T3).
   // Privatni sto (SPEC_STATISTIKA v0.3): igrači za njim vide statistiku jedan drugom.
-  const playerInfo = usePlayerInfo(undefined, undefined, room && !room.isPublic ? roomId : undefined);
+  const playerInfo = usePlayerInfo(
+    undefined,
+    undefined,
+    room && !room.isPublic ? roomId : undefined,
+    room?.status === "waiting" ? { request: "room", action: "table" } : { request: "table", action: "table" },
+  );
   const onPlayerTap = identityUi ? playerInfo.open : undefined;
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<RoomSession | null>(null);

@@ -14,11 +14,11 @@ import type {
 } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { OfferSides, useFriendOffer } from "@/components/friends/FriendOffer";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { PlayerHand } from "@/components/felt/PlayerHand";
 import { BugIcon, ChevronRightIcon } from "@/components/icons";
 import { PlayingCard } from "@/components/felt/PlayingCard";
-import { PokerAvatar } from "@/components/poker/PokerParts";
 import { withSuits } from "@/components/raub/RaubParts";
 import { huSuitIcon } from "@/lib/hungarianDeck";
 import { nextHandText } from "@/lib/nextHand";
@@ -412,6 +412,23 @@ export function BelaMatchEnd({
   onLeave: () => void;
   onTable: () => void;
 }) {
+  const offer = useFriendOffer({
+    game: "bela",
+    mode,
+    players: placements.map((p) => playerOf(p.playerId)),
+    myPlayerId,
+    active: !abandoned,
+  });
+  // V4: red tima sa bodovima, ispod njega oba igrača.
+  const sides = ([0, 1] as const).map((team) => {
+    const members = placements.filter((p) => p.team === team);
+    return {
+      key: `team-${team}`,
+      place: members[0]?.place ?? null,
+      score: match[team === (myTeam ?? 0) ? 0 : 1],
+      playerIds: members.map((p) => p.playerId),
+    };
+  });
   const winners = placements.filter((p) => p.place === 1);
   const won = winners.some((p) => p.team === (myTeam ?? 0));
   const title = abandoned ? sr.bela.end.abandoned : won ? sr.bela.end.win : sr.bela.end.lose;
@@ -420,22 +437,34 @@ export function BelaMatchEnd({
     <div className="pk-card-scrim">
       <div className="pk-card bl-end" role="dialog" aria-modal="true" aria-label={title}>
         <h3 data-won={(!abandoned && won) || undefined}>{title}</h3>
-        {!abandoned && winners.length > 0 ? (
-          <div className="bl-end__pair">
-            {winners.map((p) => (
-              <PokerAvatar key={p.playerId} player={playerOf(p.playerId)} />
-            ))}
-          </div>
-        ) : null}
-        <p className="bl-end__score">
-          <span className="bl-mi">{sr.bela.score.mi}</span> {match[0]} : {match[1]}{" "}
-          <span className="bl-vi">{sr.bela.score.vi}</span>
-        </p>
-        {!abandoned && names.length === 2 ? (
-          <p>
-            {sr.bela.end.team(names[0]!, names[1]!)} · {sr.bela.end.hands(hands)}
+        {abandoned ? (
+          <p className="bl-end__score">
+            <span className="bl-mi">{sr.bela.score.mi}</span> {match[0]} : {match[1]}{" "}
+            <span className="bl-vi">{sr.bela.score.vi}</span>
           </p>
-        ) : null}
+        ) : (
+          <>
+            {names.length === 2 ? (
+              <p>
+                {sr.bela.end.team(names[0]!, names[1]!)} · {sr.bela.end.hands(hands)}
+              </p>
+            ) : null}
+            <OfferSides
+              sides={sides}
+              myPlayerId={myPlayerId}
+              playerOf={playerOf}
+              offer={offer}
+              labelOf={(side) =>
+                side.key === `team-${myTeam ?? 0}` ? (
+                  <span className="bl-mi">{sr.bela.score.mi}</span>
+                ) : (
+                  <span className="bl-vi">{sr.bela.score.vi}</span>
+                )
+              }
+            />
+            {offer.status}
+          </>
+        )}
         {/* SPEC_STATISTIKA S3 — ispod rezultata, iznad dugmadi. */}
         {!abandoned ? <MatchStatsRow game="bela" /> : null}
         <div className="pk-card__actions">
@@ -463,6 +492,7 @@ export function BelaMatchEnd({
         {!abandoned ? <PushPrompt context="match_end" className="pushprompt--end" /> : null}
         {!abandoned && mode === "quick" ? <ResultReward /> : null}
       </div>
+      {offer.layer}
     </div>
   );
 }
