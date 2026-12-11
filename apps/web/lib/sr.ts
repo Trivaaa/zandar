@@ -1746,6 +1746,10 @@ export const sr = {
     guestNoNickTitle: "Dodaj društvo sa kojim igraš",
     guestNoNickBody: "Izaberi nadimak. Ljudi sa kojima igraš moći će te dodati, a ti njih. Nalog ti ne treba.",
     pickNickname: "Izaberi nadimak",
+    /** Ime za stolom postaje nadimak jednim dodirom (odluka 11.12.2026). */
+    guestNameBody: (name: string) =>
+      `Ljudi sa kojima igraš moći će te naći i dodati kao ${name}, a ti njih. Nalog ti ne treba.`,
+    makeNickname: "Uključi prijatelje",
     haveAccount: "Imam nalog · Prijavi se",
     // R7 — traka „Sačuvaj profil"
     saveStripTitle: "Prijatelji su samo na ovom telefonu",

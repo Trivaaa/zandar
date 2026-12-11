@@ -4091,6 +4091,12 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 - Server 569/569, web 547/547, typecheck, lint na osnovici. Prikaz kartice nadimka nije snimljen.
 - Staging u pregledaču (11.12.2026, `a0679a5`): dva headless Chromea (390×844), dva gosta, privatni Žandar 1 na 1 do 11 kroz pravi UI (214 s, 198 poteza), 13/13 provjera. A uzima nadimak preko nove kartice na Profilu. Na kraju partije B vidi „Dodaj" kod A, a A kod B ne vidi ništa (B nema nadimak). Dodir otvara list nadimka, slijedi „Poslato", A prihvata u Prijateljima, B vidi A i traku „Prijatelji su samo na ovom telefonu". Profili i nalozi obrisani. „Nedavno za stolom" nije viđeno, jer je jedini igrač već prijatelj.
 
+**Ime za stolom postaje nadimak (11.12.2026, odluka vlasnika):** igrač je „Ana" na Profilu doživljavao kao već postavljen nadimak, pa je „Izaberi nadimak" djelovalo kao greška.
+- Uvedeno je automatsko pretvaranje. „Dodaj" na kraju partije, dugme u Prijateljima i dugme na Profilu prvo pokušaju ime za stolom kao nadimak (`autoClaimNickname`, kandidat iz `lib/nicknameAuto.ts`). Ako je slobodno, sačuva se bez lista i zahtjev odmah ide („Sad si Ana. X dobija zahtjev").
+- List se otvara samo kad je ime zauzeto, nedozvoljeno ili ga nema. Tada odmah pokazuje razlog i slobodne prijedloge.
+- Kartica na Profilu i ekran Prijatelja kažu „moći će te naći i dodati kao Ana", a dugme je „Uključi prijatelje" (ne „Napravi profil", jer je ispod „Napravi nalog").
+- Ništa se ne upisuje dok igrač ne dodirne: gost koji samo odigra i ode ne zauzima nadimak i nije u pretrazi.
+
 ## 290. PostHog: manje događaja, račun nazad ispod besplatnog praga (11.12.2026, `fix/posthog-volume`)
 
 **Zašto:** PostHog je za period 28.11.–28.12. projektovao $141 ($111,64 za identified events + $29,82 za events). Od 6.12. stiže ~100 hiljada događaja dnevno, a prije toga ~15 hiljada. Razlika je skoro sva Raub telemetrija iz changeloga 260: oko 77 hiljada dnevno. Ta telemetrija je bila „samo staging", a ipak stiže iz produkcije (80 % iz APK-a, `$current_url` = `https://localhost`). Prvi dan perioda je nosio i 146 hiljada `$autocapture` događaja (autocapture je u projektu ugašen 29.11.).

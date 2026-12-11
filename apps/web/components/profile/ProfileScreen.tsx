@@ -9,7 +9,7 @@ import { GAME_IDS, type GameId, type ProfileAvatar } from "@zandar/shared-types"
 import { useAccountEntry } from "@/components/account/AccountEntry";
 import { VerifyEmailSheet } from "@/components/account/AccountSheets";
 import { RetryIcon, TrashIcon, WarningIcon } from "@/components/icons";
-import { NicknameSheet } from "@/components/friends/NicknameSheet";
+import { useNicknameClaim } from "@/components/friends/useNicknameClaim";
 import { SaveProfileStrip } from "@/components/friends/SaveProfileStrip";
 import { Sheet } from "@/components/sheet/Sheet";
 import { TabBar } from "@/components/nav/TabBar";
@@ -42,7 +42,6 @@ type ProfileSheet =
   | { kind: "avatar" }
   | { kind: "game"; game: GameConfig }
   | { kind: "delete" }
-  | { kind: "nickname" }
   | null;
 
 /**
@@ -83,6 +82,7 @@ export function ProfileScreen() {
   const hasProfile = accountReady || guestNickname !== null;
   // Tabla R5a u Profilu: gost bez nadimka može uzeti nadimak i odavde.
   const guestNoNickname = !isAccount && me.status === "ready" && me.me.anonymous && !me.me.nickname;
+  const nickClaim = useNicknameClaim("profile", (next) => me.update(next));
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
 
@@ -250,13 +250,15 @@ export function ProfileScreen() {
             <h2 id="profile-nick-title" className="profile__nick-title">
               {sr.friends.guestNoNickTitle}
             </h2>
-            <p className="profile__nick-body">{sr.friends.guestNoNickBody}</p>
+            <p className="profile__nick-body">{nickClaim.body}</p>
             <button
               type="button"
               className="friends__btn friends__btn--primary profile__nick-cta"
-              onClick={() => setSheet({ kind: "nickname" })}
+              disabled={nickClaim.busy}
+              aria-busy={nickClaim.busy || undefined}
+              onClick={nickClaim.start}
             >
-              {sr.friends.pickNickname}
+              {nickClaim.label}
             </button>
           </section>
         ) : null}
@@ -339,17 +341,7 @@ export function ProfileScreen() {
       {sheet?.kind === "avatar" && me.status === "ready" ? (
         <AvatarSheet current={me.me.avatar} onSave={(a) => void changeAvatar(a)} onClose={() => setSheet(null)} />
       ) : null}
-      {sheet?.kind === "nickname" ? (
-        <NicknameSheet
-          from="profile"
-          submitLabel={sr.friends.nick.save}
-          onSaved={(next) => {
-            me.update(next);
-            setSheet(null);
-          }}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
+      {nickClaim.layer}
       {sheet?.kind === "delete" && guestNickname !== null ? (
         <Sheet title={sr.friends.deleteTitle} closeLabel={sr.friends.deleteCancel} onClose={() => setSheet(null)}>
           <p className="sheet__note">{sr.friends.deleteBody(guestNickname, friends ?? 0)}</p>

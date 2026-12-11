@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import type { GameId, PublicPlayer } from "@zandar/shared-types";
 
+import { autoClaimNickname } from "@/components/friends/autoNickname";
+import type { NicknameAskReason } from "@/lib/nicknameAuto";
 import { NicknameSheet } from "@/components/friends/NicknameSheet";
 import { PokerAvatar } from "@/components/poker/PokerParts";
 import { usePlayerInfo } from "@/components/profile/PlayerInfo";
@@ -65,7 +67,12 @@ export function useFriendOffer({
   const [relations, setRelations] = useState<Record<string, Relation>>({});
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  const [sheetFor, setSheetFor] = useState<{ profileId: string; name: string } | null>(null);
+  const [sheetFor, setSheetFor] = useState<{
+    profileId: string;
+    name: string;
+    reason?: NicknameAskReason | undefined;
+    suggestions: string[];
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const tracked = useRef(false);
@@ -165,13 +172,21 @@ export function useFriendOffer({
         }
       }
       if (!hasProfile) {
-        // R4: gost bez nadimka — jedan list, pa zahtjev u istom koraku.
-        setSheetFor({ profileId, name });
+        // R4: gost bez nadimka. Ime za stolom postaje nadimak bez pitanja;
+        // list (pa zahtjev u istom koraku) samo kad to ne prođe.
+        mark(profileId, true);
+        const claimed = await autoClaimNickname("match_end");
+        mark(profileId, false);
+        if (claimed.kind === "saved") {
+          await send(profileId, name, claimed.me.nickname ?? undefined);
+        } else {
+          setSheetFor({ profileId, name, reason: claimed.reason, suggestions: claimed.suggestions });
+        }
         return;
       }
       await send(profileId, name);
     },
-    [send],
+    [mark, send],
   );
 
   const accept = useCallback(
@@ -286,6 +301,8 @@ export function useFriendOffer({
         <NicknameSheet
           recognizeName={sheetFor.name}
           from="match_end"
+          reason={sheetFor.reason}
+          initialSuggestions={sheetFor.suggestions}
           submitLabel={sr.friends.nick.send}
           onClose={() => setSheetFor(null)}
           onSaved={async (me) => {

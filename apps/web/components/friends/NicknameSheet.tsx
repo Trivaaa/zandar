@@ -11,6 +11,7 @@ import {
 
 import { Field } from "@/components/account/Field";
 import { Sheet } from "@/components/sheet/Sheet";
+import type { NicknameAskReason } from "@/lib/nicknameAuto";
 import { readPlayerName } from "@/lib/playerName";
 import { saveNickname, type Me } from "@/lib/profile";
 import { sr } from "@/lib/sr";
@@ -30,6 +31,9 @@ function localProblem(value: string): string | null {
  * jednom listu, jednim poljem. Polje stiže sa imenom za stolom (K7). Bez
  * naloga, e-maila i lozinke; X/„Zatvori" ne šalje ništa.
  *
+ * Do lista se stiže tek kad ime za stolom ne može biti nadimak
+ * (`autoClaimNickname`): zauzeto, nedozvoljeno ili ga nema.
+ *
  * Provjera je na slanju (dugme je uvijek aktivno): zauzet nadimak pokaže
  * grešku ispod polja i slobodne prijedloge. Uspjeh vraća svjež profil —
  * pozivalac onda šalje zahtjev (R4: „nadimak + zahtjev u istom koraku").
@@ -40,6 +44,8 @@ export function NicknameSheet({
   submitLabel,
   onSaved,
   onClose,
+  reason,
+  initialSuggestions = [],
 }: {
   /** R4a: „Da te {ime} prepozna…"; bez njega (R5a) red se ne prikazuje. */
   recognizeName?: string;
@@ -48,11 +54,22 @@ export function NicknameSheet({
   /** Poziva se sa svježim profilom; list zatvara pozivalac. */
   onSaved: (me: Me) => Promise<void> | void;
   onClose: () => void;
+  /** Automatski pokušaj imena za stolom nije prošao: list odmah kaže zašto. */
+  reason?: NicknameAskReason | undefined;
+  initialSuggestions?: string[];
 }) {
   const suggestion = useMemo(() => suggestNicknameFromGuestName(readPlayerName() ?? "").nickname ?? "", []);
   const [value, setValue] = useState(suggestion);
-  const [error, setError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(() =>
+    reason === "taken"
+      ? sr.account.taken
+      : reason === "blocked"
+        ? sr.account.blocked
+        : reason === "invalid"
+          ? sr.account.nicknameRules
+          : null,
+  );
+  const [suggestions, setSuggestions] = useState<string[]>(initialSuggestions);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
