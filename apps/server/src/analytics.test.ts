@@ -6,6 +6,7 @@ import type { Player } from "@zandar/shared-types";
 import {
   completedHumans,
   friendInviteAcceptedEvent,
+  friendInviteFailedEvent,
   friendInviteSentEvent,
   isRematch,
   joinApprovedEvent,
@@ -109,6 +110,19 @@ describe("pozivi iz liste prijatelja", () => {
   test("prihvatanje: sat unazad ne daje negativno čekanje, bez guestId-a nema događaja", () => {
     assert.equal(friendInviteAcceptedEvent("sto1", {}, { guestId: "g" }, 5_000, 1_000)!.properties.wait_ms, 0);
     assert.equal(friendInviteAcceptedEvent("sto1", {}, {}, 1, 2), null);
+  });
+
+  test("friend_invite_failed: istekao (bez sobe nema igre) i pun sto", () => {
+    assert.deepEqual(friendInviteFailedEvent(null, { guestId: "g", platform: "android" }, "expired"), {
+      distinctId: "g",
+      event: "friend_invite_failed",
+      properties: { reason: "expired", platform: "android" },
+    });
+    assert.deepEqual(friendInviteFailedEvent({ game: "bela" }, { guestId: "g" }, "full")!.properties, {
+      reason: "full",
+      game: "bela",
+    });
+    assert.equal(friendInviteFailedEvent({}, {}, "full"), null);
   });
 });
 

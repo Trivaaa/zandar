@@ -9,6 +9,7 @@ import { GAME_IDS, type GameId, type ProfileAvatar } from "@zandar/shared-types"
 import { useAccountEntry } from "@/components/account/AccountEntry";
 import { VerifyEmailSheet } from "@/components/account/AccountSheets";
 import { RetryIcon, TrashIcon, WarningIcon } from "@/components/icons";
+import { NicknameSheet } from "@/components/friends/NicknameSheet";
 import { SaveProfileStrip } from "@/components/friends/SaveProfileStrip";
 import { Sheet } from "@/components/sheet/Sheet";
 import { TabBar } from "@/components/nav/TabBar";
@@ -41,11 +42,12 @@ type ProfileSheet =
   | { kind: "avatar" }
   | { kind: "game"; game: GameConfig }
   | { kind: "delete" }
+  | { kind: "nickname" }
   | null;
 
 /**
  * Tab Profil (SPEC_PROFIL_POSTAVKE v0.3, A1/A2): ko si, šta igraš i kako.
- * Gost i nalog imaju isti raspored; gost još i „Sačuvaj napredak" (D11, iznad
+ * Gost i nalog imaju isti raspored; gost još i „Sačuvaj profil" (D11, iznad
  * igara). Postavke su poseban ekran (`/postavke`) iza pilule gore desno.
  * Nalog bez nadimka je nedovršen (Q10) — ulazak u Profil ga vraća na A5.
  */
@@ -79,6 +81,8 @@ export function ProfileScreen() {
   // SPEC_PRIJATELJI_SA_STOLA R5c: gost sa nadimkom ima profil samo na ovom telefonu.
   const guestNickname = !isAccount && me.status === "ready" && me.me.anonymous ? me.me.nickname : null;
   const hasProfile = accountReady || guestNickname !== null;
+  // Tabla R5a u Profilu: gost bez nadimka može uzeti nadimak i odavde.
+  const guestNoNickname = !isAccount && me.status === "ready" && me.me.anonymous && !me.me.nickname;
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
 
@@ -241,6 +245,21 @@ export function ProfileScreen() {
             onEdit={() => router.push(namePath("home"))}
           />
         )}
+        {guestNoNickname ? (
+          <section className="profile__nick" aria-labelledby="profile-nick-title">
+            <h2 id="profile-nick-title" className="profile__nick-title">
+              {sr.friends.guestNoNickTitle}
+            </h2>
+            <p className="profile__nick-body">{sr.friends.guestNoNickBody}</p>
+            <button
+              type="button"
+              className="friends__btn friends__btn--primary profile__nick-cta"
+              onClick={() => setSheet({ kind: "nickname" })}
+            >
+              {sr.friends.pickNickname}
+            </button>
+          </section>
+        ) : null}
         {stats}
         <SaveProgressCard
           onRegister={() => {
@@ -319,6 +338,17 @@ export function ProfileScreen() {
       ) : null}
       {sheet?.kind === "avatar" && me.status === "ready" ? (
         <AvatarSheet current={me.me.avatar} onSave={(a) => void changeAvatar(a)} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet?.kind === "nickname" ? (
+        <NicknameSheet
+          from="profile"
+          submitLabel={sr.friends.nick.save}
+          onSaved={(next) => {
+            me.update(next);
+            setSheet(null);
+          }}
+          onClose={() => setSheet(null)}
+        />
       ) : null}
       {sheet?.kind === "delete" && guestNickname !== null ? (
         <Sheet title={sr.friends.deleteTitle} closeLabel={sr.friends.deleteCancel} onClose={() => setSheet(null)}>

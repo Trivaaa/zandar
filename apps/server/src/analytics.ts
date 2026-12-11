@@ -212,6 +212,24 @@ export function friendInviteAcceptedEvent(
   };
 }
 
+/** Pozvani nije ušao (istekao poziv ili pun sto); ide POZVANOM. Bez sobe nema igre. */
+export function friendInviteFailedEvent(
+  room: { game?: string | undefined } | null,
+  guest: IdentityLike,
+  reason: "expired" | "full",
+): Capture<"friend_invite_failed"> | null {
+  if (!guest.guestId) return null;
+  return {
+    distinctId: guest.guestId,
+    event: "friend_invite_failed",
+    properties: {
+      reason,
+      ...(room ? { game: analyticsGame(room.game) } : {}),
+      ...(guest.platform ? { platform: guest.platform } : {}),
+    },
+  };
+}
+
 /** Jedan `match_started` po čovjeku. */
 export function matchStartedEvents(
   gs: MatchLike,

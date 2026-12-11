@@ -788,6 +788,11 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   ios_waitlist_submitted: { place: IosWaitlistPlace };
   /** Gost je postao nalog (isti `uid`). Prijava na postojeći nalog NIJE ovo. */
   account_registered: { method: "password" | "google" };
+  /**
+   * Prijava na POSTOJEĆI nalog (SPEC_IDENTITET T10). Gost na uređaju se tada
+   * napušta, a njegovi prijatelji prelaze na nalog (SPEC_PRIJATELJI_SA_STOLA R6).
+   */
+  login_completed: { method: "password" | "google" };
   /** Host je poslao link: sistemski meni (`share`) ili kopiranje (`copy`). Odustajanje nije ovo. */
   invite_shared: { room_id: string; method: "share" | "copy" };
   /** Gost otvorio link sobe u kojoj nema sjedište. Jednom po sobi u sesiji pregledača. */
@@ -884,6 +889,16 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
     room_id: string;
     game: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     wait_ms: number;
+    platform?: AnalyticsPlatform;
+  };
+  /**
+   * Pozvani nije ušao (SPEC_IDENTITET T10 `room_invite_resolved`): poziv je
+   * istekao ili ga je host povukao (`expired`), ili je sto u međuvremenu pun
+   * (`full`). Ide POZVANOM. Uspjeh je `friend_invite_accepted`.
+   */
+  friend_invite_failed: {
+    reason: "expired" | "full";
+    game?: "zandar" | "poker" | "raub" | "bela" | "remi" | "tablic";
     platform?: AnalyticsPlatform;
   };
   /**
@@ -1077,6 +1092,7 @@ export type ClientAnalyticsEvent =
   | "ios_waitlist_dismissed"
   | "ios_waitlist_submitted"
   | "account_registered"
+  | "login_completed"
   | "invite_shared"
   | "invite_opened"
   | "app_update"

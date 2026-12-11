@@ -5,7 +5,7 @@ import { ensureSignedIn, getAuthInstance, resetSignIn } from "@/lib/auth";
 import { FIREBASE_CONFIG } from "@/lib/firebaseConfig";
 import { isNative } from "@/lib/platform";
 import { forgetMe } from "@/lib/profile";
-import { recordAccount } from "@/lib/track";
+import { recordAccount, recordLogin } from "@/lib/track";
 
 /**
  * Radnje naloga koje igrač sam pokreće (SPEC_IDENTITET tok a, b, §6.3, §6.7).
@@ -100,7 +100,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
     const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
     resetSignIn();
     forgetMe();
-    recordAccount(null);
+    recordLogin("password");
     return infoOf(user);
   } catch (err) {
     rethrow(err);
@@ -268,7 +268,7 @@ export async function signInWithGoogleCredential(credential: OAuthCredential): P
     const { user } = await signInWithCredential(auth, credential);
     resetSignIn();
     forgetMe();
-    recordAccount(null);
+    recordLogin("google");
     return infoOf(user);
   } catch (err) {
     rethrow(err);

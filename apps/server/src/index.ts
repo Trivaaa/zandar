@@ -75,6 +75,7 @@ import {
 import { posthog, track } from "./lib/posthog";
 import {
   friendInviteAcceptedEvent,
+  friendInviteFailedEvent,
   friendInviteSentEvent,
   joinApprovedEvent,
   joinRequestedEvent,
@@ -1039,15 +1040,20 @@ fastify.post<{
     if (!me) return reply;
     const room = getRoom(request.params.roomId);
     const invite = room ? inviteFor(room, me.uid, Date.now()) : null;
-    if (!room || !invite) return reply.code(410).send({ code: "expired" });
-    if (needsUpdate(room, request.body?.games)) return reply.code(426).send(UPDATE_REQUIRED);
     const guestIdentity = analyticsIdentity(request.body ?? {});
+    const failed = (reason: "expired" | "full") => {
+      const event = friendInviteFailedEvent(room ?? null, guestIdentity, reason);
+      if (event) track(event.distinctId, event.event, event.properties);
+      return reply.code(410).send({ code: "expired" });
+    };
+    if (!room || !invite) return failed("expired");
+    if (needsUpdate(room, request.body?.games)) return reply.code(426).send(UPDATE_REQUIRED);
     const admitted = await admitPlayer(room, {
       displayName: me.nickname,
       ...guestIdentity,
       uid: me.uid,
     });
-    if (!admitted) return reply.code(410).send({ code: "expired" });
+    if (!admitted) return failed("full");
     const accepted = friendInviteAcceptedEvent(room.id, room, guestIdentity, invite.createdAt, Date.now());
     if (accepted) track(accepted.distinctId, accepted.event, accepted.properties);
     removeInvite(room, me.uid);

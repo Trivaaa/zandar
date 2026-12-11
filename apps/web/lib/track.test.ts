@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import posthog from "posthog-js";
 
-import { recordAccount, recordFirstOpen, recordInviteOpened, recordInviteShared, track } from "./track";
+import { recordAccount, recordLogin, recordFirstOpen, recordInviteOpened, recordInviteShared, track } from "./track";
 
 /**
  * Gate analitike: PostHog dobija događaje SAMO u produkcijskom buildu.
@@ -75,6 +75,17 @@ describe("recordAccount", () => {
     recordAccount(null);
     assert.equal(setProps.mock.callCount(), 1);
     assert.equal(capture.mock.callCount(), 0);
+  });
+
+  test("prijava na postojeći nalog → osobina + login_completed", () => {
+    const capture = mock.method(posthog, "capture", () => undefined);
+    const setProps = mock.method(posthog, "setPersonProperties", () => undefined);
+    setAppEnv("production");
+    recordLogin("password");
+    assert.deepEqual(setProps.mock.calls[0]!.arguments[0], { registered: true });
+    assert.equal(capture.mock.callCount(), 1);
+    assert.equal(capture.mock.calls[0]!.arguments[0], "login_completed");
+    assert.deepEqual(capture.mock.calls[0]!.arguments[1], { method: "password" });
   });
 
   for (const value of ["staging", undefined]) {

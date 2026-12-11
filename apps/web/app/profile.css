@@ -1962,6 +1962,29 @@
  * gost bez nadimka (R5a), brisanje profila gosta (R8)
  * ------------------------------------------------------------------ */
 
+.profile__nick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text);
+}
+.profile__nick-title {
+  margin: 0;
+  font: 700 var(--type-base) / 1.3 var(--font-sans-stack);
+}
+.profile__nick-body {
+  margin: 0;
+  font: 400 var(--type-sm) / 1.4 var(--font-sans-stack);
+  color: var(--text-muted);
+}
+.profile__nick-cta {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+}
+
 .savestrip {
   display: flex;
   flex-direction: column;

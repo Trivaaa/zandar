@@ -121,6 +121,15 @@ export function recordAccount(method: AnalyticsEvents["account_registered"]["met
 }
 
 /**
+ * Prijava na POSTOJEĆI nalog (T10 `login_completed`): ista osobina kao
+ * registracija, ali svoj događaj — nije nova registracija.
+ */
+export function recordLogin(method: AnalyticsEvents["login_completed"]["method"]): void {
+  recordAccount(null);
+  track("login_completed", { method });
+}
+
+/**
  * `invite_shared`: link je stvarno poslat ili kopiran. `shareInvite` vraća
  * `cancelled` kad igrač zatvori meni — to nije poslata pozivnica.
  */

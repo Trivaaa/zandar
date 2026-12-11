@@ -1467,7 +1467,7 @@ export const sr = {
     statMatches: (n: number) => pluralForm(n, "partija", "partije", "partija"),
     statMost: "najviše igraš",
     statFriends: (n: number) => pluralForm(n, "prijatelj", "prijatelja", "prijatelja"),
-    saveTitle: "Sačuvaj napredak",
+    saveTitle: "Sačuvaj profil",
     saveBody: "Rezultati, nadimak i prijatelji ostaju i na drugom telefonu.",
     saveCta: "Napravi nalog",
     haveAccount: "Već imaš nalog?",

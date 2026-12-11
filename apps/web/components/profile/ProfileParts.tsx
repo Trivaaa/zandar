@@ -16,7 +16,7 @@ import { useTableTheme } from "@/lib/tableTheme";
 
 /**
  * Dijelovi Profila v0.3 (SPEC_PROFIL_POSTAVKE §3, A1/A2) — isti za gosta i
- * za nalog; gost dobija još samo karticu „Sačuvaj napredak".
+ * za nalog; gost dobija još samo karticu „Sačuvaj profil".
  */
 
 /** Naslov „Profil" + pilula „Postavke" (D3: ikonica I riječ). */

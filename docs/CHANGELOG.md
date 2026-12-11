@@ -4082,3 +4082,10 @@ Vlasnik: „B8 uradi i to". Samo aplikacija (`GameList compact`), samo CSS u `ap
 **Redoslijed izdanja:** server ide prije weba. Stari klijent (1.7.0) radi i dalje: bez `source` nema događaja, a `recent` je opciono.
 
 **Otvoreno:** O1 (nadimak gosta koji ne igra 90 dana) i O4 (pravni pregled teksta za profil bez naloga, Play Data safety).
+
+**Dopuna R0 i table (11.12.2026):**
+- Novi događaji: `login_completed` (prijava na postojeći nalog, klijent, `recordLogin`) i `friend_invite_failed` (server, `reason: expired | full`, 410 na `/api/invites/:id/accept`). Ranije prijava i propao poziv nisu slali ništa.
+- `docs/analytics.md`: tabela ima sve događaje prijatelja sa stola (`friend_offer_viewed`, `friend_request_sent/accepted`, `profile_claimed`, `player_blocked/reported`, `match_started.profiled_humans`) i tri nova KPI reda.
+- Profil gosta bez nadimka: kartica „Dodaj društvo sa kojim igraš" sa dugmetom „Izaberi nadimak" otvara `NicknameSheet` (`from: profile`), kao na tabli.
+- Kartica „Sačuvaj napredak" na Profilu je sad „Sačuvaj profil". `account_cta_tapped` ostaje isti.
+- Server 569/569, web 547/547, typecheck, lint na osnovici. Prikaz kartice nadimka nije snimljen.
