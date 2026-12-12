@@ -124,6 +124,17 @@ export function seedLeague(state: LeagueState): void {
   subscribers.forEach((s) => s());
 }
 
+/**
+ * Partija se broji ili je obračunata: stanje u kešu je staro. Ostaje na
+ * ekranu (bez treptanja trake), a sljedeći `useLeague` ga povuče ponovo.
+ * `league:update` ne stigne igraču koji je već napustio sto, pa se zastarjelost
+ * označava već na `league:counting` (staging 12.12.2026: „0/20" poslije izlaska).
+ */
+function markLeagueStale(): void {
+  if (cached && cached.at !== Number.POSITIVE_INFINITY) cached = { ...cached, at: 0 };
+  if (subscribers.size > 0) void loadLeague(true).catch(() => undefined);
+}
+
 export function peekLeague(): LeagueState | null {
   return cached?.state ?? null;
 }
@@ -236,6 +247,7 @@ export function listenLeagueUpdates(): void {
     counting = { payload: raw, at: Date.now() };
     settled = null;
     socketListeners.forEach((l) => l());
+    markLeagueStale();
   });
   socket.on("league:update", (raw: unknown) => {
     if (!isUpdate(raw)) return;
@@ -243,7 +255,7 @@ export function listenLeagueUpdates(): void {
     counting = null;
     socketListeners.forEach((l) => l());
     // Traka na početnoj mora pokazati nove bodove kad se igrač vrati.
-    cached = null;
+    markLeagueStale();
   });
 }
 

@@ -663,7 +663,7 @@ export type MatchMode = "quick_play" | "private_room";
  * `search` pretraga po nadimku, `table` tuđi profil za stolom, `room` lobi,
  * `match_end` rezultat na kraju partije, `recent` „Nedavno za stolom".
  */
-export const FRIEND_REQUEST_SOURCES = ["search", "table", "room", "match_end", "recent"] as const;
+export const FRIEND_REQUEST_SOURCES = ["search", "table", "room", "match_end", "recent", "league"] as const;
 export type FriendRequestSource = (typeof FRIEND_REQUEST_SOURCES)[number];
 export function parseFriendRequestSource(v: unknown): FriendRequestSource | null {
   return FRIEND_REQUEST_SOURCES.find((s) => s === v) ?? null;
@@ -675,7 +675,7 @@ export function parseProfileClaimSource(v: unknown): ProfileClaimSource | null {
   return PROFILE_CLAIM_SOURCES.find((s) => s === v) ?? null;
 }
 /** Odakle je blokada/prijava: tuđi profil za stolom, kraj partije, lista prijatelja. */
-export const PLAYER_ACTION_SOURCES = ["table", "match_end", "friends", "unknown"] as const;
+export const PLAYER_ACTION_SOURCES = ["table", "match_end", "friends", "league", "unknown"] as const;
 export type PlayerActionSource = (typeof PLAYER_ACTION_SOURCES)[number];
 export function parsePlayerActionSource(v: unknown): PlayerActionSource {
   return PLAYER_ACTION_SOURCES.find((s) => s === v) ?? "unknown";
@@ -783,7 +783,7 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
   league_viewed: { surface: "home_strip" | "page" | "final"; state: "none" | "scheduled" | "active" | "closing" | "finished"; participant: boolean };
   league_rules_opened: { source: "join" | "signup" | "page" };
   league_join_started: { action: "join" | "signup"; guest: boolean };
-  league_feedback_opened: { league_id: string };
+  league_feedback_opened: { league_id: string; state?: "live" | "final" };
   league_joined: { league_id: string; source: "active" | "scheduled" | "advance"; platform?: AnalyticsPlatform };
   league_next_signup: { previous_league_id?: string; email_consent: boolean; platform?: AnalyticsPlatform };
   league_attempt_settled: {

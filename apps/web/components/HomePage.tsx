@@ -27,7 +27,7 @@ import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResumeBar } from "@/components/home/ResumeBar";
 import { LeagueStrip } from "@/components/league/LeagueStrip";
 import { useLeague } from "@/lib/league";
-import { cardLine, stripView } from "@/lib/leagueView";
+import { stripView } from "@/lib/leagueView";
 import { ResumeSheet } from "@/components/home/ResumeSheet";
 import { claimTable, leaveTable, markTableSeen, useActiveTable } from "@/lib/activeTable";
 import { blocksNewTable } from "@/lib/resumeView";
@@ -355,11 +355,9 @@ export default function Home() {
   // Web i aplikacija: zakačena ili zadnja igrana prva, pa stalan niz
   // (`HOME_ORDER`, odluka vlasnika 10.12.2026); lažna vrata stoje u nizu.
   const homeGames = homeOrder(layout, history);
-  const raubNote = league.state ? cardLine(league.state.board, league.state.me) : null;
   const homeItems = homeGames.map((game) => ({
     game,
     badge: gameBadge(game, storedHistory, now),
-    note: game.slug === "raub" ? raubNote : null,
   }));
   const listItems = listMode ? homeItems : [];
 

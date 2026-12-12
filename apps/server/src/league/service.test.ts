@@ -308,6 +308,21 @@ describe("zatvaranje", () => {
     const board = await f.service.boardFor("r1");
     assert.equal(board?.standings[0]?.nickname, "Izbrisan nalog");
     assert.equal(board?.standings[0]?.points, 3);
+    // Izbrisan nalog se ne može otvoriti kao profil.
+    assert.equal(board?.standings[0]?.profileId, undefined);
+  });
+
+  test("red tabele nosi javni ID profila (ključ nadimka), bez uid-a", async () => {
+    const f = fixture();
+    await f.service.launch();
+    await f.service.join(user("a", { nickname: "Mićo" }));
+    await play(f, ["a"], { a: "win" });
+    const board = await f.service.board();
+    assert.equal(board.standings[0]?.profileId, "mićo");
+    assert.ok(!JSON.stringify(board).includes('"uid"'));
+    f.advance(LEAGUE_DURATION_MS + LEAGUE_GRACE_MS);
+    await f.service.tick();
+    assert.equal((await f.service.boardFor("r1"))?.standings[0]?.profileId, "mićo");
   });
 });
 

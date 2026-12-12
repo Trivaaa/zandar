@@ -11,8 +11,7 @@ import type { GameBadge, GameConfig } from "@/lib/games";
 import { sr } from "@/lib/sr";
 import { useSeenOnce } from "@/lib/useSeenOnce";
 
-/** `note`: red lige na Raub kartici (discovery §3.3); samo tekst, traka vodi na `/liga`. */
-export type GameListItem = { game: GameConfig; badge: GameBadge; note?: string | null | undefined };
+export type GameListItem = { game: GameConfig; badge: GameBadge };
 
 const badgeText: Record<Exclude<GameBadge, null>, string> = {
   pinned: sr.home.pinned,
@@ -55,7 +54,7 @@ export function GameList({
   const ads = useAds();
   return (
     <ul className="home-list" data-compact={compact || undefined}>
-      {items.map(({ game, badge, note }, index) => {
+      {items.map(({ game, badge }, index) => {
         const name = sr.games[game.slug].name;
         const mine = loadingSlug === game.slug;
         return (
@@ -88,7 +87,6 @@ export function GameList({
                 <p className="home-list__sub" data-error={mine && Boolean(error)} role="status">
                   {mine && error ? error : sr.home.listSub[game.slug]}
                 </p>
-                {note && !(mine && error) ? <p className="home-list__league">{note}</p> : null}
               </div>
             </div>
             <HomeActions game={game} hints={index === 0} loading={mine && busy} disabled={busy}

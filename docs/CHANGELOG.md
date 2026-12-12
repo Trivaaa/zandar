@@ -4298,3 +4298,16 @@ Po povratnoj informaciji vlasnika sa staging aplikacije.
 **Provjereno:** typecheck, lint, CDP snimci 360×740 sva tri koraka. **Nije provjereno:** uređaj (aplikacija tek novim paketom).
 
 **E2E lige na stagingu (drugi krug, liga #1):** puna partija od 21 do kraja (poraz → +1, 1/20, javna tabela), brisanje naloga uklanja red iz tabele — 9/9. Zaostao test nalog `LigaTest535` iz prvog kruga (brisanje bez sačuvane lozinke nije moguće) — ukloniti u Firebase konzoli.
+
+## 299. Liga — profil iz tabele, Raub kartica bez reda lige, svjež status (12.12.2026, `fix/league-home-feedback`)
+
+Povratna informacija vlasnika sa staging aplikacije (liga #1).
+
+- **Dodir na igrača u tabeli `/liga`** otvara tuđi profil sa „Dodaj prijatelja" (isti `usePlayerInfo` → `OtherProfileSheet` kao za stolom). `LeagueStandingRow.profileId` (ključ nadimka, malim slovima — `/api/profiles` traži `uidForNickname(id.toLowerCase())`) šalje server iz `standings()`; konačna tabela ga nosi, brisanje naloga ga skida uz „Izbrisan nalog". Vlastiti red i izbrisan nalog nisu dodirljivi. Izvor `league` dodat u `FRIEND_REQUEST_SOURCES` i `PLAYER_ACTION_SOURCES`.
+- **Raub kartica bez reda „Liga: 0/20"** (aplikacija i web): treći red teksta je gurao naslov pod oznaku „ZADNJE IGRANO". Isti broj je u traci lige odmah iznad. `cardLine` uklonjen.
+- **„0/20" poslije izlaska:** keš lige se označava zastarjelim već na `league:counting` (ne samo na `league:update`, koji igraču koji je napustio sto ne stigne). Stanje ostaje na ekranu dok novo ne stigne — bez treptanja trake.
+- **„Kako možemo poboljšati ligu? ›" i na aktivnoj stranici** (ispod tabele, i za gledaoca), ne samo na završenoj — vlasnik link nije mogao naći dok liga traje. Isti put `/utisak?liga=<id>`; `league_feedback_opened` dobija `state: live|final`.
+- **Web početna: „Igraj u aplikaciji" UVIJEK prva** (odluka vlasnika 12.12.2026): traka lige ju je zamjenjivala tek kad stigne sa servera, pa je ponuda aplikacije nestajala poslije par sekundi. Redoslijed je sad ponuda aplikacije → „Vrati se za sto" → traka lige. Traka aplikacije dobija × (zamjenjuje „bez zatvaranja" od 15.11.2026): 7 dana mira, isto skladište i događaj `app_offer_dismiss` kao ostale ponude (`recordAppOfferDismissed`). Samo web na Android pregledaču.
+- Razmak ispod reda lige na kraju partije; pregled `/dev/liga?v=streak` (liga + treća pobjeda zaredom: statistika, „Izazovi prijatelje", red lige).
+
+**Provjereno:** server 636, web 570 testova; typecheck svih paketa; lint izmijenjenih fajlova; CDP 360×740: redovi izgledaju isto, 11/12 dodirljivih (bez „ti"), dodir otvara „Profil igrača". **Nije provjereno:** pravi profil i zahtjev za prijateljstvo na stagingu, uređaj. Server ide na deploy prije novog APK-a.

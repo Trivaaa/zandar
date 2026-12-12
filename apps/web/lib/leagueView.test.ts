@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import type { LeagueBoard, LeagueMe } from "@zandar/shared-types";
 
-import { bodova, cardLine, countdown, endRow, myCard, pageMode, sharedRanks, shortLeft, stripView } from "./leagueView";
+import { bodova, countdown, endRow, myCard, pageMode, sharedRanks, shortLeft, stripView } from "./leagueView";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -103,12 +103,6 @@ describe("traka na početnoj", () => {
 });
 
 describe("kartica, kraj partije, stranica", () => {
-  test("Raub kartica", () => {
-    assert.equal(cardLine(board(), me(null)), "Liga u toku");
-    assert.equal(cardLine(board(), me({ used: 8, rank: 5 })), "Liga: #5 · 8/20");
-    assert.equal(cardLine(board({ status: "finished" }), me({ used: 8 })), null);
-  });
-
   test("red na kraju partije", () => {
     const base = { leagueId: "r1", cap: 20, points: 21, rank: 4 } as const;
     assert.equal(endRow({ ...base, outcome: "win", delta: 3, used: 9 }).text, "Raub liga: +3 boda · 9/20 · #4");

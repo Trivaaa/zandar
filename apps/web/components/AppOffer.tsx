@@ -117,7 +117,7 @@ function useAppOffer(surface: AppOfferSurface): AppOffer | null {
   };
 }
 
-function CloseIcon({ size }: { size: number }) {
+export function CloseIcon({ size }: { size: number }) {
   return (
     <svg
       viewBox="0 0 24 24"

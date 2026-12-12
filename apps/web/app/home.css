@@ -1685,6 +1685,18 @@
   width: auto;
   height: 2.5rem;
 }
+.web-app__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 44px;
+  margin-left: -0.375rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
 .web-app__open {
   display: inline-flex;
   align-items: center;

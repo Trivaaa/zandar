@@ -106,14 +106,6 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Red na Raub kartici (§3.3): samo dok liga traje. */
-export function cardLine(board: LeagueBoard | null, me: LeagueMe | null): string | null {
-  if (!board?.league || (board.status !== "active" && board.status !== "closing")) return null;
-  const e = me?.entry;
-  if (!e) return "Liga u toku";
-  return `Liga: ${e.rank ? `#${e.rank} · ` : ""}${e.used}/${board.league.rules.cap}`;
-}
-
 /** Red na kraju partije (F3), iz `league:update`. */
 export function endRow(u: LeagueUpdatePayload): { text: string; tone: "up" | "flat" | "void" } {
   const progress = `${u.used}/${u.cap}`;

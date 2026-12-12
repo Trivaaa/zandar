@@ -587,8 +587,8 @@ export class LeagueService {
       if (!l?.final?.standings.some((r) => r.uid === uid)) continue;
       await this.deps.store.changeLeague(l.id, (x) => {
         if (!x?.final) return { result: undefined };
-        const scrub = <T extends { uid?: string; nickname: string; avatar?: ProfileAvatar }>(r: T): T =>
-          r.uid === uid ? { ...r, nickname: "Izbrisan nalog", avatar: undefined } : r;
+        const scrub = <T extends { uid?: string; nickname: string; avatar?: ProfileAvatar; profileId?: string }>(r: T): T =>
+          r.uid === uid ? { ...r, nickname: "Izbrisan nalog", avatar: undefined, profileId: undefined } : r;
         return { value: { ...x, final: { ...x.final, standings: x.final.standings.map(scrub) } }, result: undefined };
       });
     }

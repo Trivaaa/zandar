@@ -8,6 +8,8 @@ import { LeagueRules } from "@/components/league/LeagueRules";
 import { LeagueScreen } from "@/components/league/LeagueScreen";
 import { LeagueStrip } from "@/components/league/LeagueStrip";
 import { MatchStatsLineView } from "@/components/MatchStatsRow";
+import { StreakChallenge } from "@/components/streak/StreakChallenge";
+import { TrophyIcon } from "@/components/icons";
 import { seedLeague } from "@/lib/league";
 import { endRow } from "@/lib/leagueView";
 import { useQueryParam } from "@/lib/useQuery";
@@ -32,6 +34,7 @@ function rows(meAt: number | null): LeagueStandingRow[] {
       rank,
       nickname: i === meAt ? "Ti_Ja" : NAMES[i]!,
       ...(avatar ? { avatar } : {}),
+      profileId: (i === meAt ? "Ti_Ja" : NAMES[i]!).toLowerCase(),
       used: Math.min(20, 8 + i),
       points: p,
       ...(i === meAt ? { me: true as const } : {}),
@@ -83,6 +86,42 @@ export default function DevLeague() {
 
   if (v === "page") return <LeagueScreen />;
   if (v === "rules") return <LeagueRules onClose={() => undefined} action={{ label: "Pridruži se", onConfirm: () => undefined }} />;
+  // Kraj Raub partije kad je ligaška pobjeda ujedno treća zaredom: red
+  // statistike + izazov + red lige (redoslijed kao u `RaubMatchEnd`).
+  if (v === "streak") {
+    const row = endRow({ leagueId: "r2", cap: 20, points: 21, rank: 4, outcome: "win", delta: 3, used: 9 });
+    const names = [["1.", "Ti", "+12"], ["2.", "Dragana", "5"], ["3.", "Mićo", "18"], ["4.", "Zoran", "22"]];
+    return (
+      <div className="pk-card-scrim" data-game="raub">
+        <div className="pk-card" role="dialog" aria-label="Kraj partije">
+          <h3>Kraj partije</h3>
+          <p>Pobijedio si!</p>
+          <ol className="pk-card__list">
+            {names.map(([pos, name, pts], i) => (
+              <li key={name} {...(i === 0 ? { "data-first": true, "data-me": true } : {})}>
+                <span className="pk-card__pos">{pos}</span>
+                <span className="fo-name"><span className="pk-card__name">{name}</span></span>
+                {i === 0 ? <small>ti</small> : null}
+                <span className="rb-end__score">{pts}</span>
+              </li>
+            ))}
+          </ol>
+          <MatchStatsLineView line={{ kind: "streak", won: 15, streak: 3 }} />
+          <StreakChallenge achievementId="dev-streak" game="raub" />
+          <a className="lg-endrow" data-tone={row.tone} role="status">
+            <TrophyIcon className="lg-endrow__icon" />
+            <span>{row.text}</span>
+            <span className="lg-endrow__go" aria-hidden="true">›</span>
+          </a>
+          <div className="pk-card__actions">
+            <button type="button" className="pk-card__primary">Igraj ponovo</button>
+            <button type="button" className="pk-card__secondary">Pogledaj sto</button>
+            <button type="button" className="pk-card__secondary">Izađi</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (v === "end") {
     const base = { leagueId: "r2", cap: 20, points: 21, rank: 4 } as const;
     return (

@@ -33,6 +33,11 @@ export type LeagueStandingRow = {
   rank: number;
   nickname: string;
   avatar?: ProfileAvatar;
+  /**
+   * Javni ID za tuđi profil (ključ nadimka, kao `PublicPlayer.profileId`):
+   * dodir na red otvara profil i „Dodaj prijatelja". Nema ga za izbrisan nalog.
+   */
+  profileId?: string;
   /** Započete partije (i prekinute napuštanjem, i partija u toku). */
   used: number;
   points: number;

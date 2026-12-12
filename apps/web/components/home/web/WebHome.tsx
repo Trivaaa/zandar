@@ -67,7 +67,11 @@ export function WebHome({
     <main className={`screen home home--web ${className}`}>
       {showNav ? <WebTopNav /> : null}
       <div className="home__col web-home__col">
-        {resumeSlot ?? (leagueSlot ? null : <WebAppStrip preview={appPreview} />)}
+        {/* Odluka vlasnika 12.12.2026: ponuda aplikacije je UVIJEK prva (igrač je
+            zatvara ×), ispod nje „Vrati se za sto" pa traka lige — da ništa ne
+            iskače iznad nje kad liga stigne sa servera. */}
+        <WebAppStrip preview={appPreview} />
+        {resumeSlot}
         {leagueSlot}
         {isStaging ? <span className="home__env web-home__env">STAGING</span> : null}
         {/* Desktop (V4): uz traku naslov kaže „Ili izaberi novu igru". */}
@@ -88,7 +92,6 @@ export function WebHome({
                 onInfo={onInfo ? () => onInfo(game) : undefined}
                 hints={index === 0}
                 onSeen={onSeen ? () => onSeen(game) : undefined}
-                note={items[index]?.note}
               />
             );
           })}

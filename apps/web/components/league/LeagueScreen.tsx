@@ -7,6 +7,7 @@ import { leaguePath, type LeagueBoard, type LeagueMe, type LeagueStandingRow } f
 
 import { ArrowLeftIcon, TrophyIcon } from "@/components/icons";
 import { Avatar } from "@/components/profile/Avatar";
+import { usePlayerInfo } from "@/components/profile/PlayerInfo";
 import { cancelLeagueSignup, setLeagueMe, useLeague, useLeagueBoard } from "@/lib/league";
 import { bodova, countdown, myCard, pageMode, sharedRanks } from "@/lib/leagueView";
 import { profileStartPath } from "@/lib/routes";
@@ -101,7 +102,14 @@ export function LeagueScreen() {
 
       {mode === "empty" && board ? <Empty board={board} me={me} onSignup={() => join.start("signup")} /> : null}
       {mode === "live" && board ? (
-        <Live board={board} me={me} onJoin={() => join.start("join")} onPlay={play} onPlain={() => router.push(profileStartPath("raub"))} />
+        <Live
+          board={board}
+          me={me}
+          onJoin={() => join.start("join")}
+          onPlay={play}
+          onPlain={() => router.push(profileStartPath("raub"))}
+          onFeedback={() => router.push(`/utisak?liga=${board.league!.id}`)}
+        />
       ) : null}
       {mode === "final" && board ? (
         <Final board={board} me={isSpecific ? null : me} onSignup={() => join.start("signup")} onFeedback={() => router.push(`/utisak?liga=${board.league!.id}`)} />
@@ -144,12 +152,14 @@ function Live({
   onJoin,
   onPlay,
   onPlain,
+  onFeedback,
 }: {
   board: LeagueBoard;
   me: LeagueMe | null;
   onJoin: () => void;
   onPlay: () => void;
   onPlain: () => void;
+  onFeedback: () => void;
 }) {
   const card = myCard(board, me);
   const canPlay = board.status === "active";
@@ -189,6 +199,7 @@ function Live({
       )}
 
       <Standings rows={board.standings} />
+      <FeedbackLink leagueId={board.league!.id} state="live" onFeedback={onFeedback} />
 
       {board.status !== "closing" ? (
         <div className="lg-page__dock">
@@ -217,6 +228,15 @@ function Standings({ rows }: { rows: readonly LeagueStandingRow[] }) {
   if (rows.length === 0) {
     return <p className="lg-page__state lg-page__state--soft">Tabela je još prazna — prva odigrana partija upisuje igrača.</p>;
   }
+  return <StandingsTable rows={rows} />;
+}
+
+/**
+ * Tabela; dodir na tuđi red otvara profil sa „Dodaj prijatelja" (isti list kao
+ * za stolom, `usePlayerInfo`). Vlastiti red i izbrisan nalog nisu dodirljivi.
+ */
+function StandingsTable({ rows }: { rows: readonly LeagueStandingRow[] }) {
+  const info = usePlayerInfo(undefined, undefined, undefined, { request: "league", action: "league" });
   const shared = sharedRanks(rows);
   return (
     <section className="lg-table" aria-label="Tabela">
@@ -227,22 +247,48 @@ function Standings({ rows }: { rows: readonly LeagueStandingRow[] }) {
         <span>Bodovi</span>
       </div>
       <ol className="lg-table__rows">
-        {rows.map((r, i) => (
-          <li key={`${r.rank}-${r.nickname}-${i}`} className="lg-row" {...(r.me ? { "data-me": true } : {})} {...(r.rank === 1 ? { "data-first": true } : {})}>
-            <span className="lg-row__rank">
-              {r.rank}
-              {shared[i] ? <small aria-label="dijeljeno mjesto">=</small> : null}
-            </span>
-            <span className="lg-row__who">
-              {r.avatar ? <Avatar id={r.avatar} size={40} className="lg-row__avatar" /> : <span className="lg-row__avatar lg-row__avatar--none" aria-hidden="true" />}
-              <span className="lg-row__name">{r.nickname}</span>
-              {r.me ? <small className="lg-row__you">ti</small> : null}
-            </span>
-            <span className="lg-row__used">{r.used}</span>
-            <span className="lg-row__pts">{r.points}</span>
-          </li>
-        ))}
+        {rows.map((r, i) => {
+          const marks = { ...(r.me ? { "data-me": true } : {}), ...(r.rank === 1 ? { "data-first": true } : {}) };
+          const cells = (
+            <>
+              <span className="lg-row__rank">
+                {r.rank}
+                {shared[i] ? <small aria-label="dijeljeno mjesto">=</small> : null}
+              </span>
+              <span className="lg-row__who">
+                {r.avatar ? <Avatar id={r.avatar} size={40} className="lg-row__avatar" /> : <span className="lg-row__avatar lg-row__avatar--none" aria-hidden="true" />}
+                <span className="lg-row__name">{r.nickname}</span>
+                {r.me ? <small className="lg-row__you">ti</small> : null}
+              </span>
+              <span className="lg-row__used">{r.used}</span>
+              <span className="lg-row__pts">{r.points}</span>
+            </>
+          );
+          const key = `${r.rank}-${r.nickname}-${i}`;
+          if (r.me || !r.profileId) {
+            return (
+              <li key={key} className="lg-row" {...marks}>
+                {cells}
+              </li>
+            );
+          }
+          const profileId = r.profileId;
+          return (
+            <li key={key} className="lg-table__item">
+              <button
+                type="button"
+                className="lg-row lg-row--tap"
+                {...marks}
+                aria-label={`Profil: ${r.nickname} · ${r.rank}. mjesto · ${r.points} bodova`}
+                onClick={(e) => info.open({ displayName: r.nickname, profileId }, e.currentTarget.getBoundingClientRect())}
+              >
+                {cells}
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {info.layer}
     </section>
   );
 }
@@ -303,17 +349,24 @@ function Final({ board, me, onSignup, onFeedback }: { board: LeagueBoard; me: Le
           </button>
         )}
       </section>
-      <button
-        type="button"
-        className="lg-link lg-page__feedback"
-        onClick={() => {
-          track("league_feedback_opened", { league_id: l.id });
-          onFeedback();
-        }}
-      >
-        Kako možemo poboljšati ligu? ›
-      </button>
+      <FeedbackLink leagueId={l.id} state="final" onFeedback={onFeedback} />
     </>
+  );
+}
+
+/** F7: utisak o ligi — i dok liga traje i poslije (`/utisak?liga=<id>`). */
+function FeedbackLink({ leagueId, state, onFeedback }: { leagueId: string; state: "live" | "final"; onFeedback: () => void }) {
+  return (
+    <button
+      type="button"
+      className="lg-link lg-page__feedback"
+      onClick={() => {
+        track("league_feedback_opened", { league_id: leagueId, state });
+        onFeedback();
+      }}
+    >
+      Kako možemo poboljšati ligu? ›
+    </button>
   );
 }
 

@@ -229,6 +229,8 @@ export function standings(entries: readonly StandingInput[]): (LeagueStandingRow
       uid: e.uid,
       nickname: e.nickname,
       ...(e.avatar ? { avatar: e.avatar } : {}),
+      // Ključ nadimka — `/api/profiles/:id` traži `uidForNickname(id.toLowerCase())`.
+      profileId: e.nickname.toLowerCase(),
       used: usedAttempts(e),
       points: entryPoints(e),
       rank: 0,
