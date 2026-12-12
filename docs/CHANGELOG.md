@@ -4179,3 +4179,45 @@ Lični link koji odmah povezuje prijatelje ostaje `SPEC_POZIV_LINKOM`.
 
 Web 560 testova, typecheck, lint izmijenjenih fajlova.
 
+
+## 295. Sedmična Raub liga — server (12.12.2026, `feat/raub-league-server`)
+
+Prvi dio Sedmične Raub lige: PRD `docs/Specs/kartaonica-weekly-raub-league-prd-v0.4.md`, discovery `docs/Specs/weekly-raub-league-discovery.md`. Vlasnik je prihvatio sve preporučene odluke D1–D19. Redoslijed: server, pa web, pa aplikacija (`versionCode 24`). Ovo je samo server: korisnik još ništa ne vidi, a liga ne postoji dok je operater ne pokrene.
+
+**Koje partije se broje:** samo javni Raub (brza igra), 4 mjesta, od 21. Brzu igru od 11 liga preskače (D7). Partija se broji upisanom igraču sa nalogom (D3) ako je počela poslije njegovog upisa i dok liga traje; najviše 20 partija po igraču.
+
+**Ključ partije:** `soba:matchId:početak`, ne `matchId`. Id sobe se ponovo koristi (6 hex), pa bi prvi meč nove sobe ispao „duplikat”.
+
+**Kad se partija upisuje:**
+- Na početku se igraču rezerviše jedna od 20 prilika (`emitMatchStarted`).
+- Na kraju se rezervacija obračuna iz `matchOutcomes`: pobjeda 3, poraz 1, napuštanje 0.
+- Igrač bez ishoda je ostao za stolom koji je napustio neko drugi. Njegova partija se poništava i prilika vraća (D4).
+- Ako upis u skladište ne uspije na početku, ta partija se ne broji; igrač nikad ne gubi priliku zbog kvara.
+
+**Kraj lige:** tajmer svake minute zatvara ligu 2 h poslije roka (D5). Partije koje su tad još otvorene dobijaju 0. Mjesta se dijele 1, 2, 2, 4, a ako je više igrača na vrhu, svi su pobjednici (D9). Svaki učesnik dobija push sa rezultatom tačno jednom, i oni bez ijedne partije. Zatvaranje je sigurno kod restarta i dvostrukog poziva (preduslov na `finalizedAt`, oznaka `finalPushAt`).
+
+**Prijava za sljedeću ligu:** ako liga traje, prijava odmah upisuje u nju. Ako lige nema, prijava čeka. Pokretanje lige pretvara prijave u upis tačno jednom i šalje push `league` (`/liga`).
+
+**Novo na serveru:**
+- `league/rules.ts`: čista pravila (učešće, prilike, bodovi, tabela).
+- `league/store.ts`: Firestore `league_*_${env}` po CAS obrascu iz `ads/store.ts`; bez servisnog ključa radi u memoriji.
+- `league/service.ts`: keš tekuće lige, upis, prijava, obračun, zatvaranje, operater, brisanje.
+- `league/routes.ts`: rute.
+- Dva tipa push poruke u `push/messages.ts`.
+- Socket `league:update` igraču za stolom, po obrascu `stats:update`.
+- `deleteLeagueData` pri brisanju naloga. U konačnim tabelama igrač ostaje kao „Izbrisan nalog”, da se poredak ne promijeni.
+
+**Rute:**
+- `GET /api/league/current` i `/api/league/:id`: javne, iz keša, bez e-mailova i uid-ova.
+- `GET /api/league/me`, `POST /api/league/join`, `POST`/`DELETE /api/league/signup`: traže token. Gost dobija `403 needs_account`.
+- `GET`/`POST /api/admin/league`: Bearer `ADMIN_TOKEN`, inače 404. Radnje `launch`, `activate`, `end_now` (QA), `finalize`; `?format=csv` izvozi učesnike i prijave sa e-mailom i saglasnošću (D12).
+
+**Analitika (server):** `league_joined`, `league_next_signup`, `league_attempt_settled`.
+
+**Usput popravljeno** (discovery §5 #14, potvrđeno čitanjem koda): `room:leave` poslije kraja Raub meča se ignorisao, pa je revanš vraćao igrača koji je već otišao. Sada dobija `left`, a revanš ga ne vraća. To važi za svaki Raub sto, ne samo za ligu.
+
+**Provjereno:** server 634 testa (liga 51), typecheck svih paketa. Test `remi: sto` je jednom pao pa prošao u dva sljedeća pokretanja; nepouzdan je i nije vezan za ovu izmjenu.
+
+**Nije provjereno:** pravi Firestore (staging), E2E kroz socket.
+
+**Sljedeće:** web (`/liga`, traka na početnoj, red u Raub kartici i na kraju partije, pravila u 3 slajda, `/admin/liga`), pa aplikacija (`NativePush` za `type: "league"`, AAB 24).

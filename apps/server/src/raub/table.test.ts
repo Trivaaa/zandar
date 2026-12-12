@@ -558,6 +558,18 @@ describe("raub: revanš i analitika", () => {
     assert.ok(r.raub!.seats.every((s) => s.score === 21));
   });
 
+  test("ko izađe poslije kraja meča ne ulazi u revanš", async () => {
+    const r = room([human("h", 0), human("g", 1), human("k", 2)]);
+    const { t } = setup(r);
+    t.start(r);
+    r.raub = { ...r.raub!, phase: "match_finished" };
+    await t.leave(r.id, "k");
+    assert.equal(r.players.find((p) => p.id === "k")?.left, true);
+    assert.deepEqual(t.rematch(r.id, "h"), { ok: true });
+    assert.deepEqual(r.raub!.seats.map((s) => s.playerId).sort(), ["g", "h"]);
+    t.dispose();
+  });
+
   test("match_started / match_ended nose game: raub i plasman", () => {
     const r = room([human("h", 0), bot("b1", 1)]);
     const { t } = setup(r);

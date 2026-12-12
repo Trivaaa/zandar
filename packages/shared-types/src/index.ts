@@ -776,6 +776,20 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    * gdje se vidi sastav stola (`vs_humans` = ljudi među protivnicima) — nikad
    * klijentu (HARD RULE 3).
    */
+  /**
+   * Sedmična Raub liga (server). `distinctId` je `guestId` igrača; `league_id`
+   * nikad ne nosi uid ni nadimak. Sastav stola ne ide ni ovdje.
+   */
+  league_joined: { league_id: string; source: "active" | "scheduled" | "advance"; platform?: AnalyticsPlatform };
+  league_next_signup: { previous_league_id?: string; email_consent: boolean; platform?: AnalyticsPlatform };
+  league_attempt_settled: {
+    league_id: string;
+    outcome: "win" | "loss" | "abandon" | "void";
+    points: number;
+    used: number;
+    cap_reached: boolean;
+    platform?: AnalyticsPlatform;
+  };
   winning_streak_achieved: {
     achievement_id: string;
     game: AnalyticsGameId;
@@ -1361,3 +1375,5 @@ export * from "./remi";
 export * from "./remiHouse";
 // Tablić — tipovi stanja i pogleda (docs/tablic-spec.md).
 export * from "./tablic";
+// Sedmična Raub liga — javni oblik tabele i ličnog stanja.
+export * from "./league";
