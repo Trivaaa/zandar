@@ -4285,3 +4285,16 @@ Drugi dio lige (poslije servera, 295). Vlasnik je izabrao „Web + Android" (D2)
 **Provjereno:** server 635 testova (novi u `rules.test.ts` i `service.test.ts`), typecheck.
 
 **E2E na stagingu (prvi krug):** gost odbijen (`needs_account`), upis i ponovni upis, partija od 11 se ne broji, napuštena partija od 21 = 0 i 1/20, javna tabela bez `uid`-a. Zamka u test skripti: stanje nove ruke stiglo je dok je skripta čekala potvrdu „Sljedeća ruka", pa ga je ignorisala — tako je sto zaglavio i otkrio ovaj slučaj. Brisanje naloga traži svježu prijavu (`RECENT_LOGIN_MS` 5 min) — skripta mora čuvati lozinku.
+
+## 298. Liga — koraci u pravilima, bez saglasnosti za mejl (12.12.2026, `fix/league-no-email-consent`)
+
+Po povratnoj informaciji vlasnika sa staging aplikacije.
+
+- **Tri ekrana se vide:** tačkice i „1 od 3" zamijenjeni koracima sa imenom (Liga · Partije · Bodovi): traka iznad imena, trenutni zlatni, prošli prigušeno zlatni, dodir skače na korak. Dugme imenuje sljedeći korak („Dalje: koje partije se računaju ›", „Dalje: bodovi ›").
+- **Uklonjena kvačica „Javite mi mejlom vijesti o ligi"** (odluka vlasnika, mijenja D12): upis i prijava uvijek šalju `emailConsent: false`; server i admin netaknuti.
+
+**Zamke:** `tutorial.css` je neslojevit, pa `.tutorial__header button` (veličina slova, boja) i padding zaglavlja pobjeđuju `layer(components)` — boja i veličina su na imenu koraka, uvlaka na `.lg-rules__steps`. Headless snimci sa starim profilom Chromea pokazivali su stari CSS (service worker kešira statiku) — snima se sa svježim profilom.
+
+**Provjereno:** typecheck, lint, CDP snimci 360×740 sva tri koraka. **Nije provjereno:** uređaj (aplikacija tek novim paketom).
+
+**E2E lige na stagingu (drugi krug, liga #1):** puna partija od 21 do kraja (poraz → +1, 1/20, javna tabela), brisanje naloga uklanja red iz tabele — 9/9. Zaostao test nalog `LigaTest535` iz prvog kruga (brisanje bez sačuvane lozinke nije moguće) — ukloniti u Firebase konzoli.

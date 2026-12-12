@@ -155,17 +155,53 @@
 }
 
 /* ── Pravila (3 slajda, u školjki .tutorial) ────────────────────────── */
-.lg-rules__dots {
+/* Tri koraka sa imenom: traka iznad, ime ispod; dodir skače na korak.
+   Uvlaka je na koracima (ne na zaglavlju) da se poravnaju sa tekstom —
+   `.tutorial__header` padding je neslojevit. */
+.lg-rules__steps {
+  flex: 1;
   display: flex;
+  gap: 0.5rem;
+  margin-left: 0.75rem;
+}
+.lg-rules__steps button {
+  flex: 1;
+  min-height: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   gap: 0.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
-.lg-rules__dots i {
-  width: 0.5rem;
-  height: 0.5rem;
+/* Boja i veličina idu na ime, ne na dugme: `.tutorial__header button` je
+   neslojevit (tutorial.css) i pobjeđuje svaki sloj. */
+.lg-rules__steps span {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+.lg-rules__steps i {
+  display: block;
+  height: 0.25rem;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--text) 25%, transparent);
+  background: color-mix(in oklab, var(--text) 18%, transparent);
 }
-.lg-rules__dots i[data-on="true"] {
+.lg-rules__steps button[data-state="done"] span {
+  color: var(--text-soft);
+}
+.lg-rules__steps button[data-state="done"] i {
+  background: color-mix(in oklab, var(--accent) 55%, transparent);
+}
+.lg-rules__steps button[data-state="on"] span {
+  color: var(--accent);
+  font-weight: 700;
+}
+.lg-rules__steps button[data-state="on"] i {
   background: var(--accent);
 }
 .lg-rules__title {
@@ -228,20 +264,6 @@
   margin: 0.5rem 0 0;
   font-weight: 700;
   font-size: 1.0625rem;
-}
-.lg-rules__consent {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-  margin-top: 1rem;
-  font-size: 0.875rem;
-  color: var(--text-soft);
-}
-.lg-rules__consent input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0.0625rem 0 0;
-  accent-color: var(--accent);
 }
 
 /* ── Stranica /liga ─────────────────────────────────────────────────── */

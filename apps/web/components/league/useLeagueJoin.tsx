@@ -152,9 +152,10 @@ export function useLeagueJoin({ endsAt, onPlay }: { endsAt?: number | undefined;
               ? {
                   label: rules.intent === "join" ? (signedIn ? "Pridruži se" : "Napravi nalog i pridruži se") : "Prijavi me",
                   busy,
-                  onConfirm: (consent) => {
+                  onConfirm: () => {
                     markRulesSeen();
-                    void perform(rules.intent!, consent);
+                    // Saglasnost za mejl se ne traži (odluka vlasnika 12.12.2026).
+                    void perform(rules.intent!, false);
                   },
                 }
               : undefined

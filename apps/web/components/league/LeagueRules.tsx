@@ -7,28 +7,31 @@ import { useBackHandler } from "@/lib/backHandlers";
 /**
  * Pravila lige u tri slajda (discovery §3.6), u školjki tutorijala
  * (`.tutorial`). Slajd 2 namjerno ne pominje ko sjedi za stolom (HARD RULE 5,
- * D11). Kad je pravila otvorio „Pridruži se", zadnji slajd nosi saglasnost za
- * mejl (D12) i radnju — čitanje i upis su jedan tok.
+ * D11). Kad je pravila otvorio „Pridruži se", zadnji slajd nosi radnju —
+ * čitanje i upis su jedan tok. Da se vidi da ima tri ekrana: koraci sa imenom
+ * na vrhu (dodir skače na korak) i dugme koje imenuje sljedeći korak.
  */
 
-export type LeagueRulesAction = { label: string; busy?: boolean; onConfirm: (emailConsent: boolean) => void };
+export type LeagueRulesAction = { label: string; busy?: boolean; onConfirm: () => void };
 
 const SLIDES = [
   {
-    eyebrow: "1 od 3",
+    step: "Liga",
+    next: "Dalje: koje partije se računaju ›",
     title: "Sedmična Raub liga",
     lead: "7 dana. 20 partija. Igraj kad hoćeš.",
     items: ["Skupljaj bodove u brzoj igri Rauba.", "Najviše bodova na kraju sedmice pobjeđuje.", "Svaka liga kreće od nule."],
   },
   {
-    eyebrow: "2 od 3",
+    step: "Partije",
+    next: "Dalje: bodovi ›",
     title: "Koje partije se računaju?",
     lead: null,
     yes: ["Brza igra Rauba (dugme Igraj)", "Sto za četvoro, od 21", "Bez obzira ko sjedi za stolom"],
     no: ["Privatni sto se ne računa", "Partija od 11 se ne računa"],
   },
   {
-    eyebrow: "3 od 3",
+    step: "Bodovi",
     title: "Svaka partija se računa!",
     lead: "Svaka partija koju započneš troši 1 od 20 prilika.",
     scoring: [
@@ -51,7 +54,6 @@ export function LeagueRules({
   startAt?: number;
 }) {
   const [index, setIndex] = useState(startAt);
-  const [consent, setConsent] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const touch = useRef<number | null>(null);
   const last = index === SLIDES.length - 1;
@@ -86,18 +88,26 @@ export function LeagueRules({
         }}
       >
         <header className="tutorial__header">
-          <span aria-hidden="true" />
-          <span className="lg-rules__dots" aria-hidden="true">
-            {SLIDES.map((_, i) => (
-              <i key={i} data-on={i === index} />
+          <nav className="lg-rules__steps" aria-label="Pravila lige">
+            {SLIDES.map((s, i) => (
+              <button
+                key={s.step}
+                type="button"
+                data-state={i === index ? "on" : i < index ? "done" : "next"}
+                aria-current={i === index ? "step" : undefined}
+                aria-label={`Korak ${i + 1} od ${SLIDES.length}: ${s.step}`}
+                onClick={() => setIndex(i)}
+              >
+                <i aria-hidden="true" />
+                <span>{s.step}</span>
+              </button>
             ))}
-          </span>
+          </nav>
           <button type="button" onClick={onClose} aria-label="Zatvori pravila">
             ×
           </button>
         </header>
         <div className="tutorial__scroll">
-          <p className="tutorial__eyebrow">{slide.eyebrow}</p>
           <h2 id="lg-rules-title" ref={heading} tabIndex={-1} className="lg-rules__title">
             {slide.title}
           </h2>
@@ -138,12 +148,6 @@ export function LeagueRules({
               <p className="lg-rules__note">{slide.note}</p>
             </>
           ) : null}
-          {last && action ? (
-            <label className="lg-rules__consent">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              <span>Javite mi mejlom vijesti o ligi (neobavezno)</span>
-            </label>
-          ) : null}
         <div className="tutorial__actions">
           {index > 0 ? (
             <button type="button" className="tutorial__secondary" onClick={() => go(-1)}>
@@ -156,10 +160,10 @@ export function LeagueRules({
           )}
           {!last ? (
             <button type="button" className="tutorial__primary" onClick={() => go(1)}>
-              Dalje ›
+              {"next" in slide ? slide.next : "Dalje ›"}
             </button>
           ) : action ? (
-            <button type="button" className="tutorial__primary" disabled={action.busy} aria-busy={action.busy} onClick={() => action.onConfirm(consent)}>
+            <button type="button" className="tutorial__primary" disabled={action.busy} aria-busy={action.busy} onClick={action.onConfirm}>
               {action.label}
             </button>
           ) : (
