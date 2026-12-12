@@ -4221,3 +4221,54 @@ Prvi dio Sedmične Raub lige: PRD `docs/Specs/kartaonica-weekly-raub-league-prd-
 **Nije provjereno:** pravi Firestore (staging), E2E kroz socket.
 
 **Sljedeće:** web (`/liga`, traka na početnoj, red u Raub kartici i na kraju partije, pravila u 3 slajda, `/admin/liga`), pa aplikacija (`NativePush` za `type: "league"`, AAB 24).
+
+## 296. Sedmična Raub liga — web i ekrani aplikacije (12.12.2026, `feat/raub-league-web`)
+
+Drugi dio lige (poslije servera, 295). Vlasnik je izabrao „Web + Android" (D2), pa ovo vidi i aplikacija. To je izuzetak od pravila „UI samo za web". U aplikaciju stiže tek novim paketom (`versionCode 24`).
+
+**Šta igrač vidi:**
+- **Traka na početnoj** (`LeagueStrip`), ispod „Vrati se za sto", na webu i u aplikaciji. Ima jedno stanje sa servera: Pridruži se, U ligi si (pozicija · bodovi · partije), Sve iskorišteno, Liga se zatvara, Završena (3 dana), Pobjednik + prijava, U sljedećoj ligi si. Bez lige i istorije se ne crta. Na webu zamjenjuje traku „Igraj u aplikaciji" dok se vidi.
+- **Red na Raub kartici:** „Liga u toku" ili „Liga: #5 · 8/20". Samo tekst.
+- **`/liga`:** naslov sa rokom, moja kartica (pozicija, bodovi, partije, traka i podjela: završeno / napušteno / u toku / prekinuto), tabela sa dijeljenim mjestima (1, 2, 2, 4 i oznaka „="), moj red ostaje vidljiv pri skrolu, donje dugme „Zaigraj Raub". Neučesnik vidi „Misliš da možeš bolje?". `?id=r1` je konačna tabela, kao i odredište push-a, jer APK nema dinamičkih ruta. Ruta je `noindex`, jer tabela nosi nadimke.
+- **Završena liga:** pobjednik ili dijeljeni pobjednici, moj konačni rezultat, „Prijavi se za sljedeću ligu" i „Odjavi me", „Kako možemo poboljšati ligu?" (`/utisak?liga=r1`: samo tekst, tema `liga`), prethodni pobjednici.
+- **Pravila u 3 slajda** (`LeagueRules`, školjka `.tutorial`): bez riječi „bot" (D11), na drugom slajdu stoji „Bez obzira ko sjedi za stolom". Prvi „Pridruži se" otvara sva tri slajda, svaki sljedeći samo zadnji. Zadnji slajd nosi neobaveznu saglasnost za mejl (D12) i samu radnju.
+- **Upis** (`useLeagueJoin`):
+  - Gost: namjera ide u sessionStorage, pa registracija. Google se vraća na isti ekran i upis ide sam. Registracija e-mailom se iz `AvatarScreen` vraća na `/liga?join=1`. Nalog bez nadimka ide kroz nadimak, pa nazad.
+  - Potvrda „U ligi si!": u aplikaciji `PushPrompt context="league"`; na webu „ne šaljemo obavještenja, rezultati su ovdje" (AC-47).
+- **„Zaigraj Raub"** iz lige ide kroz `/?igra=raub&kreni=1&liga=1`: brza igra uvijek od 21, a igračev izbor 11/21 se ne mijenja (D7, `leagueChoice`, `remember: false`).
+- **Kraj partije:** red „Raub liga: +3 boda · 9/20 · #4" iz `league:update` (`LeagueEndRow`), i za napuštenu („0 bodova") i za prekinutu partiju („prekinuta partija se ne računa").
+- **„Napusti partiju?"** dobija red „Ova partija se računa za ligu…" (D14), samo kad je server javio da se partija broji. Za to je novi socket događaj `league:counting`, poslat pri rezervaciji.
+- **`/admin/liga`** (samo web, `page.web.tsx`, obrazac `/admin/oglasi`): pokretanje sa početkom i trajanjem, pregled učesnika, CSV, „Završi odmah (QA)", upozorenje kad server nema Firestore.
+- **Push u aplikaciji:** `NativePush` vodi `type: "league"` na `data.path` (samo `/liga` i `/liga?id=rN`).
+
+**Server (dopuna 295):**
+- Push vodi na `/liga?id=`, ne na `/liga/<id>`.
+- `onMatchStarted` vraća kome se partija broji; `index.ts` šalje `league:counting`.
+- Tema utiska `liga`; server je prihvata uz stari klijent bez promjene.
+
+**Analitika (klijent):** `league_viewed`, `league_rules_opened`, `league_join_started`, `league_feedback_opened`.
+
+**Logika i alati:**
+- Logika prikaza je u čistom `lib/leagueView.ts` (11 testova). API i socket su u `lib/league.ts`.
+- Stilovi su u `app/league.css`, uvezenom u `layer(components)`.
+- Pregled `/dev/liga?s=join|first|play|capped|scheduled|closing|finished|winner|signed|empty|final&v=strip|page|rules|end`.
+
+**Provjereno:**
+- server 634, web 571 testova; typecheck svih paketa; lint izmijenjenih fajlova (3 zatečene greške u `RoomScreen` ostaju).
+- `build-mobile --env staging` prolazi: `/liga` je u izvozu, `/admin/liga` nije.
+- CDP snimci 360×740: sve trake, stranica, pravila, redovi kraja. Početna na 390×844 i 1280×800 protiv lokalnog servera sa pokrenutom ligom.
+- Lokalni server: admin 404 bez tokena, pokretanje, javna tabela, CORS za `DELETE /api/league/signup`.
+
+**Zamke:**
+- Headless Chrome sa `--window-size=360` crta širu stranicu (minimum prozora je ~500 px). Mjeri se emulacijom (`Emulation.setDeviceMetricsOverride`).
+- `next dev` u worktree-u nije vidio izmjene dok nije restartovan bez `.next` (vidi Turbopack zamku).
+
+**Nije provjereno:**
+- upis sa pravim nalogom (lokalno nema Firebase ključa) i cijeli tok sa partijom kroz socket;
+- uređaj;
+- donje dugme `/liga` na webu prekriva zatečeni baner „Instaliraj Kartaonicu" (B4).
+
+**Sljedeće:**
+- staging (server prije weba);
+- pravi nalog na stagingu, pa jedna liga sa „Završi odmah";
+- AAB `versionCode 24`.

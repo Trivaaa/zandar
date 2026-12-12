@@ -181,7 +181,8 @@ describe("partije", () => {
     await f.service.launch();
     await f.service.join(user("a"));
     const r = room(f.at());
-    await f.service.onMatchStarted(r, humans("a"));
+    const first = await f.service.onMatchStarted(r, humans("a", "x"));
+    assert.deepEqual(first.map((c) => [c.uid, c.payload.used, c.payload.cap]), [["a", 1, 20]]);
     await f.service.onMatchStarted(r, humans("a"));
     assert.equal((await f.service.onMatchEnded(r, humans("a"), outcomes({ a: "win" }))).length, 1);
     assert.equal((await f.service.onMatchEnded(r, humans("a"), outcomes({ a: "win" }))).length, 0);
@@ -256,7 +257,7 @@ describe("zatvaranje", () => {
     // Svako dobija rezultat tačno jednom, i onaj bez ijedne partije.
     assert.deepEqual(f.pushes.map((p) => p.uid).sort(), ["a", "b", "c", "d"]);
     assert.match(f.pushes.find((p) => p.uid === "a")!.msg.body, /Pobijedio si/);
-    assert.equal(f.pushes.find((p) => p.uid === "a")!.msg.data.path, "/liga/r1");
+    assert.equal(f.pushes.find((p) => p.uid === "a")!.msg.data.path, "/liga?id=r1");
 
     const meta = await f.store.meta();
     assert.equal(meta.history.length, 1);

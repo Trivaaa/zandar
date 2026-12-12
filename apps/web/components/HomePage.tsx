@@ -25,6 +25,9 @@ import { TabBar } from "@/components/nav/TabBar";
 import { AppUpdatePrompt } from "@/components/AppUpdatePrompt";
 import { PushPrompt } from "@/components/push/PushPrompt";
 import { ResumeBar } from "@/components/home/ResumeBar";
+import { LeagueStrip } from "@/components/league/LeagueStrip";
+import { useLeague } from "@/lib/league";
+import { cardLine, stripView } from "@/lib/leagueView";
 import { ResumeSheet } from "@/components/home/ResumeSheet";
 import { claimTable, leaveTable, markTableSeen, useActiveTable } from "@/lib/activeTable";
 import { blocksNewTable } from "@/lib/resumeView";
@@ -66,6 +69,15 @@ function savedChoice(game: GameSlug): { prefs: QuickPlayPrefs | null; tableTheme
   };
 }
 
+/** Sedmična Raub liga: brza igra uvijek od 21 (D7), a igračev izbor 11/21 ostaje netaknut. */
+function leagueChoice(): Choice {
+  return {
+    prefs: { ...readQuickPlayPrefs("raub"), targetScore: 21 },
+    tableTheme: parseTableTheme(readTableThemeRaw("raub")),
+    remember: false,
+  };
+}
+
 /** Nova soba za igru; Žandar ostaje na staroj adresi (linkovi, APK). */
 const createPath = (game: GameSlug) => (game === "zandar" ? "/create" : `/create?game=${game}`);
 
@@ -89,7 +101,8 @@ type Sheet =
 type NewTable =
   | { kind: "play"; game: GameConfig }
   // „Igraj" iz lista igre na Profilu: izbor je već postavljen, pravo za sto.
-  | { kind: "start"; game: GameConfig }
+  // `choice`: Sedmična Raub liga kreće uvijek od 21, bez pamćenja izbora (D7).
+  | { kind: "start"; game: GameConfig; choice?: Choice }
   | { kind: "create"; game: GameConfig }
   | { kind: "friends" };
 
@@ -140,11 +153,13 @@ export default function Home() {
 
   // „Vrati se za sto" (QA 10-24 P2): za kojim stolom igrač sjedi, po serveru.
   const active = useActiveTable();
+  const league = useLeague();
 
   // Profil → list igre → „Igraj" (SPEC_PROFIL_POSTAVKE §5): `/?igra=X&kreni=1`.
   // Jednom po učitavanju; adresa se odmah čisti, da „nazad" ne krene ponovo.
   const startParam = useQueryParam(PROFILE_START_PARAM);
   const fromGuide = useQueryParam(GUIDE_START_PARAM) === "1";
+  const fromLeague = useQueryParam("liga") === "1";
   const startedFromProfile = useRef(false);
   useEffect(() => {
     if (startParam !== "1" || startedFromProfile.current) return;
@@ -153,7 +168,8 @@ export default function Home() {
     if (!game) return;
     startedFromProfile.current = true;
     router.replace(`/?${HOME_GAME_PARAM}=${game.slug}`);
-    newTable({ kind: fromGuide ? "play" : "start", game });
+    if (fromLeague && game.slug === "raub") newTable({ kind: "start", game, choice: leagueChoice() });
+    else newTable({ kind: fromGuide ? "play" : "start", game });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- samo na dolazak sa Profila
   }, [startParam, focus, fromGuide, active.checked]);
   const [leaving, setLeaving] = useState(false);
@@ -192,7 +208,7 @@ export default function Home() {
 
   function runNewTable(next: NewTable) {
     if (next.kind === "play") playGameNow(next.game);
-    else if (next.kind === "start") void start(next.game);
+    else if (next.kind === "start") void start(next.game, next.choice);
     else if (next.kind === "create") router.push(createPath(next.game.slug));
     else setSheet({ kind: "friends" });
   }
@@ -339,9 +355,11 @@ export default function Home() {
   // Web i aplikacija: zakačena ili zadnja igrana prva, pa stalan niz
   // (`HOME_ORDER`, odluka vlasnika 10.12.2026); lažna vrata stoje u nizu.
   const homeGames = homeOrder(layout, history);
+  const raubNote = league.state ? cardLine(league.state.board, league.state.me) : null;
   const homeItems = homeGames.map((game) => ({
     game,
     badge: gameBadge(game, storedHistory, now),
+    note: game.slug === "raub" ? raubNote : null,
   }));
   const listItems = listMode ? homeItems : [];
 
@@ -353,6 +371,12 @@ export default function Home() {
   ) : null;
   // SPEC_NIZ_POBJEDA B: niz od tri (24 h) u istom mjestu; „Vrati se za sto" ima prednost.
   const homeSlot = resumeBar;
+  // Sedmična Raub liga: traka ispod „Vrati se za sto" (discovery §3.1, D1).
+  const raubGame = GAMES.find((g) => g.slug === "raub" && g.status === "live");
+  const leagueSlot =
+    raubGame && league.state && stripView(league.state.board, league.state.me, now) ? (
+      <LeagueStrip onPlay={() => newTable({ kind: "start", game: raubGame, choice: leagueChoice() })} />
+    ) : null;
 
   return (
     <>
@@ -381,6 +405,7 @@ export default function Home() {
           onFeedback={() => router.push("/utisak")}
           className={identityUi ? "screen--tabbed" : ""}
           resumeSlot={homeSlot}
+          leagueSlot={leagueSlot}
           {...(listMode
             ? {
                 list: {
@@ -404,6 +429,7 @@ export default function Home() {
           onSeen={doorSeen}
           onFriends={() => newTable({ kind: "friends" })}
           resumeSlot={homeSlot}
+          leagueSlot={leagueSlot}
           onFeedback={() => router.push("/utisak")}
           showNav={identityUi}
           className={identityUi ? "screen--tabbed" : ""}

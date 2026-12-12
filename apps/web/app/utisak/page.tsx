@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
+import { useQueryParam } from "@/lib/useQuery";
 
 /**
  * `/utisak` — „Pošalji utisak" (tabla A2). Otvara se sa početne („Greška ili
@@ -14,6 +15,8 @@ import { FeedbackForm } from "@/components/feedback/FeedbackForm";
  */
 export default function FeedbackPage() {
   const router = useRouter();
+  // `?liga=r1`: prijedlog za Sedmičnu Raub ligu (sa stranice rezultata).
+  const league = useQueryParam("liga");
 
   function leave() {
     // Direktno otvoren `/utisak` nema gdje „nazad" — tad je odredište početna.
@@ -21,5 +24,5 @@ export default function FeedbackPage() {
     else router.replace("/");
   }
 
-  return <FeedbackForm onBack={leave} onDone={() => router.replace("/")} />;
+  return <FeedbackForm onBack={leave} onDone={() => router.replace(league ? "/liga" : "/")} league={league && /^r\d{1,6}$/.test(league) ? league : undefined} />;
 }

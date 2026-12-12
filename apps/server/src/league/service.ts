@@ -1,6 +1,7 @@
 import type {
   AnalyticsEvents,
   LeagueBoard,
+  LeagueCountingPayload,
   LeagueErrorCode,
   LeagueMe,
   LeagueStandingRow,
@@ -78,6 +79,7 @@ export type JoinOptions = { emailConsent?: boolean; guestId?: string; platform?:
 export type LeaguePlayer = { id: string; uid?: string; isBot?: boolean; left?: boolean; guestId?: string; platform?: string };
 
 export type LeagueSettled = { uid: string; playerId: string; payload: LeagueUpdatePayload };
+export type LeagueCounting = { uid: string; playerId: string; payload: LeagueCountingPayload };
 
 type Result<T> = { ok: true; value: T } | { ok: false; code: LeagueErrorCode };
 
@@ -285,28 +287,34 @@ export class LeagueService {
 
   /**
    * Početak partije: svakom upisanom čovjeku za stolom rezerviše priliku
-   * (AC-12). Zove se iz `emitMatchStarted`; nikad ne baca.
+   * (AC-12). Zove se iz `emitMatchStarted`; nikad ne baca. Vraća kome se
+   * partija broji (`league:counting`).
    */
-  async onMatchStarted(room: LeagueRoomLike, players: readonly LeaguePlayer[]): Promise<void> {
+  async onMatchStarted(room: LeagueRoomLike, players: readonly LeaguePlayer[]): Promise<LeagueCounting[]> {
+    const out: LeagueCounting[] = [];
     try {
-      if (!isLeagueRoom(room)) return;
+      if (!isLeagueRoom(room)) return out;
       const key = leagueMatchKey(room);
-      if (!key) return;
+      if (!key) return out;
       await this.load();
       const l = this.current;
-      if (!l || !isLeagueRoom(room, l.rules)) return;
+      if (!l || !isLeagueRoom(room, l.rules)) return out;
       const startedAt = room.raubTelemetry!.startedAt!;
-      if (startedAt < l.startsAt || startedAt >= l.endsAt) return;
+      if (startedAt < l.startsAt || startedAt >= l.endsAt) return out;
       const uids = new Set<string>();
       for (const p of players) {
         if (p.isBot || p.left || !p.uid || uids.has(p.uid)) continue;
         uids.add(p.uid);
         if (!this.entries.has(p.uid)) continue;
-        await this.updateEntry(l, p.uid, (e) => reserveAttempt(l, e, key, startedAt));
+        const entry = await this.updateEntry(l, p.uid, (e) => reserveAttempt(l, e, key, startedAt));
+        if (entry?.attempts.some((a) => a.key === key && a.state === "open")) {
+          out.push({ uid: p.uid, playerId: p.id, payload: { leagueId: l.id, used: usedAttempts(entry), cap: l.rules.cap } });
+        }
       }
     } catch (err) {
       this.deps.log?.warn(`[league] rezervacija nije upisana: ${String(err).slice(0, 200)}`);
     }
+    return out;
   }
 
   /**

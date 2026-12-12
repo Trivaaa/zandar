@@ -338,6 +338,7 @@ export const FEEDBACK_TOPIC_LABELS: Record<FeedbackTopic, string> = {
   remi: "Remi",
   tablic: "Tablić",
   drugo: "Nešto drugo",
+  liga: "Raub liga",
 };
 
 /** Ime priloga sa snimkom stanja u mejlu. */

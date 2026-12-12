@@ -44,6 +44,11 @@ export type FeedbackFormProps = {
    * stanja (`snapshot`, spec C1: moje karte + javno stanje).
    */
   table?: { context: string; snapshot?: FeedbackSnapshot; topics?: "bela" | "remi" | "tablic" } | undefined;
+  /**
+   * Sedmična Raub liga (F7): id lige. Samo tekst — vrsta je „prijedlog",
+   * tema „liga", bez slika; uz poruku ide `league:<id>`.
+   */
+  league?: string | undefined;
 };
 
 /**
@@ -51,8 +56,8 @@ export type FeedbackFormProps = {
  * Verzija i telefon idu sami (`sendFeedback`). Gost nema nalog — zato polje
  * za e-mail; prijavljenom igraču je unaprijed popunjeno adresom naloga.
  */
-export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
-  const [kind, setKind] = useState<FeedbackKind>("bug");
+export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProps) {
+  const [kind, setKind] = useState<FeedbackKind>(league ? "idea" : "bug");
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   // `null` = igrač još nije dirao polje → važi adresa naloga (ako je ima).
@@ -141,9 +146,9 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
         text: trimmed,
         images,
         ...(address ? { email: address } : {}),
-        ...(table ? { context: table.context } : {}),
+        ...(table ? { context: table.context } : league ? { context: `league:${league}` } : {}),
         ...(table?.snapshot ? { snapshot: table.snapshot } : {}),
-        ...(showTopics && topic ? { topic } : {}),
+        ...(showTopics && topic ? { topic } : league ? { topic: "liga" as const } : {}),
       });
       if (kind === "bug") noteReviewTrouble("bug");
       setStatus("done");
@@ -179,7 +184,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
         >
           {table ? <CloseIcon className="fbform__back-icon" /> : <ArrowLeftIcon className="fbform__back-icon" />}
         </button>
-        <h1 className="fbform__title">{table ? sr.feedback.tableTitle : sr.feedback.title}</h1>
+        <h1 className="fbform__title">{table ? sr.feedback.tableTitle : league ? "Kako možemo poboljšati Raub ligu?" : sr.feedback.title}</h1>
       </header>
       {table ? <p className="fbform__table-note">{sr.feedback.tableNote}</p> : null}
 
@@ -191,6 +196,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
           void submit();
         }}
       >
+        {league ? null : (
         <fieldset className="fbform__field">
           <legend className="fbform__label">{sr.feedback.kindLabel}</legend>
           <div className="fbform__kinds" role="radiogroup">
@@ -212,12 +218,13 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
             })}
           </div>
         </fieldset>
+        )}
 
         <textarea
           ref={textRef}
           className="fbform__text"
           aria-label={sr.feedback.textLabel}
-          placeholder={sr.feedback.placeholders[kind]}
+          placeholder={league ? "Šta da promijenimo ili dodamo u ligi?" : sr.feedback.placeholders[kind]}
           value={text}
           maxLength={FEEDBACK_LIMITS.textMax}
           rows={5}
@@ -246,6 +253,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
           </fieldset>
         ) : null}
 
+        {league ? null : (
         <div className="fbform__field">
           <span className="fbform__label">{sr.feedback.attachLabel}</span>
           <div className="fbform__attach">
@@ -281,6 +289,7 @@ export function FeedbackForm({ onBack, onDone, table }: FeedbackFormProps) {
             ) : null}
           </div>
         </div>
+        )}
 
         <label className="fbform__field">
           <span className="fbform__label">{sr.feedback.emailLabel}</span>

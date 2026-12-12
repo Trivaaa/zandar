@@ -83,7 +83,7 @@ export function NativePush() {
         ({ notification }) => {
           const data = notification.data as
             | { type?: unknown; roomId?: unknown; step?: unknown; reason?: unknown; game?: unknown;
-                notification_id?: unknown; sequence_id?: unknown; experiment_version?: unknown }
+                notification_id?: unknown; sequence_id?: unknown; experiment_version?: unknown; path?: unknown }
             | undefined;
           const str = (v: unknown) => (typeof v === "string" ? v : undefined);
           capturePush("push_opened", {
@@ -98,6 +98,12 @@ export function NativePush() {
           // SPEC_PUSH_V2 B6: podsjetnik → početna sa svojom igrom na vrhu; partija ne kreće sama.
           if (data?.type === "reminder") {
             router.push(withQuery("/", { [HOME_GAME_PARAM]: str(data.game) }));
+            return;
+          }
+          // Sedmična Raub liga: početak → `/liga`, kraj → konačna tabela (`/liga?id=r1`).
+          if (data?.type === "league") {
+            const path = str(data.path);
+            router.push(path && /^\/liga(\?id=r\d{1,6})?$/.test(path) ? path : "/liga");
             return;
           }
           const roomId = data?.roomId;

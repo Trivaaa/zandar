@@ -65,6 +65,8 @@ import { trickStageVisible } from "@/lib/trickView";
 import { useRaubTelemetry } from "@/lib/useRaubTelemetry";
 import type { RaubContinueRequest } from "@zandar/shared-types";
 import { useTrickSound } from "@/lib/useTrickSound";
+import { useLeagueCounting } from "@/lib/league";
+import { LEAVE_NOTE } from "@/lib/leagueView";
 
 import {
   ActionPanel,
@@ -146,6 +148,8 @@ export function RaubScreen({
   const [deck] = useRaubDeck();
   const [rulesOpen, setRulesOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // Sedmična Raub liga: server je javio da se ova partija broji (D14).
+  const leagueCounting = useLeagueCounting();
   const [tableOpen, setTableOpen] = useState(initialTableOpen);
   const [toast, setToast] = useState<string | null>(null);
   // Zaključano za JEDNU verziju stanja: novo stanje sa servera otključava samo.
@@ -766,6 +770,7 @@ export function RaubScreen({
 
         {leaveOpen ? (
           <LeaveTableSheet
+            note={leagueCounting ? LEAVE_NOTE : undefined}
             onConfirm={() => {
               setLeaveOpen(false);
               onLeave();

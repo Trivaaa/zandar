@@ -107,3 +107,15 @@ export type LeagueErrorCode =
   | "needs_nickname"
   | "already_running"
   | "unavailable";
+
+/**
+ * `league:counting` — server javlja igraču za stolom da se OVA partija broji
+ * za ligu (rezervisana prilika). Klijent ga koristi samo za red u potvrdi
+ * izlaska; obračun stiže kasnije kao `league:update`.
+ */
+export type LeagueCountingPayload = { leagueId: string; used: number; cap: number };
+
+/** Odredište push-a i linkova na konačnu tabelu (APK nema dinamičkih ruta). */
+export function leaguePath(id?: string): string {
+  return id ? `/liga?id=${encodeURIComponent(id)}` : "/liga";
+}

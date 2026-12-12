@@ -16,6 +16,8 @@
 /* Profil sloj — donja navigacija, profil i prijatelji (SPEC_IDENTITET). */
 @import "./profile.css" layer(components);
 @import "./ads.css" layer(components);
+/* Sedmična Raub liga — traka, /liga, pravila, red na kraju partije. */
+@import "./league.css" layer(components);
 
 /* =====================================================
    DESIGN TOKENS — Kartaonica v3.2

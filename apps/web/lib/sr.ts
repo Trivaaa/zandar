@@ -1283,7 +1283,7 @@ export const sr = {
     note: "Uz poruku šaljemo i verziju aplikacije i telefon, da brže nađemo grešku.",
     snapshotNote: "Uz prijavu šaljemo i stanje partije, uključujući tvoje karte, da grešku možemo ponoviti.",
     topicLabel: "O čemu se radi?",
-    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", remi: "Remi", tablic: "Tablić", drugo: "Nešto drugo" },
+    topics: { bela: "Bela", zvanja: "Zvanja", adut: "Adut", prijatelji: "Poziv prijatelja", remi: "Remi", tablic: "Tablić", drugo: "Nešto drugo", liga: "Raub liga" },
     noEmail: "Bez e-maila ne možemo ti odgovoriti. Upiši adresu ili dodirni Pošalji još jednom.",
     invalidEmail: "Provjeri e-adresu ili ostavi polje prazno.",
     /** QA 2026-11-09 P9: „Pošalji" nije sivo bez objašnjenja — prazno slanje kaže šta fali. */
@@ -1399,6 +1399,11 @@ export const sr = {
       body: "Javićemo ti kad je vrijeme za novu partiju — rijetko, otprilike jednom u par dana. Pozivi prijatelja stižu odmah.",
     },
     /* Propušten poziv — ponuda unutar lista „Poziv je istekao". */
+    /* Sedmična Raub liga: poslije upisa ili prijave (AC-47). */
+    league: {
+      title: "Javi mi rezultate lige",
+      body: "Obavijestićemo te kad liga počne i kad se objavi konačna tabela.",
+    },
     invite_missed: {
       title: "Javi mi sljedeći put",
       body: "Uz obavještenja poziv stiže odmah, i kad aplikacija nije otvorena.",

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "rea
 import type { Card, PublicPlayer, RaubBid, RaubHandResult, RaubSeatView, Suit } from "@zandar/shared-types";
 
 import { MatchStatsRow } from "@/components/MatchStatsRow";
+import { LeagueEndRow } from "@/components/league/LeagueEndRow";
 import { useFriendOffer } from "@/components/friends/FriendOffer";
 import { CardBack } from "@/components/felt/CardBack";
 import { PlayingCard } from "@/components/felt/PlayingCard";
@@ -698,6 +699,8 @@ export function RaubMatchEnd({
         {offer.status}
         {/* SPEC_STATISTIKA S3 — ispod rezultata, iznad dugmadi. */}
         {!abandoned ? <MatchStatsRow game="raub" /> : null}
+        {/* Sedmična Raub liga (F3): obračun prilike, i za napuštenu ili prekinutu partiju. */}
+        <LeagueEndRow />
         <div className="pk-card__actions">
           {mode === "quick" ? (
             <button type="button" className="pk-card__primary" disabled={busy} onClick={onPlayAgain}>

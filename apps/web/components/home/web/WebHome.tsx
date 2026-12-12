@@ -32,6 +32,8 @@ export type WebHomeProps = {
    * ima partiju, ne nudimo mu preuzimanje.
    */
   resumeSlot?: React.ReactNode;
+  /** Traka Sedmične Raub lige; dok se vidi, traka „Igraj u aplikaciji" se ne crta. */
+  leagueSlot?: React.ReactNode;
   /** Samo `/dev/home`: traka aplikacije i bez Android pregledača. */
   appPreview?: { installed: boolean } | undefined;
   className?: string | undefined;
@@ -57,6 +59,7 @@ export function WebHome({
   showNav,
   appPreview,
   resumeSlot,
+  leagueSlot,
   className = "",
 }: WebHomeProps) {
   const busy = loadingSlug !== null && !error;
@@ -64,7 +67,8 @@ export function WebHome({
     <main className={`screen home home--web ${className}`}>
       {showNav ? <WebTopNav /> : null}
       <div className="home__col web-home__col">
-        {resumeSlot ?? <WebAppStrip preview={appPreview} />}
+        {resumeSlot ?? (leagueSlot ? null : <WebAppStrip preview={appPreview} />)}
+        {leagueSlot}
         {isStaging ? <span className="home__env web-home__env">STAGING</span> : null}
         {/* Desktop (V4): uz traku naslov kaže „Ili izaberi novu igru". */}
         <h1 className="web-home__title">{resumeSlot ? sr.homeResume.orNew : sr.homeWeb.title}</h1>
@@ -84,6 +88,7 @@ export function WebHome({
                 onInfo={onInfo ? () => onInfo(game) : undefined}
                 hints={index === 0}
                 onSeen={onSeen ? () => onSeen(game) : undefined}
+                note={items[index]?.note}
               />
             );
           })}

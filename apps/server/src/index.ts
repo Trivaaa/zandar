@@ -2551,7 +2551,7 @@ function emitMatchStarted(room: LobbyRoom): void {
     analyticsEmitted.add(key);
     matchStartTimes.set(room.raub.matchId, Date.now());
     sendCaptures(enrichRaubCaptures(room, pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub")));
-    void league.onMatchStarted(room, leaguePlayers(room));
+    void announceLeague(room);
     return;
   }
   if (room.remi) {
@@ -2729,6 +2729,20 @@ function leaguePlayers(room: LobbyRoom): LeaguePlayer[] {
       ...(p.guestId ? { guestId: p.guestId } : {}),
       ...(p.platform ? { platform: p.platform } : {}),
     }));
+}
+
+/** Početak ligaške partije: rezervacija pa `league:counting` igraču za stolom. */
+async function announceLeague(room: LobbyRoom): Promise<void> {
+  const counting = await league.onMatchStarted(room, leaguePlayers(room));
+  if (counting.length === 0) return;
+  try {
+    const sockets = await io.in(room.id).fetchSockets();
+    for (const { playerId, payload } of counting) {
+      for (const s of sockets) if (s.data.playerId === playerId) s.emit("league:counting", payload);
+    }
+  } catch {
+    /* ukras */
+  }
 }
 
 /**
