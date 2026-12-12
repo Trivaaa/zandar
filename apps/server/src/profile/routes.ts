@@ -66,6 +66,8 @@ export function registerProfileRoutes(
     /** Brisanje naloga: odveži sve push uređaje tog naloga (T3). */
     unbindDevices?: (uid: string) => void;
     deleteAdsData?: (uid: string) => Promise<void>;
+    /** Brisanje naloga: upisi u Raub ligu i prijava za sljedeću (D17). */
+    deleteLeagueData?: (uid: string) => Promise<void>;
     /** Promijenio se broj zahtjeva ovih igrača (blokada briše zahtjeve). */
     onFriendsChanged?: (uids: string[]) => void;
     /**
@@ -275,6 +277,7 @@ export function registerProfileRoutes(
     }
     try {
       await deps.deleteAdsData?.(user.uid);
+      await deps.deleteLeagueData?.(user.uid);
       await deleteAccount(user.uid, {
         store,
         identity: deps.identity ?? null,

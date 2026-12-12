@@ -556,6 +556,16 @@ export class RaubTables {
     const s = room.raub;
     const player = room.players.find((p) => p.id === playerId);
     if (!s || !player || player.connectionStatus === "abandoned") return;
+    // Poslije kraja meča izlazak ne mijenja ishod, ali igrač više nije za
+    // stolom: bez oznake bi ga revanš vratio na mjesto, pa bi mu se (i u ligi)
+    // brojala partija koju nije htio igrati.
+    if (s.phase === "match_finished") {
+      if (!player.left) {
+        player.left = true;
+        this.deps.persist(room);
+      }
+      return;
+    }
 
     const outcome = afterLeave({
       phase: raubPausePhase(s),

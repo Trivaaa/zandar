@@ -39,7 +39,9 @@ export type PushPromptContext =
   // SPEC_PUSH_V2 A4: početna, od drugog dana otvaranja, jednom.
   | "home_return"
   // Propušten poziv: list „Poziv je istekao".
-  | "invite_missed";
+  | "invite_missed"
+  // Sedmična Raub liga: poslije upisa ili prijave za sljedeću.
+  | "league";
 
 /**
  * Ponuda obavještenja u trenutku kad igrač nešto čeka (PRD §51).

@@ -40,6 +40,8 @@ export type HomeScreenProps = {
    * kartice igara su niže i bez oznake, da sve stane bez skrolanja.
    */
   resumeSlot?: ReactNode;
+  /** Traka Sedmične Raub lige, ispod „Vrati se za sto". */
+  leagueSlot?: ReactNode;
   /**
    * Više živih igara (tabla „UI · Početna — opcija 1 Lista"): lista kartica
    * umjesto stola i pločica. Bez nje (živa samo jedna igra) ostaje sto K1.
@@ -79,6 +81,7 @@ export function HomeScreen({
   legalSlot,
   topSlot,
   resumeSlot,
+  leagueSlot,
   list,
   className = "",
 }: HomeScreenProps) {
@@ -93,6 +96,7 @@ export function HomeScreen({
         </header>
         <div className="home__col">
           {resumeSlot}
+          {leagueSlot}
           <GameList
             compact={Boolean(resumeSlot)}
             items={list.items}
@@ -122,6 +126,7 @@ export function HomeScreen({
 
       <div className="home__col" data-sections={Number(layout.more.length > 0) + Number(layout.upcoming.length > 0)}>
         {resumeSlot}
+        {leagueSlot}
         <GameCard
           game={layout.main}
           pinned={history.pinned === layout.main.slug}

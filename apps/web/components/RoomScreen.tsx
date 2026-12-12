@@ -19,6 +19,7 @@ import { markTableSeen } from "@/lib/activeTable";
 import { readPlayerName } from "@/lib/playerName";
 import { getSocket } from "@/lib/socket";
 import { listenStatsUpdates } from "@/lib/statsUpdates";
+import { listenLeagueUpdates, resetLeagueCounting } from "@/lib/league";
 import { beforeNextMatch } from "@/lib/ads";
 import { AdsMatchContext } from "@/components/ads/Rewards";
 import { isConnectionLost, type SocketStatus } from "@/lib/connection";
@@ -188,6 +189,11 @@ export function RoomScreen({ roomId }: { roomId: string }) {
 
   // F1 S3: `stats:update` stiže na kraju partije, ponekad prije završnog ekrana.
   useEffect(() => listenStatsUpdates(), []);
+  // Sedmična Raub liga: „broji se" i obračun stižu socketom; novi sto briše stari.
+  useEffect(() => {
+    listenLeagueUpdates();
+    resetLeagueCounting();
+  }, [roomId]);
 
   useEffect(() => {
     setSession(getSession(roomId));

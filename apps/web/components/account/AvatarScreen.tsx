@@ -8,6 +8,7 @@ import { PROFILE_AVATARS, type ProfileAvatar } from "@zandar/shared-types";
 import { AccountShell } from "@/components/account/AccountShell";
 import { Avatar } from "@/components/profile/Avatar";
 import { currentAccount } from "@/lib/account";
+import { peekLeagueIntent } from "@/lib/league";
 import { saveAvatar, useMe } from "@/lib/profile";
 import { sr } from "@/lib/sr";
 
@@ -46,7 +47,8 @@ export function AvatarScreen() {
       await saveAvatar(chosen);
       const account = await currentAccount();
       const needsVerify = account?.provider === "password" && !account.emailVerified;
-      router.replace(needsVerify ? "/profil?potvrda=1" : "/profil");
+      // Sedmična Raub liga: registracija iz „Pridruži se" vraća u ligu, gdje se upis završi sam.
+      router.replace(peekLeagueIntent() ? "/liga?join=1" : needsVerify ? "/profil?potvrda=1" : "/profil");
     } catch {
       setError(sr.account.genericError);
       setBusy(false);

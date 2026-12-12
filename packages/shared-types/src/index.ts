@@ -611,7 +611,7 @@ export const FEEDBACK_LIMITS = {
  * Tema kratke prijave sa stola (spec C2): ide u naslov mejla, npr.
  * „[Kartaonica · Greška · Bela] ne mogu pozvat".
  */
-export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "tablic", "drugo"] as const;
+export const FEEDBACK_TOPICS = ["bela", "zvanja", "adut", "prijatelji", "remi", "tablic", "drugo", "liga"] as const;
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
 
 export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
@@ -776,6 +776,24 @@ export type AnalyticsEvents = RaubAnalyticsEvents & {
    * gdje se vidi sastav stola (`vs_humans` = ljudi među protivnicima) — nikad
    * klijentu (HARD RULE 3).
    */
+  /**
+   * Sedmična Raub liga (server). `distinctId` je `guestId` igrača; `league_id`
+   * nikad ne nosi uid ni nadimak. Sastav stola ne ide ni ovdje.
+   */
+  league_viewed: { surface: "home_strip" | "page" | "final"; state: "none" | "scheduled" | "active" | "closing" | "finished"; participant: boolean };
+  league_rules_opened: { source: "join" | "signup" | "page" };
+  league_join_started: { action: "join" | "signup"; guest: boolean };
+  league_feedback_opened: { league_id: string };
+  league_joined: { league_id: string; source: "active" | "scheduled" | "advance"; platform?: AnalyticsPlatform };
+  league_next_signup: { previous_league_id?: string; email_consent: boolean; platform?: AnalyticsPlatform };
+  league_attempt_settled: {
+    league_id: string;
+    outcome: "win" | "loss" | "abandon" | "void";
+    points: number;
+    used: number;
+    cap_reached: boolean;
+    platform?: AnalyticsPlatform;
+  };
   winning_streak_achieved: {
     achievement_id: string;
     game: AnalyticsGameId;
@@ -1145,6 +1163,10 @@ export type ClientAnalyticsEvent =
   | "stats_viewed"
   | "stats_game_switched"
   | "match_end_stats_shown"
+  | "league_viewed"
+  | "league_rules_opened"
+  | "league_join_started"
+  | "league_feedback_opened"
   | "streak_achievement_viewed"
   | "streak_share_initiated"
   | "streak_share_completed"
@@ -1361,3 +1383,5 @@ export * from "./remi";
 export * from "./remiHouse";
 // Tablić — tipovi stanja i pogleda (docs/tablic-spec.md).
 export * from "./tablic";
+// Sedmična Raub liga — javni oblik tabele i ličnog stanja.
+export * from "./league";

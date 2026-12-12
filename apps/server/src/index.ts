@@ -142,6 +142,9 @@ import { recordMatchResults } from "./profile/results";
 import { registerProfileRoutes } from "./profile/routes";
 import { registerAppConfigRoute } from "./routes/appConfig";
 import { registerAdsRoutes, adsService, forgetCompleted } from "./ads/routes";
+import { LeagueService, type LeaguePlayer } from "./league/service";
+import { createLeagueStore } from "./league/store";
+import { registerLeagueRoutes } from "./league/routes";
 import { registerFriendRoutes } from "./profile/friendRoutes";
 import {
   addInvites,
@@ -302,12 +305,34 @@ async function requireUser(
 // `/api/me`, nadimak i avatar (SPEC_IDENTITET §6.2, §6.4).
 registerAppConfigRoute(fastify);
 registerAdsRoutes(fastify, { requireUser, store: profileStore });
+
+// Sedmična Raub liga (docs/Specs/kartaonica-weekly-raub-league-prd-v0.4.md).
+// Liga postoji tek kad je operater pokrene na /admin/liga; do tada sve rute
+// vraćaju status „none", a kraj partije ne radi ništa.
+const league = new LeagueService({
+  store: createLeagueStore(),
+  notify: (uid, msg, key) => notifyUser(uid, msg, key),
+  track: (id, event, props) => track(id, event, props),
+  log: { info: (m) => fastify.log.info(m), warn: (m) => fastify.log.warn(m) },
+});
+registerLeagueRoutes(fastify, {
+  service: league,
+  requireUser,
+  optionalUser: async (authorization) => {
+    const r = await idTokens.verify(bearerToken(authorization));
+    return r.ok ? r.user : null;
+  },
+  store: profileStore,
+});
+setInterval(() => void league.tick(), 60_000).unref();
+
 registerProfileRoutes(fastify, {
   store: profileStore,
   requireUser,
   identity: identityAdmin,
   unbindDevices: (uid) => void deviceStore.unbindUid(uid),
   deleteAdsData: async (uid) => { if (adsService.available()) await adsService.store.remove(`user:${uid}`); },
+  deleteLeagueData: (uid) => league.deleteUser(uid),
   onFriendsChanged: (uids) => uids.forEach((uid) => void pushFriendCount(uid)),
   // SPEC_STATISTIKA v0.3: tuđu statistiku vide i igrači za istim privatnim
   // stolom. Soba dolazi od klijenta, pa se ovdje provjerava: postoji, nije brza
@@ -2526,6 +2551,7 @@ function emitMatchStarted(room: LobbyRoom): void {
     analyticsEmitted.add(key);
     matchStartTimes.set(room.raub.matchId, Date.now());
     sendCaptures(enrichRaubCaptures(room, pokerMatchStartedEvents(raubMatchLike(room.raub), room.players, roomMode(room), "raub")));
+    void announceLeague(room);
     return;
   }
   if (room.remi) {
@@ -2674,6 +2700,7 @@ function emitMatchEnded(
       raubScores: room.raub ? Object.fromEntries(room.raub.seats.map((x) => [x.playerId, x.score])) : undefined,
     });
     if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, seat.game, outcomes, undefined, statsNotifier(room, matchId, seat.game));
+    if (seat.game === "raub") void settleLeague(room, outcomes);
     return;
   }
   const gs = room.gameState!;
@@ -2687,6 +2714,54 @@ function emitMatchEnded(
     placeOf: (id) => zandarPlace(gs, id),
   });
   if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, "zandar", outcomes, undefined, statsNotifier(room, matchId, "zandar"));
+}
+
+/** Ljudi za Raub stolom, onoliko koliko liga treba (uid, bot, izašao). */
+function leaguePlayers(room: LobbyRoom): LeaguePlayer[] {
+  const seated = new Set(room.raub?.seats.map((s) => s.playerId) ?? []);
+  return room.players
+    .filter((p) => seated.has(p.id))
+    .map((p) => ({
+      id: p.id,
+      ...(p.uid ? { uid: p.uid } : {}),
+      ...(p.isBot ? { isBot: true } : {}),
+      ...(p.left ? { left: true } : {}),
+      ...(p.guestId ? { guestId: p.guestId } : {}),
+      ...(p.platform ? { platform: p.platform } : {}),
+    }));
+}
+
+/** Početak ligaške partije: rezervacija pa `league:counting` igraču za stolom. */
+async function announceLeague(room: LobbyRoom): Promise<void> {
+  const counting = await league.onMatchStarted(room, leaguePlayers(room));
+  if (counting.length === 0) return;
+  try {
+    const sockets = await io.in(room.id).fetchSockets();
+    for (const { playerId, payload } of counting) {
+      for (const s of sockets) if (s.data.playerId === playerId) s.emit("league:counting", payload);
+    }
+  } catch {
+    /* ukras */
+  }
+}
+
+/**
+ * Kraj ligaške partije: obračun pa `league:update` socketima tog igrača u
+ * sobi (isti obrazac kao `stats:update`). Red na završnom ekranu je ukras —
+ * greška slanja se guta.
+ */
+async function settleLeague(room: LobbyRoom, outcomes: PlayerOutcome[]): Promise<void> {
+  const roomId = room.id;
+  const settled = await league.onMatchEnded(room, leaguePlayers(room), outcomes);
+  if (settled.length === 0) return;
+  try {
+    const sockets = await io.in(roomId).fetchSockets();
+    for (const { playerId, payload } of settled) {
+      for (const s of sockets) if (s.data.playerId === playerId) s.emit("league:update", payload);
+    }
+  } catch {
+    /* ukras */
+  }
 }
 
 /**

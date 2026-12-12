@@ -39,9 +39,12 @@ export function WebGameCard({
   hints = false,
   onSeen,
   onInfo,
+  note,
 }: {
   game: GameConfig;
   badge: GameBadge;
+  /** Red lige na Raub kartici (discovery §3.3). */
+  note?: string | null | undefined;
   /** Upravo se traži sto za ovu igru. */
   loading: boolean;
   disabled: boolean;
@@ -85,6 +88,7 @@ export function WebGameCard({
             <span className="web-card__sub" data-error={Boolean(error)} role="status">
               {error ?? (door ? sr.homeWeb.doorSub : sr.homeWeb.sub[game.slug])}
             </span>
+            {note && !error ? <span className="web-card__league">{note}</span> : null}
           </span>
         </span>
       </button>
