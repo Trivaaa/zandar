@@ -15,6 +15,7 @@ import {
 import { ArrowLeftIcon, BugIcon, ChatIcon, CloseIcon, ImageIcon, SmileIcon } from "@/components/icons";
 import { sendFeedback } from "@/lib/api";
 import { getAuthInstance } from "@/lib/auth";
+import { useLeague } from "@/lib/league";
 import { compressImage } from "@/lib/imageCompress";
 import { noteReviewTrouble } from "@/lib/playReview";
 import { sr } from "@/lib/sr";
@@ -75,6 +76,10 @@ export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProp
   const doneRef = useRef<HTMLDivElement>(null);
 
   const email = emailDraft ?? accountEmail;
+  // Učesnik lige ima registrovan nalog: adresu znamo, polje se ne nudi
+  // (odluka vlasnika 12.12.2026). Server je dopisuje i sam (`topic: "liga"`).
+  const leagueState = useLeague().state;
+  const memberMail = Boolean(league && leagueState?.me?.entry);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,12 +131,12 @@ export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProp
       textRef.current?.focus();
       return;
     }
-    const address = email.trim();
-    if (address && !normalizeEmail(address)) {
+    const address = memberMail ? accountEmail.trim() : email.trim();
+    if (!memberMail && address && !normalizeEmail(address)) {
       setProblem(sr.feedback.invalidEmail);
       return;
     }
-    if (!address && !emailReminded) {
+    if (!memberMail && !address && !emailReminded) {
       // Jednom (spec C3): polje ostaje neobavezno, drugi dodir šalje.
       setEmailReminded(true);
       setProblem(sr.feedback.noEmail);
@@ -145,7 +150,7 @@ export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProp
         kind,
         text: trimmed,
         images,
-        ...(address ? { email: address } : {}),
+        ...(address && normalizeEmail(address) ? { email: address } : {}),
         ...(table ? { context: table.context } : league ? { context: `league:${league}` } : {}),
         ...(table?.snapshot ? { snapshot: table.snapshot } : {}),
         ...(showTopics && topic ? { topic } : league ? { topic: "liga" as const } : {}),
@@ -291,6 +296,7 @@ export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProp
         </div>
         )}
 
+        {memberMail ? null : (
         <label className="fbform__field">
           <span className="fbform__label">{sr.feedback.emailLabel}</span>
           <input
@@ -307,9 +313,10 @@ export function FeedbackForm({ onBack, onDone, table, league }: FeedbackFormProp
               if (problem === sr.feedback.invalidEmail || problem === sr.feedback.noEmail) setProblem(null);
             }}
           />
-          <span className="fbform__note">{sr.feedback.note}</span>
+          {league ? null : <span className="fbform__note">{sr.feedback.note}</span>}
           {table?.snapshot ? <span className="fbform__note">{sr.feedback.snapshotNote}</span> : null}
         </label>
+        )}
 
         <div className="fbform__foot">
           <p className="fbform__problem" data-empty={!problem} role="status">

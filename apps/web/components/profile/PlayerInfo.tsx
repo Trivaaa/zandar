@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 
 import type { FriendRequestSource, PlayerActionSource } from "@zandar/shared-types";
 
+import { autoClaimNickname } from "@/components/friends/autoNickname";
+import { NicknameSheet } from "@/components/friends/NicknameSheet";
 import { GuestCard } from "@/components/profile/GuestCard";
 import { OtherProfileSheet } from "@/components/profile/OtherProfileSheet";
 import { Sheet } from "@/components/sheet/Sheet";
@@ -23,6 +25,7 @@ import {
   type PublicProfile,
   type ReportReason,
 } from "@/lib/profile";
+import type { NicknameAskReason } from "@/lib/nicknameAuto";
 import { sr } from "@/lib/sr";
 
 type Tapped = { name: string; profileId: string | null; anchor: DOMRect; viewerIsGuest: boolean };
@@ -34,6 +37,8 @@ type Step =
   | { kind: "block"; profile: PublicProfile }
   | { kind: "report"; profile: PublicProfile }
   | { kind: "remove"; profile: PublicProfile }
+  /** Gost bez nadimka dodaje prijatelja: nadimak pa zahtjev u istom koraku (R4). */
+  | { kind: "nick"; profile: PublicProfile; reason?: NicknameAskReason | undefined; suggestions: string[] }
   | { kind: "thanks" };
 
 /**
@@ -41,8 +46,10 @@ type Step =
  * profil sa radnjama prema odnosu (F2–F6); svako bez naloga → mali oblačić
  * (T3). Odluka je SAMO po `profileId` — gost i bot su `null` i izgledaju isto.
  *
- * Gledalac bez profila (gost bez nadimka) nema radnje prijateljstva ni
- * blokadu — samo prijavu (§6.9, uvredljiv nadimak vidi i on). Od
+ * Gledalac bez profila (gost bez nadimka) dobija „Dodaj prijatelja" kao na
+ * kraju partije (R4): ime za stolom postaje nadimak bez pitanja, a list za
+ * nadimak samo kad to ne prođe — zahtjev ide u istom koraku (odluka vlasnika
+ * 12.12.2026, i u tabeli lige). Blokada mu ostaje skrivena, prijava ne. Od
  * SPEC_PRIJATELJI_SA_STOLA R2 gost SA nadimkom ima sve kao nalog.
  */
 export function usePlayerInfo(
@@ -98,6 +105,22 @@ export function usePlayerInfo(
     </p>
   ) : null;
 
+  /** Gost je sad nalog sa nadimkom: dalje ima sve radnje (blokada, poziv…). */
+  const becameProfile = () => setTapped((t) => (t ? { ...t, viewerIsGuest: false } : t));
+
+  async function addAsGuest(profile: PublicProfile) {
+    setBusy(true);
+    setError(null);
+    const claimed = await autoClaimNickname("player_profile");
+    setBusy(false);
+    if (claimed.kind === "saved") {
+      becameProfile();
+      await run(() => sendFriendRequest(profile.profileId, { source: sources.request }));
+      return;
+    }
+    setStep({ kind: "nick", profile, reason: claimed.reason, suggestions: claimed.suggestions });
+  }
+
   /** F2–F5: glavna i sporedna radnja prema odnosu, pa „Blokiraj ili prijavi". */
   function actionsFor(profile: PublicProfile, viewerIsGuest: boolean): ReactNode {
     const id = profile.profileId;
@@ -125,7 +148,15 @@ export function usePlayerInfo(
         </>
       );
     }
-    if (viewerIsGuest) return menu;
+    if (viewerIsGuest) {
+      return (
+        <>
+          {primary(sr.otherProfile.addFriend, () => void addAsGuest(profile))}
+          {menu}
+          {errorLine}
+        </>
+      );
+    }
 
     let body: ReactNode;
     switch (profile.relation) {
@@ -184,6 +215,22 @@ export function usePlayerInfo(
         roomId={privateRoomId}
         onClose={close}
         actions={(profile) => actionsFor(profile, viewerIsGuest)}
+      />
+    );
+  } else if (step.kind === "nick") {
+    const { profile } = step;
+    layer = (
+      <NicknameSheet
+        recognizeName={profile.nickname}
+        from="player_profile"
+        reason={step.reason}
+        initialSuggestions={step.suggestions}
+        submitLabel={sr.friends.nick.send}
+        onClose={back}
+        onSaved={async () => {
+          becameProfile();
+          await run(() => sendFriendRequest(profile.profileId, { source: sources.request }));
+        }}
       />
     );
   } else if (step.kind === "menu") {

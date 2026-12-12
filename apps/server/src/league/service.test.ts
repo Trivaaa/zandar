@@ -326,6 +326,24 @@ describe("zatvaranje", () => {
   });
 });
 
+describe("mejling liste", () => {
+  test("po ligi: samo učesnici te lige, bez duplikata; `next` = prijave na čekanju; izbrisan nalog nije na listi", async () => {
+    const f = fixture();
+    await f.service.launch();
+    await f.service.join(user("a"));
+    await f.service.join(user("b", { email: "A@example.com" }));
+    await f.service.join(user("c"));
+    await f.service.deleteUser("c");
+    const r1 = await f.service.mailingList("r1");
+    assert.deepEqual(r1.map((p) => p.email), ["a@example.com"]);
+    f.advance(LEAGUE_DURATION_MS + LEAGUE_GRACE_MS);
+    await f.service.tick();
+    await f.service.signup(user("d"));
+    assert.deepEqual((await f.service.mailingList("next")).map((p) => [p.email, p.nickname]), [["d@example.com", "D"]]);
+    assert.deepEqual(await f.service.mailingList("r9"), []);
+  });
+});
+
 describe("prijava za sljedeću", () => {
   test("bez lige: prijava čeka, pokretanje je pretvara u upis tačno jednom (AC-53, AC-54)", async () => {
     const f = fixture();

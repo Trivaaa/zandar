@@ -4311,3 +4311,16 @@ Povratna informacija vlasnika sa staging aplikacije (liga #1).
 - Razmak ispod reda lige na kraju partije; pregled `/dev/liga?v=streak` (liga + treća pobjeda zaredom: statistika, „Izazovi prijatelje", red lige).
 
 **Provjereno:** server 636, web 570 testova; typecheck svih paketa; lint izmijenjenih fajlova; CDP 360×740: redovi izgledaju isto, 11/12 dodirljivih (bez „ti"), dodir otvara „Profil igrača". **Nije provjereno:** pravi profil i zahtjev za prijateljstvo na stagingu, uređaj. Server ide na deploy prije novog APK-a.
+
+## 300. Liga — utisak bez polja za mejl za učesnike, mejling lista po ligi (12.12.2026, `feat/league-feedback-mailing`)
+
+Povratna informacija vlasnika sa stagingu.
+
+- **Forma „Kako možemo poboljšati Raub ligu?":** bez napomene „Uz poruku šaljemo i verziju aplikacije i telefon…". Učesnik lige (`useLeague().state.me.entry`) ne vidi polje za mejl ni podsjetnik „bez adrese"; šalje se adresa naloga. Server uz to sam dopisuje adresu naloga iz PROVJERENOG tokena (`resolveUser` → `email`, samo neanonimni nalog) kad je `topic: "liga"` a adresa nije upisana — zapis, izvoz i mejl („E-mail za odgovor", `replyTo`) je nose. Upisana adresa ima prednost; ostale teme utiska bez promjene. Gledalac koji nije u ligi i dalje vidi polje.
+- **Mejling liste u `/admin/liga`:** kartica sa redom za tekuću ligu, svaku prethodnu i „Prijave za sljedeću ligu", svaki sa „Izvezi mejlove". Ruta `GET /api/admin/league/emails?id=r1|next` (Bearer `ADMIN_TOKEN`, inače 404; loš `id` 400) → CSV `email,nadimak`, jedinstvene adrese (`normalizeEmail`), sortirano; izbrisan nalog nije na listi (`LeagueService.mailingList`). Kolona „Mejl" u tabeli učesnika pokazuje adresu umjesto saglasnosti (kvačica uklonjena u 298).
+
+**Napomena:** saglasnost za vijesti se ne traži (odluka 298), pa slanje na ove liste ide uz pravni pregled `/privatnost`.
+
+**Provjereno:** server 639 (novi testovi utiska i mejling liste), web 570; typecheck; lint izmijenjenih fajlova; lokalni server: 404 bez tokena, 400 za loš `id`, CSV sa tokenom. **Nije provjereno:** forma na uređaju (učesnik bez polja), pravi izvoz na stagingu.
+
+- **Gost dodaje prijatelja iz profila:** u zajedničkom profilu (`usePlayerInfo` → `OtherProfileSheet`) gledalac bez nadimka više nema samo „Prijavi" — dobija „Dodaj prijatelja" kao na kraju partije (R4): `autoClaimNickname("player_profile")` pokuša ime za stolom kao nadimak, a kad je zauzeto ili nedozvoljeno otvara se `NicknameSheet` sa dugmetom „Pošalji zahtjev"; zahtjev ide u istom koraku, poslije čega gledalac ima sve radnje (blokada, poziv). Važi za sto, lobi, listu prijatelja i tabelu lige. `player_profile` dodat u `PROFILE_CLAIM_SOURCES` (stari server ga upiše kao `unknown`). Web 570, typecheck, lint. **Nije provjereno:** tok na uređaju.

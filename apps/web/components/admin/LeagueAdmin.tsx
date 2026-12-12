@@ -84,6 +84,22 @@ export function LeagueAdmin() {
     return "CSV preuzet.";
   }
 
+  /** Mejling lista jedne lige (`r1`…) ili prijava za sljedeću (`next`): CSV `email,nadimak`. */
+  async function downloadEmails(id: string) {
+    const res = await fetch(`${resolveApiBase()}/api/admin/league/emails?id=${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${token.trim()}` },
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("Izvoz mejlova nije uspio.");
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `liga-${id === "next" ? "prijave" : id}-mejlovi.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return "Mejlovi preuzeti.";
+  }
+
   const msg = message ? <p role="status" className={`ads-msg ads-msg--${message.tone}`}>{message.text}</p> : null;
 
   if (!view) {
@@ -138,8 +154,7 @@ export function LeagueAdmin() {
           </p>
         ) : null}
         <p className="ads-help">
-          Učesnika: {view.participants.length} (u tabeli {ranked.length}) · prijava za sljedeću: {view.signups.length} · saglasnost za mejl:{" "}
-          {view.participants.filter((p) => p.emailConsent).length + view.signups.filter((s) => s.emailConsent).length}
+          Učesnika: {view.participants.length} (u tabeli {ranked.length}) · prijava za sljedeću: {view.signups.length}
         </p>
         <div className="ads-row">
           <button className="ads-button" disabled={busy} onClick={() => void run(downloadCsv)}>
@@ -190,6 +205,26 @@ export function LeagueAdmin() {
       ) : null}
 
       <section className="ads-card">
+        <h2>Mejling liste</h2>
+        <p className="ads-help">Adrese naloga po ligi (CSV: email, nadimak). Saglasnost za vijesti se ne traži — slanje uz pravni pregled.</p>
+        {[
+          ...(l ? [{ id: l.id, label: `${l.name}${running ? " (traje)" : ""}`, count: view.participants.filter((p) => p.email).length }] : []),
+          ...view.history.filter((h) => h.id !== l?.id).map((h) => ({ id: h.id, label: `Liga #${h.number}`, count: null as number | null })),
+          { id: "next", label: "Prijave za sljedeću ligu", count: view.signups.filter((s) => s.email).length },
+        ].map((row) => (
+          <div key={row.id} className="ads-row">
+            <span>
+              {row.label}
+              {row.count !== null ? ` · ${row.count} adresa` : ""}
+            </span>
+            <button className="ads-button" disabled={busy} onClick={() => void run(() => downloadEmails(row.id))}>
+              Izvezi mejlove
+            </button>
+          </div>
+        ))}
+      </section>
+
+      <section className="ads-card">
         <h2>Učesnici</h2>
         <table className="lg-admin__table">
           <thead>
@@ -210,7 +245,7 @@ export function LeagueAdmin() {
                 <td>{p.points}</td>
                 <td>{p.used}</td>
                 <td>{p.source}</td>
-                <td>{p.emailConsent ? "da" : "ne"}</td>
+                <td>{p.email ?? "–"}</td>
               </tr>
             ))}
           </tbody>

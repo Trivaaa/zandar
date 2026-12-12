@@ -9,6 +9,7 @@ import type {
   LeagueUpdatePayload,
   ProfileAvatar,
 } from "@zandar/shared-types";
+import { normalizeEmail } from "@zandar/shared-types";
 
 import { buildLeagueFinalPush, buildLeagueLaunchPush, type PushMessage } from "../push/messages";
 import {
@@ -579,6 +580,22 @@ export class LeagueService {
    * Upisi i prijava se brišu; u konačnim tabelama nadimak postaje „Izbrisan
    * nalog" (mjesto ostaje, da tabela ne promijeni poredak).
    */
+  /**
+   * Mejling lista za operatera (`/admin/liga`): adrese učesnika jedne lige
+   * (`r1`, `r2`…) ili prijava za sljedeću (`next`). Jedinstvene, sortirane;
+   * bez adrese se preskače. Izbrisan nalog nema upis, pa nije na listi.
+   */
+  async mailingList(target: string): Promise<{ email: string; nickname: string }[]> {
+    const people: { email?: string; nickname: string }[] =
+      target === "next" ? await this.deps.store.pendingSignups() : await this.deps.store.entries(target);
+    const byEmail = new Map<string, string>();
+    for (const p of people) {
+      const email = normalizeEmail(p.email);
+      if (email && !byEmail.has(email)) byEmail.set(email, p.nickname);
+    }
+    return [...byEmail].map(([email, nickname]) => ({ email, nickname })).sort((a, b) => a.email.localeCompare(b.email));
+  }
+
   async deleteUser(uid: string): Promise<void> {
     await this.deps.store.removeSignup(uid).catch(() => undefined);
     for (const e of await this.deps.store.entriesOf(uid)) {

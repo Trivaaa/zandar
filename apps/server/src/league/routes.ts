@@ -155,6 +155,20 @@ export function registerLeagueRoutes(app: FastifyInstance, deps: LeagueRouteDeps
     return "﻿" + lines.join("\n");
   });
 
+  /** Mejling lista jedne lige (`?id=r1`) ili prijava za sljedeću (`?id=next`): CSV `email,nadimak`. */
+  app.get<{ Querystring: { id?: string } }>("/api/admin/league/emails", async (req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    if (!isAdmin(req.headers.authorization)) return reply.callNotFound();
+    const id = req.query.id ?? "";
+    if (id !== "next" && !/^r\d{1,6}$/.test(id)) return reply.code(400).send({ error: "Nepoznata lista" });
+    const list = await service.mailingList(id);
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const lines = ["email,nadimak", ...list.map((p) => [p.email, p.nickname].map(esc).join(","))];
+    reply.header("Content-Type", "text/csv; charset=utf-8");
+    reply.header("Content-Disposition", `attachment; filename="liga-${id === "next" ? "prijave" : id}-mejlovi.csv"`);
+    return "\uFEFF" + lines.join("\n");
+  });
+
   app.post<{ Body: { action?: string; startsAt?: unknown; durationMs?: unknown; name?: unknown } }>(
     "/api/admin/league",
     async (req, reply) => {

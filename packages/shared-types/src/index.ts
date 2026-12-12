@@ -669,7 +669,7 @@ export function parseFriendRequestSource(v: unknown): FriendRequestSource | null
   return FRIEND_REQUEST_SOURCES.find((s) => s === v) ?? null;
 }
 /** Gdje je igrač prvi put uzeo nadimak (profil nastaje). */
-export const PROFILE_CLAIM_SOURCES = ["match_end", "friends_tab", "profile", "invite", "register"] as const;
+export const PROFILE_CLAIM_SOURCES = ["match_end", "friends_tab", "profile", "invite", "register", "player_profile"] as const;
 export type ProfileClaimSource = (typeof PROFILE_CLAIM_SOURCES)[number];
 export function parseProfileClaimSource(v: unknown): ProfileClaimSource | null {
   return PROFILE_CLAIM_SOURCES.find((s) => s === v) ?? null;

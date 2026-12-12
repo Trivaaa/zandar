@@ -233,7 +233,7 @@ describe("POST /api/feedback", () => {
     else process.env.ADMIN_TOKEN = originalToken;
   });
 
-  async function setup(opts: { to?: string; user?: { uid: string; nickname?: string }; ipLimit?: number } = {}) {
+  async function setup(opts: { to?: string; user?: { uid: string; nickname?: string; email?: string }; ipLimit?: number } = {}) {
     const sent: Mail[] = [];
     const tracked: unknown[] = [];
     const app = Fastify();
@@ -259,6 +259,30 @@ describe("POST /api/feedback", () => {
       app.inject({ method: "POST", url: "/api/feedback", payload: payload as object, headers });
     return { app, sent, tracked, post };
   }
+
+  test("utisak o ligi bez upisane adrese: odgovor ide na adresu naloga", async () => {
+    const user = { uid: "u1", nickname: "Ana", email: "Ana@Primjer.com" };
+    const { app, sent, post } = await setup({ to: "vlasnik@primjer.com", user });
+    const res = await post(valid({ kind: "idea", text: "Više liga", topic: "liga", context: "league:r1" }), { authorization: "Bearer t" });
+    assert.equal(res.statusCode, 200);
+    assert.equal((await listFeedback(dir))[0]?.email, "ana@primjer.com");
+    assert.equal(sent[0]?.replyTo, "ana@primjer.com");
+    await app.close();
+  });
+
+  test("adresa naloga samo za ligu; upisana adresa ima prednost", async () => {
+    const user = { uid: "u1", email: "ana@primjer.com" };
+    const { app, post } = await setup({ user });
+    await post(valid(), { authorization: "Bearer t" });
+    assert.equal((await listFeedback(dir))[0]?.email, undefined);
+    await app.close();
+    const second = await setup({ user });
+    await second.post(valid({ topic: "liga", email: "druga@primjer.com" }), { authorization: "Bearer t" });
+    const all = await listFeedback(dir);
+    assert.ok(all.some((r) => r.email === "druga@primjer.com"));
+    assert.ok(!all.some((r) => r.email === "ana@primjer.com"));
+    await second.app.close();
+  });
 
   test("ispravan utisak: 200, zapis na disku, mejl sa prilogom, analitika bez teksta", async () => {
     const { app, sent, tracked, post } = await setup({ to: "vlasnik@primjer.com", user: { uid: "u1", nickname: "Ana" } });

@@ -404,7 +404,7 @@ export type FeedbackDeps = {
   /** Primalac; bez njega se ne šalje (zapis ostaje na disku). */
   to: () => string | undefined;
   /** Provjeren nalog iz `Authorization` zaglavlja, ili `null`. Ne baca. */
-  resolveUser: (authorization: string | undefined) => Promise<{ uid: string; nickname?: string } | null>;
+  resolveUser: (authorization: string | undefined) => Promise<{ uid: string; nickname?: string; email?: string } | null>;
   track?: (guestId: string | undefined, props: AnalyticsEvents["feedback_sent"]) => void;
   log?: { info: (msg: string) => void; error: (msg: string) => void };
   limits?: { ip: SlidingWindowLimiter; guest: SlidingWindowLimiter };
@@ -436,13 +436,16 @@ export function registerFeedbackRoutes(app: FastifyInstance, deps: FeedbackDeps)
     }
 
     const user = await deps.resolveUser(request.headers.authorization).catch(() => null);
+    // Utisak o ligi: učesnik nema polje za adresu (ima nalog) — odgovor ide na
+    // adresu naloga iz provjerenog tokena. Upisana adresa ima prednost.
+    const replyEmail = input.email ?? (input.topic === "liga" && user?.email ? normalizeEmail(user.email) ?? undefined : undefined);
     const createdAt = now();
     const record = await saveFeedback(
       {
         id: newFeedbackId(createdAt),
         kind: input.kind,
         text: input.text,
-        ...(input.email ? { email: input.email } : {}),
+        ...(replyEmail ? { email: replyEmail } : {}),
         ...(input.appVersion ? { appVersion: input.appVersion } : {}),
         platform: input.platform,
         ...(input.userAgent ? { userAgent: input.userAgent } : {}),

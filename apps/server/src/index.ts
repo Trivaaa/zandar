@@ -1838,7 +1838,12 @@ registerFeedbackRoutes(fastify, {
     const result = await idTokens.verify(bearerToken(authorization));
     if (!result.ok) return null;
     const profile = await profileStore.getProfile(result.user.uid).catch(() => null);
-    return { uid: result.user.uid, ...(profile?.nickname ? { nickname: profile.nickname } : {}) };
+    return {
+      uid: result.user.uid,
+      ...(profile?.nickname ? { nickname: profile.nickname } : {}),
+      // Adresa naloga iz PROVJERENOG tokena — za utisak o ligi (feedback.ts).
+      ...(!result.user.anonymous && result.user.email ? { email: result.user.email } : {}),
+    };
   },
   track: (guestId, props) => track(guestId, "feedback_sent", props),
   log: { info: (msg) => fastify.log.info(msg), error: (msg) => fastify.log.error(msg) },
