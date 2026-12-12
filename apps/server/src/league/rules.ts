@@ -202,9 +202,16 @@ export function closeOpenAttempts(entry: LeagueEntry, rules: LeagueRules, now: n
 /**
  * Ishod iz profila (`matchOutcomes`) → ishod u ligi. Igrač bez ishoda je
  * ostao za prekinutim stolom (ili ga je zatvorio server) → poništeno (D4).
+ * Izuzetak je `stalled`: niko nije pritisnuo „Sljedeća ruka" 10 min, a to
+ * pravilo važi samo kad je igrač sam sa botovima — sto je zaglavio on, pa je
+ * to napuštanje (0, prilika potrošena), ne poništenje. Inače bi se gubitnik
+ * mogao izvući čekanjem.
  */
-export function leagueOutcome(profileOutcome: "win" | "loss" | "abandon" | undefined): SettledOutcome {
-  return profileOutcome ?? "void";
+export function leagueOutcome(
+  profileOutcome: "win" | "loss" | "abandon" | undefined,
+  stalled = false,
+): SettledOutcome {
+  return profileOutcome ?? (stalled ? "abandon" : "void");
 }
 
 // ── Tabela ──────────────────────────────────────────────────────────────────

@@ -326,6 +326,7 @@ export class LeagueService {
     room: LeagueRoomLike,
     players: readonly LeaguePlayer[],
     outcomes: readonly { uid: string; result: { outcome: "win" | "loss" | "abandon" } }[],
+    opts: { stalled?: boolean } = {},
   ): Promise<LeagueSettled[]> {
     const out: LeagueSettled[] = [];
     try {
@@ -342,7 +343,7 @@ export class LeagueService {
         seen.add(p.uid);
         const cached = this.entries.get(p.uid);
         if (!cached?.attempts.some((a) => a.key === key && a.state === "open")) continue;
-        const outcome = leagueOutcome(byUid.get(p.uid));
+        const outcome = leagueOutcome(byUid.get(p.uid), opts.stalled === true);
         let delta = 0;
         const entry = await this.updateEntry(l, p.uid, (e) => {
           const a = settleAttempt(e, key, outcome, l.rules, now);

@@ -2700,7 +2700,7 @@ function emitMatchEnded(
       raubScores: room.raub ? Object.fromEntries(room.raub.seats.map((x) => [x.playerId, x.score])) : undefined,
     });
     if (outcomes.length > 0) void recordMatchResults(profileStore, matchId, seat.game, outcomes, undefined, statsNotifier(room, matchId, seat.game));
-    if (seat.game === "raub") void settleLeague(room, outcomes);
+    if (seat.game === "raub") void settleLeague(room, outcomes, { stalled });
     return;
   }
   const gs = room.gameState!;
@@ -2750,9 +2750,9 @@ async function announceLeague(room: LobbyRoom): Promise<void> {
  * sobi (isti obrazac kao `stats:update`). Red na završnom ekranu je ukras —
  * greška slanja se guta.
  */
-async function settleLeague(room: LobbyRoom, outcomes: PlayerOutcome[]): Promise<void> {
+async function settleLeague(room: LobbyRoom, outcomes: PlayerOutcome[], opts: { stalled?: boolean } = {}): Promise<void> {
   const roomId = room.id;
-  const settled = await league.onMatchEnded(room, leaguePlayers(room), outcomes);
+  const settled = await league.onMatchEnded(room, leaguePlayers(room), outcomes, opts);
   if (settled.length === 0) return;
   try {
     const sockets = await io.in(roomId).fetchSockets();

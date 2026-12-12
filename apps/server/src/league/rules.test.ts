@@ -174,6 +174,9 @@ describe("settleAttempt (AC-07, AC-09)", () => {
   test("ostao za prekinutim stolom → poništeno (D4)", () => {
     assert.equal(leagueOutcome(undefined), "void");
     assert.equal(leagueOutcome("abandon"), "abandon");
+    // Zaglavljen sto (sam sa botovima, 10 min bez „Sljedeća ruka") = napuštanje.
+    assert.equal(leagueOutcome(undefined, true), "abandon");
+    assert.equal(leagueOutcome("win", true), "win");
   });
   test("otvorena partija pri zatvaranju lige = napuštena (D5)", () => {
     const e = entry();

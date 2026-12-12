@@ -4272,3 +4272,16 @@ Drugi dio lige (poslije servera, 295). Vlasnik je izabrao „Web + Android" (D2)
 - staging (server prije weba);
 - pravi nalog na stagingu, pa jedna liga sa „Završi odmah";
 - AAB `versionCode 24`.
+
+## 297 — Liga: zaglavljen sto = napuštanje, ne poništenje (12.12.2026)
+
+`fix/league-stalled`. Nađeno E2E testom na stagingu (test nalog, prava liga #1): igrač sam sa botovima koji 10 min ne pritisne „Sljedeća ruka" dobija `stalled`, a `matchOutcomes` povezanog igrača preskače, pa je liga prilaz **poništila** i vratila priliku (D4). Gubitnik bi tako mogao čekanjem izbrisati lošu partiju.
+
+**Izmjena (samo server):**
+- `leagueOutcome(outcome, stalled)`: bez ishoda + `stalled` → `abandon` (0, prilika potrošena), kako je discovery §5 red 1 i predvidio.
+- `emitMatchEnded` prosljeđuje `stalled` u `settleLeague` → `LeagueService.onMatchEnded(…, { stalled })`.
+- Pravilo `stalled` važi samo za jednog čovjeka sa botovima (`stallApplies`), pa igrača za stolom koji je drugi napustio i dalje štiti D4.
+
+**Provjereno:** server 635 testova (novi u `rules.test.ts` i `service.test.ts`), typecheck.
+
+**E2E na stagingu (prvi krug):** gost odbijen (`needs_account`), upis i ponovni upis, partija od 11 se ne broji, napuštena partija od 21 = 0 i 1/20, javna tabela bez `uid`-a. Zamka u test skripti: stanje nove ruke stiglo je dok je skripta čekala potvrdu „Sljedeća ruka", pa ga je ignorisala — tako je sto zaglavio i otkrio ovaj slučaj. Brisanje naloga traži svježu prijavu (`RECENT_LOGIN_MS` 5 min) — skripta mora čuvati lozinku.

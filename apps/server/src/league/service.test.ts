@@ -153,6 +153,21 @@ describe("partije", () => {
     assert.equal(me.entry?.voided, 1);
   });
 
+  test("sam zaglavio sto (stalled, 10 min bez Sljedeća ruka): napuštanje, prilika potrošena", async () => {
+    const f = fixture();
+    await f.service.launch();
+    await f.service.join(user("a"));
+    const r = room(f.at());
+    const players = humans("a");
+    await f.service.onMatchStarted(r, players);
+    f.advance(15 * 60_000);
+    // Povezan igrač nema ishod u profilu (`matchOutcomes` ga preskače).
+    const settled = await f.service.onMatchEnded(r, players, [], { stalled: true });
+    assert.equal(settled[0]!.payload.outcome, "abandon");
+    assert.equal(settled[0]!.payload.used, 1);
+    assert.equal(settled[0]!.payload.delta, 0);
+  });
+
   test("nelegalni stolovi se ne broje: privatni, od 11, za troje", async () => {
     const f = fixture();
     await f.service.launch();
